@@ -15,16 +15,16 @@ Set `DEEPSEEK_API_KEY` in your environment or a local `.env` file. Optionally se
 Run the connection example from the repository root. This makes a real API request:
 
 ```bash
-uv run src/deepseek_model.py
+uv run python -m agent_harness.providers.deepseek
 ```
 
 Inspect tool discovery without making an API request:
 
 ```bash
-PYTHONPATH=src uv run python -c 'from tool_registry import discover_tools, registry; discover_tools(); print([tool["function"]["name"] for tool in registry.api_tools()])'
+uv run python -c 'from agent_harness.tool_registry import discover_tools, registry; discover_tools(); print([tool["function"]["name"] for tool in registry.api_tools()])'
 ```
 
-The current source migration mixes `tool_registry` and `src.tool_registry` imports. Python loads them as separate modules, so tools can register in different registry instances. Tool discovery must return both `bash` and `read`; resolve this import inconsistency before implementing the loop. The recommended next layout is an installable `src/agent_harness/` package with consistent `agent_harness.*` imports.
+Tool discovery returns both `bash` and `read`. The project uses an installable `src/agent_harness/` package with consistent `agent_harness.*` imports.
 
 ## Current Status
 
@@ -39,10 +39,10 @@ The Bash tool executes local commands. A working directory is not a sandbox. Pro
 
 ## Read
 
-- `src/schema.py`: initial internal message and run-result types.
-- `src/deepseek_model.py`: model transport and connection example.
-- `src/tool_registry.py`: tool metadata, execution context, and discovery.
-- `src/tools/`: built-in Bash and file-reading tools.
+- `src/agent_harness/schema.py`: initial internal message and run-result types.
+- `src/agent_harness/providers/deepseek.py`: model transport and connection example.
+- `src/agent_harness/tool_registry.py`: tool metadata, execution context, and discovery.
+- `src/agent_harness/tools/`: built-in Bash and file-reading tools.
 - `docs/schemas.md`: contract semantics and public reference.
 - `tasks/plan.md`: product and learning roadmap.
 - `tasks/todo.md`: current exercises and checkpoints.

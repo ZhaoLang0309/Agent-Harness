@@ -1,6 +1,6 @@
 import subprocess
 
-from src.tool_registry import (
+from agent_harness.tool_registry import (
     ToolContext,
     ToolOutput,
     registry

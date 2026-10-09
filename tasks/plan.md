@@ -22,7 +22,7 @@ A Python repository assistant that first inspects code and answers questions wit
 
 ## Current Checkpoint
 
-The initial fake-model loop was implemented and reviewed during mentoring. The current `src/` snapshot contains a DeepSeek adapter, a tool registry, and Bash/read handlers. The real-model loop, dispatcher, and evaluation runner remain to be implemented. The earlier fake-model implementation and test files are not included in this snapshot.
+The initial fake-model loop was implemented and reviewed during mentoring. The current `src/agent_harness/` package contains a DeepSeek adapter, a shared tool registry, and Bash/read handlers. Installed-package imports and tool discovery have been verified. The real-model loop, dispatcher, and evaluation runner remain to be implemented. The earlier fake-model implementation and test files are not included in this snapshot.
 
 ## Architecture Decisions
 

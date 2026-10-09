@@ -1,7 +1,7 @@
 from itertools import islice
 from pathlib import Path
 
-from tool_registry import (
+from agent_harness.tool_registry import (
     ToolContext,
     ToolOutput,
     registry

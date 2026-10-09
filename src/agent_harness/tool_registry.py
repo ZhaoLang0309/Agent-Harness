@@ -7,7 +7,7 @@ from pathlib import Path
 
 from openai.types.chat import ChatCompletionToolParam
 
-from src.schema import JSONValue
+from agent_harness.schema import JSONValue
 
 type ToolOutput = dict[str, JSONValue]
 type ToolHandler = Callable[..., ToolOutput]
@@ -79,7 +79,7 @@ class ToolRegistry:
 
 registry = ToolRegistry()
 
-def discover_tools(package_name: str = "tools") -> None:
+def discover_tools(package_name: str = "agent_harness.tools") -> None:
     package = importlib.import_module(package_name)
     package_path = getattr(package, "__path__", None)
 

@@ -4,7 +4,7 @@
 
 These types describe the initial teaching exercise, independently of any model provider's wire format. That exercise supported one tool call per model response and synchronous tool execution. Its loop is not present in the current source tree. The next exercise uses Chat Completions messages and must handle multiple tool calls per response.
 
-The contracts are implemented in `src/schema.py` using standard-library `TypedDict`, `Literal`, and union types. Type hints do not validate dictionary values at runtime. Add boundary validation when external model responses are introduced.
+The contracts are implemented in `src/agent_harness/schema.py` using standard-library `TypedDict`, `Literal`, and union types. Type hints do not validate dictionary values at runtime. Add boundary validation when external model responses are introduced.
 
 This project's contract borrows function names, JSON arguments, and call-result correlation from the [OpenAI function-calling guide](https://developers.openai.com/api/docs/guides/function-calling). It is a teaching-oriented internal contract, not a reproduction of Codex or Claude Code internals. A future provider adapter must translate provider-specific wire formats and preserve required provider state.
 
@@ -60,7 +60,7 @@ Invariants:
 
 `ToolCall.arguments` is a generic transport payload. Each tool has its own argument contract.
 
-`AddArguments` remains from the initial exercise; addition is not a registered tool in the current product. Current tool declarations live beside their handlers in `src/tools/bash.py` and `src/tools/read.py`. Do not infer tool-specific validity from the generic JSON type alone.
+`AddArguments` remains from the initial exercise; addition is not a registered tool in the current product. Current tool declarations live beside their handlers in `src/agent_harness/tools/bash.py` and `src/agent_harness/tools/read.py`. Do not infer tool-specific validity from the generic JSON type alone.
 
 ## Initial Error Policy
 

@@ -4,11 +4,11 @@
 
 The tasks below preserve the original teaching sequence. The learner completed and reviewed a minimal loop before moving to real tools. Its source and tests are no longer present in this snapshot.
 
-The next active exercise is to implement `execute_tool_call()` and `run_agent()` in `src/agent_loop.py` using the DeepSeek adapter and discovered Bash/read tools.
+The next active exercise is to implement `execute_tool_call()` and `run_agent()` in `src/agent_harness/agent_loop.py` using the DeepSeek adapter and discovered Bash/read tools.
 
 Acceptance criteria for the next exercise:
 
-- [ ] Resolve mixed `tool_registry` and `src.tool_registry` imports so all tools use one registry instance.
+- [x] Use consistent `agent_harness.*` imports so all tools share one registry instance.
 - [ ] Each assistant tool call receives a matching tool-result message.
 - [ ] Multiple tool calls in one response are handled before the next model request.
 - [ ] Expected parsing, argument, filesystem, and timeout errors become tool feedback.
