@@ -59,7 +59,7 @@ The call ID belongs to the outer message and is not repeated in the result paylo
 
 Tool argument declarations live beside their handlers in `tools/bash.py` and `tools/read.py`. Arguments arrive as a JSON string and must decode to an object. The dispatcher checks missing and unexpected parameters with `inspect.signature().bind()`. This does not validate JSON Schema constraints or Python annotations; handlers check supported types and values.
 
-Tool discovery must happen before dispatch. The dispatcher uses the shared registry and executes a selected handler exactly once.
+Callers supply `tool_registry` to the dispatcher. Discovery of built-in tools happens in the CLI before the run; the loop does not discover tools or access the global registry. The dispatcher uses the shared registry and executes a selected handler exactly once.
 
 ## Error Policy
 
@@ -70,7 +70,10 @@ Expected errors become serialized failure payloads so the model can respond to t
 | `unknown_tool` | Missing or unregistered tool name |
 | `invalid_arguments` | Invalid JSON, non-object arguments, argument binding failure, or handler validation failure |
 | `tool_timeout` | `subprocess.TimeoutExpired` |
-| `execution_failed` | Filesystem/OS errors or text decoding errors |
+| `file_changed` | `WorkspaceConflictError`: the file differs from the original snapshot |
+| `file_not_found` | `FileNotFoundError` during execution |
+| `permission_denied` | `PermissionError` during execution |
+| `execution_failed` | Other filesystem/OS errors or text decoding errors |
 
 An invalid call ID raises `ValueError` because the host cannot construct a correlated response. Unexpected programming errors propagate instead of being converted into generic tool failures. Current handlers use `ValueError` for validation; the dispatcher therefore classifies handler `ValueError` as `invalid_arguments`. This convention is not a general way to distinguish every programming error from an input error.
 
@@ -81,9 +84,10 @@ An invalid call ID raises `ValueError` because the host cannot construct a corre
 | Field | Type | Intended meaning |
 | --- | --- | --- |
 | `answer` | `str | None` | Final answer, or `None` when no final answer was produced |
-| `termination_reason` | `Literal["completed", "max_steps_exceeded", "model_incomplete"]` | Why the host stopped |
+| `termination_reason` | `TerminationReason` | Completion, model-step exhaustion, incomplete response, or tool-budget rejection |
 | `model_calls` | `int` | Number of model calls made during the run |
 | `messages` | `list[ChatCompletionMessageParam]` | Ordered provider-compatible history |
+| `tool_calls` | `int` | Dispatcher attempts, including expected failures; defaults to 0 |
 
 `run_agent()` implements a synchronous bounded loop. Offline fake-model checks verify the following behavior:
 
@@ -99,7 +103,7 @@ The loop generates tool declarations once per run. A valid tool response has `fi
 
 `model_calls` increments after the adapter returns successfully. Adapter exceptions propagate; the loop does not return an `AgentRun` for a failed model request. This counter is not a complete record of failed attempts or billing.
 
-When the final allowed model response requests tools, the loop still executes and records those calls before returning `max_steps_exceeded`. The stored observations have not yet been interpreted by another model response. The run history is not a resumable session API.
+When the final allowed model response requests tools within the remaining tool budget, the loop still executes and records those calls before returning `max_steps_exceeded`. The stored observations have not yet been interpreted by another model response. The run history is not a resumable session API.
 
 
 ## Lifecycle Events
@@ -127,8 +131,36 @@ The CLI serializes events with `dataclasses.asdict()` and prints one JSON object
 
 The registered `edit` tool accepts `path`, nonempty `old_text`, and string `new_text`. Empty replacement text deletes the match. Whitespace-only old text is valid. The tool reads UTF-8 with `newline=""`, requires exactly one occurrence including overlapping matches, and builds the replacement from the original prefix and suffix. Missing or ambiguous matches raise `ValueError` without modifying the file.
 
-Its current output is `{"path": "relative/path", "replacement": 1, "changed": true}`. The field name is singular `replacement`. Identical old and new text returns `changed=false` and skips writing.
+Its current output is `{"path": "relative/path", "replacements": 1, "changed": true}`. The replacement-count field is `replacements`. Identical old and new text returns `changed=false` and skips writing.
 
-`workspace.write_atomic_text()` writes a temporary file in the target directory, preserves permission bits, and replaces the target with `os.replace()`. It cleans temporary files on success and ordinary failure paths. Encoding or replacement failure before a successful replace leaves the original file intact. This does not provide power-loss durability, concurrent-change detection, preservation of all filesystem metadata, or a filesystem sandbox. A hard process kill can leave a temporary file behind.
+`workspace.write_atomic_text()` writes a temporary file in the target directory, preserves permission bits, and replaces the target with `os.replace()`. It cleans temporary files on success and ordinary failure paths. Encoding or replacement failure before a successful replace leaves the original file intact. It compares the current content to the required `expected_content` snapshot immediately before replacement. Detected conflicts raise `WorkspaceConflictError`, preserve the external update, and become `file_changed` tool feedback. This does not provide power-loss durability, protection against changes between the final check and replacement, preservation of all filesystem metadata, or a filesystem sandbox. A hard process kill can leave a temporary file behind.
 
-Unchanged newline sequences are preserved. Read-tool output normalizes line endings for display, so model-provided multiline old text can fail to match CRLF files; newline compatibility remains future work. Offline tests verify successful editing and agent dispatch. Live edit verification remains pending.
+Unchanged newline sequences are preserved. Read-tool output normalizes line endings for display, so model-provided multiline old text can fail to match CRLF files; newline compatibility remains future work. Offline tests verify successful editing and agent dispatch. The learner reported a successful live read/edit/read task in a disposable workspace, with an independently checked change from Status: draft. to Status: ready.. This is a smoke check, not a reliability evaluation.
+
+
+## Final File-Version Check
+
+`ensure_file_unchanged(target, expected_content)` reads UTF-8 with `newline=""` and compares exact text, including original line endings. Mismatch raises `WorkspaceConflictError`, an `OSError` subclass defined in `error.py`, with instructions to reread before editing; read errors propagate. The check itself does not write.
+
+`edit` supplies its original read snapshot to `write_atomic_text`. The writer checks that snapshot after preparing the temporary file and setting permissions, inside its cleanup-protected `try` block and before `os.replace`. Offline tests simulate external changes and deletion at this check, verify replacement is skipped, and verify temporary-file cleanup and dispatcher feedback. A matching snapshot permits the existing write path. This is an optimistic check with a remaining check-to-replace race, not a lock or atomic compare-and-swap operation.
+
+
+## Recovery Feedback
+
+The dispatcher catches conflict, missing-file, and permission exceptions before the general `OSError` branch. It preserves the tool call ID and original exception message. Tool-specific descriptions and error results carry usage and recovery guidance; global system instructions do not enumerate every file error.
+
+A scripted fake-model test simulates a conflict, checks the `file_changed` feedback, reads the current file, and edits it using the new snapshot while preserving an unrelated external change. With one allowed model call, the same task stops without overwriting the external change. This proves the host feedback and recovery path work; it does not establish that a real model reliably chooses those actions. No automatic edit retry was added.
+
+## Tool Execution Budget
+
+`run_agent(max_tool_calls=20)` accepts a positive integer; booleans are rejected. The CLI exposes `--max-tool-calls` with the same default. This budget is separate from `max_steps`. It limits dispatcher attempts, not model requests, wall-clock duration, tokens, or API cost. Expected dispatch failures consume budget.
+
+The host checks the entire requested batch against the remaining budget before dispatch. If the batch is too large, none of its calls execute. Each requested call receives a correlated failure message with code `tool_budget_exceeded`, and the run terminates with the same reason. Rejected calls do not increment `tool_calls` or emit tool-started/tool-finished events. The run-finished event contains both counters. Budget exhaustion alone still allows a model request for a final answer, subject to `max_steps`.
+
+Offline tests verify whole-batch rejection, remaining-budget accounting, expected-error attempts, completion after exact exhaustion, model-step precedence for accepted batches, incomplete responses, and input validation. The CLI passes the configured budget and emits the counter in the final event; its plain-text summary includes both counters. All 80 offline tests pass.
+
+## Runtime Configuration
+
+`run_agent()` requires `system_prompt: str` and `tool_registry: ToolRegistry`. The prompt must be a nonempty, nonblank string and is stored as supplied. The same registry supplies declarations once per run and resolves tool handlers during dispatch. Empty registries are valid; undeclared tool names produce `unknown_tool` feedback and consume an attempt. Independent registries can define the same name with different handlers without cross-run lookup. Callers should keep registrations stable during a run because declarations are captured once while handler lookup uses the supplied registry.
+
+The CLI owns its default repository prompt and discovers trusted built-in modules into the existing global registry. This assembly choice does not impose a global registry on the runtime. The execution context currently requires a workspace, and the model protocol still uses OpenAI SDK types.

@@ -12,8 +12,10 @@ from openai.types.chat import (
     ChatCompletionAssistantMessageParam,
 )
 
+from agent_harness.tool_registry import ToolRegistry
+from agent_harness.error import WorkspaceConflictError
 from agent_harness.providers.base import ChatModel
-from agent_harness.tool_registry import ToolContext, registry, discover_tools
+from agent_harness.tool_registry import ToolContext
 from agent_harness.schema import ToolResult, TerminationReason
 from agent_harness.event import (
     AgentEventHandler, 
@@ -23,16 +25,13 @@ from agent_harness.event import (
     RunFinishedEvent
     )
 
-SYSTEM_PROMPT = (
-    "You are a helpful assitant working in a local repository."
-)
-
 @dataclass
 class AgentRun:
     answer: str | None
     termination_reason: TerminationReason
     model_calls: int
     messages: list[ChatCompletionMessageParam]
+    tool_calls: int = 0
 
 def _tool_message(
         call_id: str,
@@ -70,6 +69,7 @@ def execute_tool_call(
         name: str,
         arguments_json: str,
         context: ToolContext,
+        tool_registry: ToolRegistry
 ) -> ChatCompletionToolMessageParam:
     if not isinstance(call_id, str) or not call_id.strip():
         raise ValueError("call_id must be a non-empty string.")
@@ -105,7 +105,7 @@ def execute_tool_call(
         )
 
     try:
-        tool = registry.get(name=name)
+        tool = tool_registry.get(name=name)
     except KeyError:
         return _tool_error(
             call_id,
@@ -129,6 +129,24 @@ def execute_tool_call(
             call_id=call_id,
             code="tool_timeout",
             message=f"Tool execution exceeded {error.timeout} seconds.",
+        )
+    except WorkspaceConflictError as error:
+        return _tool_error(
+            call_id=call_id,
+            code="file_changed",
+            message=str(error),
+        )
+    except FileNotFoundError as error:
+        return _tool_error(
+            call_id=call_id,
+            code="file_not_found",
+            message=str(error),
+        )
+    except PermissionError as error:
+        return _tool_error(
+            call_id=call_id,
+            code="permission_denied",
+            message=str(error),
         )
     except (OSError, UnicodeError) as error:
         return _tool_error(
@@ -189,7 +207,8 @@ def _finish_run(
         on_event(RunFinishedEvent(
             run_id=run_id,
             model_calls=result.model_calls,
-            termination_reason=result.termination_reason
+            termination_reason=result.termination_reason,
+            tool_calls=result.tool_calls
         ))
     return result
         
@@ -199,24 +218,33 @@ def run_agent(
         user_input: str,
         model: ChatModel,
         context: ToolContext,
+        system_prompt: str,
+        tool_registry: ToolRegistry,
         max_steps: int = 10,
-        on_event: AgentEventHandler | None = None
+        on_event: AgentEventHandler | None = None,
+        max_tool_calls: int = 20
 ) -> AgentRun:
+    if not isinstance(system_prompt, str) or not system_prompt.strip():
+        raise ValueError("system_prompt must be a non-empty string.")
+    
     if not isinstance(user_input, str) or not user_input.strip():
         raise ValueError("user_input must be a non-empty string.")
     
     if type(max_steps) is not int or max_steps < 1:
         raise ValueError("max_steps must be a positive integer.")
 
+    if type(max_tool_calls) is not int or max_tool_calls < 1:
+        raise ValueError("max_tool_calls must be a positive integer.")
+    tool_calls = 0
+
     run_id = uuid4().hex
 
-    discover_tools()
-    tools = registry.api_tools()
+    tools = tool_registry.api_tools()
 
     messages: list[ChatCompletionMessageParam] = [
         {
             "role": "system",
-            "content": SYSTEM_PROMPT,
+            "content": system_prompt,
         },
         {
             "role": "user",
@@ -250,7 +278,8 @@ def run_agent(
                 answer=None,
                 termination_reason="model_incomplete",
                 model_calls=model_calls,
-                messages=messages
+                messages=messages,
+                tool_calls=tool_calls
             )
             return _finish_run(
                 result=result,
@@ -259,7 +288,34 @@ def run_agent(
             )
         
         if is_tool_response:
+            remaining = max_tool_calls - tool_calls
+            requested_tool_calls = len(assistant_message.tool_calls)
+            if  requested_tool_calls > remaining:
+                for call in assistant_message.tool_calls:
+                    tool_message: ChatCompletionToolMessageParam = _tool_error(
+                                                                        call_id=call.id,
+                                                                        code="tool_budget_exceeded",
+                                                                        message=(
+                                                                            f"Requested {requested_tool_calls} tool calls, "
+                                                                            f"but only {remaining} remain. "
+                                                                            "No tools in this batch were executed."
+                                                                        )
+                                                                    )
+                    messages.append(tool_message)
+                result = AgentRun(
+                    answer=None,
+                    termination_reason="tool_budget_exceeded",
+                    model_calls=model_calls,
+                    messages=messages,
+                    tool_calls=tool_calls
+                )
+                return _finish_run(
+                    result=result,
+                    run_id=run_id,
+                    on_event=on_event
+                )
             for call in assistant_message.tool_calls:
+                tool_calls += 1
                 if on_event is not None:
                     on_event(ToolStartedEvent(
                         run_id=run_id,
@@ -271,7 +327,8 @@ def run_agent(
                     call_id=call.id,
                     name=call.function.name,
                     arguments_json=call.function.arguments,
-                    context=context
+                    context=context,
+                    tool_registry=tool_registry
                 )
                 messages.append(tool_message)
                 if on_event is not None:
@@ -289,7 +346,8 @@ def run_agent(
             answer=assistant_message.content,
             termination_reason="completed",
             model_calls=model_calls,
-            messages=messages
+            messages=messages,
+            tool_calls=tool_calls
         )
         return _finish_run(
             result=result,
@@ -301,7 +359,8 @@ def run_agent(
         answer=None,
         termination_reason="max_steps_exceeded",
         model_calls=model_calls,
-        messages=messages
+        messages=messages,
+        tool_calls=tool_calls
     )
     return _finish_run(
         result=result,

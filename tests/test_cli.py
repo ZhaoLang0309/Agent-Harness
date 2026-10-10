@@ -20,20 +20,29 @@ class CLIArgumentTests(unittest.TestCase):
             args = parse_args(["Inspect README.md"])
         self.assertEqual(args.workspace, Path.cwd())
         self.assertEqual(args.max_steps, 10)
+        self.assertEqual(args.max_tool_calls, 20)
 
     def test_accepts_explicit_workspace_and_step_limit(self) -> None:
         with redirect_stderr(io.StringIO()):
             args = parse_args([
-                "Inspect README.md", "--workspace", "/tmp", "--max-steps", "2",
+                "Inspect README.md", "--workspace", "/tmp", "--max-steps", "2", "--max-tool-calls", "3",
             ])
         self.assertEqual(args.workspace, Path("/tmp"))
         self.assertEqual(args.max_steps, 2)
+        self.assertEqual(args.max_tool_calls, 3)
 
     def test_rejects_invalid_step_limits(self) -> None:
         for value in ["0", "-1", "abc", "1.5"]:
             with self.subTest(value=value), redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
                     parse_args(["Inspect README.md", "--max-steps", value])
+                self.assertEqual(raised.exception.code, 2)
+
+    def test_rejects_invalid_tool_limits(self) -> None:
+        for value in ["0", "-1", "abc", "1.5"]:
+            with self.subTest(value=value), redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    parse_args(["Inspect README.md", "--max-tool-calls", value])
                 self.assertEqual(raised.exception.code, 2)
 
     def test_rejects_blank_task(self) -> None:
@@ -48,7 +57,7 @@ class CLIRuntimeTests(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.workspace = Path(directory)
         self.args = argparse.Namespace(
-            task="Inspect README.md", workspace=self.workspace, max_steps=2,
+            task="Inspect README.md", workspace=self.workspace, max_steps=2, max_tool_calls=3,
         )
         self.enterContext(patch.object(cli, "parse_args", return_value=self.args))
         self.load_env = self.enterContext(patch.object(cli, "load_dotenv"))
@@ -61,19 +70,20 @@ class CLIRuntimeTests(unittest.TestCase):
         self.stderr = self.enterContext(redirect_stderr(io.StringIO()))
 
     def test_prints_answer_and_closes_client(self) -> None:
-        self.run_agent.return_value = AgentRun("Done", "completed", 2, [])
+        self.run_agent.return_value = AgentRun("Done", "completed", 2, [], tool_calls=3)
         self.assertEqual(cli.main([]), 0)
         self.assertEqual(self.stdout.getvalue(), "Done\n")
-        self.assertIn("Termination: completed; model calls: 2", self.stderr.getvalue())
+        self.assertIn("Termination: completed; model calls: 2; tool calls: 3", self.stderr.getvalue())
         self.model.close.assert_called_once()
         self.run_agent.assert_called_once_with(
             user_input=self.args.task, model=self.model,
             context=cli.ToolContext(workspace=self.workspace), max_steps=2,
-            on_event=cli.print_event,
+            on_event=cli.print_event, max_tool_calls=3,
+            system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry,
         )
 
     def test_incomplete_run_returns_exit_code_two(self) -> None:
-        for reason in ["max_steps_exceeded", "model_incomplete"]:
+        for reason in ["max_steps_exceeded", "model_incomplete", "tool_budget_exceeded"]:
             with self.subTest(reason=reason):
                 self.model.reset_mock()
                 self.run_agent.return_value = AgentRun(None, reason, 2, [])
@@ -86,6 +96,13 @@ class CLIRuntimeTests(unittest.TestCase):
         self.assertEqual(cli.main([]), 1)
         self.assertIn("Error: Invalid model response", self.stderr.getvalue())
         self.model.close.assert_called_once()
+
+    def test_discovery_error_closes_client_without_running_agent(self) -> None:
+        with patch.object(cli, "discover_tools", side_effect=ValueError("Invalid tool package")):
+            self.assertEqual(cli.main([]), 1)
+        self.model.close.assert_called_once()
+        self.run_agent.assert_not_called()
+        self.assertIn("Invalid tool package", self.stderr.getvalue())
 
     def test_interrupt_closes_client(self) -> None:
         self.run_agent.side_effect = KeyboardInterrupt
@@ -155,7 +172,8 @@ class CLITraceIntegrationTests(unittest.TestCase):
         self.assertTrue(events[2]["success"])
         self.assertEqual(events[-1]["termination_reason"], "completed")
         self.assertEqual(events[-1]["model_calls"], 2)
-        self.assertEqual(lines[-1], "Termination: completed; model calls: 2")
+        self.assertEqual(events[-1]["tool_calls"], 1)
+        self.assertEqual(lines[-1], "Termination: completed; model calls: 2; tool calls: 1")
         self.assertEqual(request_histories, [
             ["system", "user"], ["system", "user", "assistant", "tool"],
         ])

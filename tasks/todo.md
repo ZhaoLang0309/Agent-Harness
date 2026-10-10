@@ -25,7 +25,11 @@ Acceptance criteria for the next exercise:
 - [x] Extract shared workspace-file resolution and verify read pagination and path boundaries.
 - [x] Implement the exact-text edit tool for an existing workspace file.
 - [x] Verify deletion, overlapping-match rejection, no-op writes, newline preservation, atomic-write cleanup, and agent edit dispatch offline.
-- [ ] Verify a live edit task in a disposable workspace.
+- [x] Verify a live edit task in a disposable workspace from learner-reported results: read, edit, read; Status changed from draft to ready.
+- [x] Compare the original snapshot immediately before replacement; preserve detected external changes and clean temporary files.
+- [x] Classify conflicts, missing files, and permission errors separately; verify scripted-model reread/edit recovery and its step limit.
+- [ ] Evaluate real-model conflict recovery on controlled tasks.
+- [ ] Address the remaining race between the final check and replacement if stronger concurrency guarantees are needed.
 - [x] Add an agent CLI with offline argument, output, exit-code, and cleanup tests.
 - [x] Verify a live README-heading task from learner-provided CLI output (completed; two model calls).
 - [x] Expose correlated model/tool lifecycle events through a callback and CLI stderr.
@@ -36,7 +40,7 @@ Acceptance criteria for the next exercise:
 
 The schema definitions, typed loop adaptation, and behavioral test scaffold are provided directly. Earlier design and loop tasks below remain learning checkpoints; manual transcription is not required. The learner has already written the first working loop.
 
-The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 51 persistent loop/CLI/event tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
+The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 80 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
 
 ## Task 1: Define the Execution Contract
 
@@ -95,3 +99,22 @@ The host now records assistant messages and matching tool feedback before contin
 - [ ] Demonstrate successful completion and bounded failure.
 - [ ] Review the implementation with the mentor before adding a real model API.
 - [ ] Confirm the next product slice and provider setup.
+
+## Current Exercise: Tool Execution Budget
+
+- [x] Validate an independent positive-integer `max_tool_calls` limit.
+- [x] Reject an oversized batch in full with matching failure messages and an explicit termination reason.
+- [x] Count dispatcher attempts, including expected failures, and preserve the count in run outcomes and final events.
+- [x] Allow final-answer requests after exact budget exhaustion, within the model-step limit.
+- [x] Expose `--max-tool-calls` and verify offline budget boundaries.
+- [x] Include both model-call and tool-call counts in a readable CLI summary; all 80 offline tests pass.
+
+## Checkpoint: Caller-Owned Runtime Configuration
+
+- [x] Require a validated caller-supplied system prompt.
+- [x] Use the supplied registry for both declarations and dispatch.
+- [x] Move built-in discovery and the default prompt to CLI assembly.
+- [x] Verify empty registries, same-name handlers in independent registries, unavailable tools, and invalid prompts offline.
+- [x] Verify client cleanup if CLI discovery fails.
+- [x] Pass all 80 offline tests without API requests.
+- [ ] Design generic evaluation cases and graders after stabilizing the runtime interface; the read-specific module is deferred.

@@ -45,6 +45,7 @@ class RunFinishedEvent:
         default="run_finished",
         init=False
     )
+    tool_calls: int = 0
 
 type AgentEvent = (
     ModelRequestEvent

@@ -12,7 +12,11 @@ from openai.types.chat import (
 )
 
 from agent_harness.agent_loop import run_agent
-from agent_harness.tool_registry import ToolContext
+from agent_harness.tool_registry import ToolContext, registry, discover_tools
+
+
+def setUpModule() -> None:
+    discover_tools()
 
 
 class AgentLoopTests(unittest.TestCase):
@@ -49,7 +53,7 @@ class AgentLoopTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             with patch("agent_harness.agent_loop.execute_tool_call") as execute:
                 result = run_agent(
-                    user_input="Inspect the workspace.",
+                    system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect the workspace.",
                     model=model,
                     context=ToolContext(workspace=Path(directory)),
                     max_steps=3,
@@ -98,7 +102,7 @@ class AgentLoopTests(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             result = run_agent(
-                user_input="Describe your capabilities.",
+                system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Describe your capabilities.",
                 model=model,
                 context=ToolContext(workspace=Path(directory)),
                 max_steps=3,
@@ -144,7 +148,7 @@ class AgentLoopTests(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             result = run_agent(
-                user_input="Describe your capabilities.",
+                system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Describe your capabilities.",
                 model=model,
                 context=ToolContext(workspace=Path(directory)),
                 max_steps=1,
@@ -223,7 +227,7 @@ class AgentLoopTests(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             result = run_agent(
-                user_input="Describe your capabilities.",
+                system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Describe your capabilities.",
                 model=model,
                 context=ToolContext(workspace=Path(directory)),
                 max_steps=2,

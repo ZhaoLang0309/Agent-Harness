@@ -58,7 +58,7 @@ def edit(
     updated_content = content[: start] + new_text + content[start + len(old_text):]
     changed = updated_content != content
     if changed:
-        write_atomic_text(target=target, content=updated_content)
+        write_atomic_text(target=target, content=updated_content, expected_content=content)
 
     return {
         "path": target.relative_to(context.workspace).as_posix(),

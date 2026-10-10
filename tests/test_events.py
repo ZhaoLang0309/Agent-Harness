@@ -13,7 +13,7 @@ from agent_harness.cli import print_event
 from agent_harness.event import (
     AgentEvent, ModelRequestEvent, ToolStartedEvent, ToolFinishedEvent, RunFinishedEvent,
 )
-from agent_harness.tool_registry import ToolContext
+from agent_harness.tool_registry import ToolContext, registry, discover_tools
 
 
 def completion(*, tool_call: bool = False) -> ChatCompletion:
@@ -36,6 +36,10 @@ def completion(*, tool_call: bool = False) -> ChatCompletion:
     )
 
 
+def setUpModule() -> None:
+    discover_tools()
+
+
 class EventTests(unittest.TestCase):
     def test_all_normal_exits_emit_one_matching_final_event(self) -> None:
         incomplete = completion()
@@ -55,7 +59,7 @@ class EventTests(unittest.TestCase):
                 model.generate.side_effect = responses
                 with TemporaryDirectory() as directory:
                     result = run_agent(
-                        user_input="Inspect files.", model=model,
+                        system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                         context=ToolContext(workspace=Path(directory)),
                         max_steps=limit, on_event=events.append,
                     )
@@ -125,7 +129,7 @@ class EventTests(unittest.TestCase):
                 self.assertEqual(history[-1]["role"], "tool")
                 self.assertEqual(history[-1]["tool_call_id"], event.call_id)
 
-        def execute(*, call_id, name, arguments_json, context):
+        def execute(*, call_id, name, arguments_json, context, tool_registry):
             order.append(f"execute:{call_id}")
             payload = {"success": True, "result": {}}
             if name == "missing_tool":
@@ -140,7 +144,7 @@ class EventTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             with patch("agent_harness.agent_loop.execute_tool_call", side_effect=execute) as dispatch:
                 result = run_agent(
-                    user_input="Inspect files.", model=model,
+                    system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                     context=ToolContext(workspace=Path(directory)),
                     max_steps=1, on_event=observe,
                 )
@@ -172,7 +176,7 @@ class EventTests(unittest.TestCase):
                        side_effect=RuntimeError("Unexpected tool error")) as dispatch:
                 with self.assertRaisesRegex(RuntimeError, "Unexpected tool error"):
                     run_agent(
-                        user_input="Inspect files.", model=model,
+                        system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                         context=ToolContext(workspace=Path(directory)),
                         on_event=events.append,
                     )
@@ -191,7 +195,7 @@ class EventTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             with patch("agent_harness.agent_loop.execute_tool_call") as dispatch:
                 result = run_agent(
-                    user_input="Inspect files.", model=model,
+                    system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                     context=ToolContext(workspace=Path(directory)),
                     max_steps=2, on_event=events.append,
                 )
@@ -218,7 +222,7 @@ class EventTests(unittest.TestCase):
         model.generate.side_effect = generate
         with TemporaryDirectory() as directory:
             result = run_agent(
-                user_input="Inspect files.", model=model,
+                system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                 context=ToolContext(workspace=Path(directory)),
                 max_steps=2, on_event=observe,
             )
@@ -237,7 +241,7 @@ class EventTests(unittest.TestCase):
             context = ToolContext(workspace=Path(directory))
             for _ in range(2):
                 run_agent(
-                    user_input="Inspect files.", model=model,
+                    system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                     context=context, on_event=events.append,
                 )
         requests = [event for event in events if isinstance(event, ModelRequestEvent)]
@@ -250,7 +254,7 @@ class EventTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             with self.assertRaises(ValueError):
                 run_agent(
-                    user_input=" ", model=model,
+                    system_prompt="You are a helpful assistant.", tool_registry=registry, user_input=" ", model=model,
                     context=ToolContext(workspace=Path(directory)),
                     on_event=events.append,
                 )

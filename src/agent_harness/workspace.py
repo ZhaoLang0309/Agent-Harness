@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from agent_harness.tool_registry import ToolContext
+from agent_harness.error import WorkspaceConflictError
 
 def resolve_workspace_file(
         context: ToolContext,
@@ -26,7 +27,22 @@ def resolve_workspace_file(
 
     return target
 
-def write_atomic_text(target: Path, content:str) -> None:
+def ensure_file_unchanged(
+        target: Path,
+        expected_content: str,
+) -> None:
+    with target.open("r", encoding="utf-8", newline="") as source:
+        content = source.read()
+    if content != expected_content:
+        raise WorkspaceConflictError("File changed after it was read. Read it again before editing.")
+    return None
+
+def write_atomic_text(
+        target: Path, 
+        content: str,
+        *,
+        expected_content: str
+) -> None:
     permissions = stat.S_IMODE(target.stat().st_mode)
     temporary_path: Path | None = None
 
@@ -44,6 +60,7 @@ def write_atomic_text(target: Path, content:str) -> None:
             temporary.write(content)
 
         temporary_path.chmod(permissions)
+        ensure_file_unchanged(target=target, expected_content=expected_content)
         os.replace(temporary_path, target)
 
     finally:

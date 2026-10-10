@@ -23,4 +23,5 @@ type TerminationReason = Literal[
     "completed",
     "max_steps_exceeded",
     "model_incomplete",
+    "tool_budget_exceeded"
 ]

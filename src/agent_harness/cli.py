@@ -10,7 +10,9 @@ from openai import APIError
 from agent_harness.agent_loop import run_agent
 from agent_harness.event import AgentEvent
 from agent_harness.providers.deepseek import DeepSeekModel
-from agent_harness.tool_registry import ToolContext
+from agent_harness.tool_registry import ToolContext, discover_tools, registry
+
+SYSTEM_PROMPT = "You are a helpful assistant working in a local repository."
 
 def print_event(event: AgentEvent) -> None:
     print(
@@ -59,6 +61,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Maximum model calls. Default to 10."
     )
 
+    parser.add_argument(
+        "--max-tool-calls",
+        type=positive_integer,
+        default=20,
+        help="Maximum tool calls. Default to 20."
+    )
+
     args = parser.parse_args(argv)
     if not args.task.strip():
         parser.error("Task must be a non-empty string.")
@@ -74,12 +83,16 @@ def main(argv: list[str] | None = None) -> int:
         model = DeepSeekModel()
 
         try:
+            discover_tools()
             result = run_agent(
                 user_input=args.task,
                 model=model,
                 context=context,
+                system_prompt=SYSTEM_PROMPT,
+                tool_registry=registry,
                 max_steps=args.max_steps,
-                on_event=print_event
+                on_event=print_event,
+                max_tool_calls=args.max_tool_calls
             )
         finally:
             model.close()
@@ -95,7 +108,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         f"Termination: {result.termination_reason}; "
-        f"model calls: {result.model_calls}",
+        f"model calls: {result.model_calls}; "
+        f"tool calls: {result.tool_calls}",
         file=sys.stderr
     )
 
