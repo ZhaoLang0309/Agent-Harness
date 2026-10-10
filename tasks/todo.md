@@ -4,22 +4,39 @@
 
 The tasks below preserve the original teaching sequence. The learner completed and reviewed a minimal loop before moving to real tools. Its source and tests are no longer present in this snapshot.
 
-The next active exercise is to implement `execute_tool_call()` and `run_agent()` in `src/agent_harness/agent_loop.py` using the DeepSeek adapter and discovered Bash/read tools.
+`execute_tool_call()` and `run_agent()` are implemented in `src/agent_harness/agent_loop.py` and have passed focused offline checks. The loop now depends on the `ChatModel` protocol. Four offline tests are now preserved in `tests/test_agent_loop.py`. The CLI is implemented and covered by nine additional offline tests. The first live repository-inspection task completed with the expected README heading and path after two model calls, based on learner-provided CLI output; further failure and multi-tool coverage remains pending.
 
 Acceptance criteria for the next exercise:
 
 - [x] Use consistent `agent_harness.*` imports so all tools share one registry instance.
-- [ ] Each assistant tool call receives a matching tool-result message.
-- [ ] Multiple tool calls in one response are handled before the next model request.
-- [ ] Expected parsing, argument, filesystem, and timeout errors become tool feedback.
-- [ ] Model-call limits and incomplete responses have explicit termination reasons.
-- [ ] Offline checks pass before running a real repository-inspection task.
+- [x] Implement serialized tool success and expected-error feedback in the dispatcher.
+- [x] Normalize the empty-name error code to `unknown_tool`.
+- [x] Verify successful calls, malformed JSON, missing/extra arguments, filesystem errors, mocked timeouts, and exactly-once failure execution offline.
+- [x] Each supported tool call in a valid tool response receives a matching tool-result message.
+- [x] Multiple tool calls in one response are handled before the next model request.
+- [x] Expected parsing, argument, filesystem, and timeout errors become tool feedback.
+- [x] Model-call limits and incomplete responses have explicit termination reasons.
+- [x] Offline checks pass before running a real repository-inspection task.
+- [x] Generate tool declarations once per run and reject unsupported tool types explicitly.
+- [x] Define a model protocol and remove the loop's concrete provider dependency.
+- [x] Preserve direct completion, last-step tool execution, and a tool round trip with request-history snapshots in offline tests.
+- [x] Preserve refusal to execute truncated tool calls in an offline test.
+- [ ] Preserve additional incomplete-response, multi-tool, and expected-error cases in offline tests.
+- [x] Extract shared workspace-file resolution and verify read pagination and path boundaries.
+- [x] Implement the exact-text edit tool for an existing workspace file.
+- [x] Verify deletion, overlapping-match rejection, no-op writes, newline preservation, atomic-write cleanup, and agent edit dispatch offline.
+- [ ] Verify a live edit task in a disposable workspace.
+- [x] Add an agent CLI with offline argument, output, exit-code, and cleanup tests.
+- [x] Verify a live README-heading task from learner-provided CLI output (completed; two model calls).
+- [x] Expose correlated model/tool lifecycle events through a callback and CLI stderr.
+- [x] Verify CLI tracing with a fake model and a real temporary-file read.
+- [x] Verify a live CLI trace: read success on step 1, second model request, completion, and matching run/call IDs.
 
 ## Mentor-Supplied Foundation
 
 The schema definitions, typed loop adaptation, and behavioral test scaffold are provided directly. Earlier design and loop tasks below remain learning checkpoints; manual transcription is not required. The learner has already written the first working loop.
 
-The next hands-on exercise is the real-model loop described above. Error schemas are defined, but the dispatcher does not yet produce error feedback.
+The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 51 persistent loop/CLI/event tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
 
 ## Task 1: Define the Execution Contract
 

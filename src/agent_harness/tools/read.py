@@ -1,9 +1,9 @@
 from itertools import islice
-from pathlib import Path
 
+from agent_harness.workspace import resolve_workspace_file
+from agent_harness.schema import ToolOutput
 from agent_harness.tool_registry import (
     ToolContext,
-    ToolOutput,
     registry
 )
 
@@ -44,27 +44,13 @@ def read(
     offset: int = 1,
     limit: int = 200,
 ) -> ToolOutput:
-    if not isinstance(path, str) or not path.strip():
-        raise ValueError("path must be a non-empty string.")
-
     if type(offset) is not int or offset < 1:
         raise ValueError("offset must be a positive integer")
 
     if type(limit) is not int or not 1 <= limit <= 500:
         raise ValueError("limit must be an integer from 1 to 500.")
 
-    requested_path = Path(path)
-    if requested_path.is_absolute():
-        raise ValueError("path must be relative to the workspace.")
-
-    target = (context.workspace / requested_path).resolve(strict=True)
-
-    if not target.is_relative_to(context.workspace):
-        raise ValueError("path escapes the workspace.")
-
-    if not target.is_file():
-        raise ValueError("path must refer to a regular file.")
-
+    target = resolve_workspace_file(context, path)
     with target.open("r", encoding="utf-8") as source:
         page = list(islice(source, offset-1, offset+limit))
 

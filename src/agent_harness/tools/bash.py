@@ -1,8 +1,8 @@
 import subprocess
 
+from agent_harness.schema import ToolOutput
 from agent_harness.tool_registry import (
     ToolContext,
-    ToolOutput,
     registry
 )
 

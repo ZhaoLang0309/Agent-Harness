@@ -1,0 +1,167 @@
+import unittest
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from openai.types.chat import ChatCompletion
+
+from agent_harness.tool_registry import ToolContext
+from agent_harness.tools.edit import edit
+from agent_harness.agent_loop import run_agent
+
+
+class EditValidationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.workspace = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.context = ToolContext(workspace=self.workspace)
+        self.target = self.workspace / "sample.txt"
+        self.target.write_text("original text\n", encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self.assertEqual(self.target.read_text(encoding="utf-8"), "original text\n")
+
+    def test_rejects_empty_or_nonstring_old_text_before_path_resolution(self) -> None:
+        for old_text in ["", None, 1, False]:
+            with self.subTest(old_text=old_text):
+                with patch("agent_harness.tools.edit.resolve_workspace_file",
+                           side_effect=FileNotFoundError("Path validation reached")) as resolve:
+                    with self.assertRaisesRegex(ValueError, "old_text"):
+                        edit(self.context, "sample.txt", old_text, "replacement")
+                    resolve.assert_not_called()
+
+    def test_rejects_nonstring_replacement_before_path_resolution(self) -> None:
+        for new_text in [None, 1, False, []]:
+            with self.subTest(new_text=new_text):
+                with patch("agent_harness.tools.edit.resolve_workspace_file") as resolve:
+                    with self.assertRaisesRegex(ValueError, "new_text"):
+                        edit(self.context, "sample.txt", "original", new_text)
+                    resolve.assert_not_called()
+
+    def test_valid_text_reaches_shared_path_check(self) -> None:
+        for old_text, new_text in [("original", "replacement"), ("original", ""), (" ", ""), ("\n", " ")]:
+            with self.subTest(old_text=old_text, new_text=new_text):
+                with patch("agent_harness.tools.edit.resolve_workspace_file",
+                           side_effect=FileNotFoundError("Path validation reached")) as resolve:
+                    with self.assertRaisesRegex(FileNotFoundError, "Path validation reached"):
+                        edit(self.context, "sample.txt", old_text, new_text)
+                    resolve.assert_called_once_with(self.context, "sample.txt")
+
+    def test_missing_file_raises_without_creating_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            edit(self.context, "missing.txt", "original", "replacement")
+        self.assertFalse((self.workspace / "missing.txt").exists())
+
+
+class EditMatchTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.workspace = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.context = ToolContext(workspace=self.workspace)
+        self.target = self.workspace / "sample.txt"
+
+    def assert_rejected_without_changes(self, content: bytes, old_text: str, message: str) -> None:
+        self.target.write_bytes(content)
+        try:
+            with self.assertRaisesRegex(ValueError, message):
+                edit(self.context, "sample.txt", old_text, "replacement")
+        finally:
+            self.assertEqual(self.target.read_bytes(), content)
+
+    def test_missing_text_does_not_modify_file(self) -> None:
+        self.assert_rejected_without_changes(b"first\r\nsecond\r\n", "absent", "not found")
+
+    def test_repeated_text_does_not_modify_file(self) -> None:
+        self.assert_rejected_without_changes(b"target\r\nother\r\ntarget\r\n", "target", "not unique")
+
+    def test_overlapping_matches_do_not_modify_file(self) -> None:
+        self.assert_rejected_without_changes(b"aaa", "aa", "not unique")
+
+
+class EditExecutionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.workspace = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.context = ToolContext(workspace=self.workspace)
+        self.target = self.workspace / "sample.txt"
+
+    def test_exact_replacement_deletion_and_newline_preservation(self) -> None:
+        cases = [
+            ("alpha middle omega", "alpha", "A", "A middle omega"),
+            ("alpha middle omega", "middle", "M", "alpha M omega"),
+            ("alpha middle omega", "omega", "Z", "alpha middle Z"),
+            ("alpha middle omega", "middle ", "", "alpha omega"),
+            ("target", "target", "", ""),
+            ("first\r\n你好\r\nlast\r\n", "你好", "世界", "first\r\n世界\r\nlast\r\n"),
+            ("a b", " ", "\n", "a\nb"),
+        ]
+        for content, old, new, expected in cases:
+            with self.subTest(content=content, old=old, new=new):
+                self.target.write_bytes(content.encode("utf-8"))
+                result = edit(self.context, "sample.txt", old, new)
+                self.assertEqual(self.target.read_bytes(), expected.encode("utf-8"))
+                self.assertEqual(result, {"path": "sample.txt", "replacement": 1, "changed": True})
+                self.assertEqual(list(self.workspace.iterdir()), [self.target])
+
+    def test_identical_replacement_skips_write(self) -> None:
+        original = b"first\r\ntarget\r\n"
+        self.target.write_bytes(original)
+        with patch("agent_harness.tools.edit.write_atomic_text") as write:
+            result = edit(self.context, "sample.txt", "target", "target")
+        write.assert_not_called()
+        self.assertEqual(result, {"path": "sample.txt", "replacement": 1, "changed": False})
+        self.assertEqual(self.target.read_bytes(), original)
+
+    def test_write_failure_propagates_without_success_result(self) -> None:
+        self.target.write_bytes(b"target")
+        with patch("agent_harness.tools.edit.write_atomic_text", side_effect=PermissionError("Denied")):
+            with self.assertRaisesRegex(PermissionError, "Denied"):
+                edit(self.context, "sample.txt", "target", "replacement")
+        self.assertEqual(self.target.read_bytes(), b"target")
+
+    def test_agent_dispatches_edit_and_records_success(self) -> None:
+        self.target.write_bytes(b"first\r\ntarget\r\n")
+        request = ChatCompletion(
+            id="edit_request", object="chat.completion", created=0, model="fake-model",
+            choices=[{
+                "index": 0, "finish_reason": "tool_calls",
+                "message": {"role": "assistant", "tool_calls": [{
+                    "id": "edit_001", "type": "function",
+                    "function": {"name": "edit", "arguments": json.dumps({
+                        "path": "sample.txt", "old_text": "target", "new_text": "replacement",
+                    })},
+                }]},
+            }],
+        )
+        answer = ChatCompletion(
+            id="edit_answer", object="chat.completion", created=0, model="fake-model",
+            choices=[{"index": 0, "finish_reason": "stop",
+                      "message": {"role": "assistant", "content": "Edited sample.txt."}}],
+        )
+        responses = iter([request, answer])
+        test = self
+
+        class FakeModel:
+            def generate(self, messages, *, tools=None):
+                test.assertIn("edit", {tool["function"]["name"] for tool in tools})
+                if messages[-1]["role"] == "tool":
+                    payload = json.loads(messages[-1]["content"])
+                    test.assertTrue(payload["success"])
+                    test.assertTrue(payload["result"]["changed"])
+                return next(responses)
+
+        events = []
+        result = run_agent(
+            user_input="Replace target in sample.txt.", model=FakeModel(),
+            context=self.context, max_steps=2, on_event=events.append,
+        )
+        self.assertEqual(result.termination_reason, "completed")
+        self.assertEqual(result.model_calls, 2)
+        self.assertEqual(self.target.read_bytes(), b"first\r\nreplacement\r\n")
+        self.assertEqual(result.messages[-2]["tool_call_id"], "edit_001")
+        self.assertEqual([event.kind for event in events], [
+            "model_request", "tool_started", "tool_finished", "model_request", "run_finished",
+        ])
+        self.assertTrue(events[2].success)
+
+
+if __name__ == "__main__":
+    unittest.main()

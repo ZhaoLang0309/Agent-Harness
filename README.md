@@ -24,27 +24,50 @@ Inspect tool discovery without making an API request:
 uv run python -c 'from agent_harness.tool_registry import discover_tools, registry; discover_tools(); print([tool["function"]["name"] for tool in registry.api_tools()])'
 ```
 
-Tool discovery returns both `bash` and `read`. The project uses an installable `src/agent_harness/` package with consistent `agent_harness.*` imports.
+Tool discovery returns `bash`, `edit`, and `read`. The project uses an installable `src/agent_harness/` package with consistent `agent_harness.*` imports.
+
+Run a repository-inspection task from the repository root. This makes real API requests and executes local tools:
+
+```bash
+uv run python -m agent_harness.cli "Use read to inspect README.md. Report its first heading and cite the file path. Only inspect files; do not modify them." --max-steps 4
+```
+
+Use `--workspace PATH` to select a directory. CLI exit codes are 0 for completion, 1 for a handled runtime error, 2 for invalid arguments or an unfinished run, and 130 for interruption. Answers go to stdout; lifecycle events, run status, and errors go to stderr. Each lifecycle event is a JSON object on its own line, correlated by `run_id`; tool events also contain `call_id`. Stderr includes a plain-text summary and is not exclusively JSON Lines.
 
 ## Current Status
 
 - DeepSeek Chat Completions adapter with thinking disabled.
 - Decorator-based tool registration and trusted local module discovery.
-- Workspace-bound `bash` and paginated `read` tools.
-- Shared schema types from the initial agent-loop exercise.
+- Local `bash`, paginated `read`, and exact-text `edit` tools.
+- Shared workspace-file validation and atomic UTF-8 editing with preserved newline bytes and permission bits.
+- Shared JSON value and tool-result payload types.
+- Tool-call dispatcher with JSON parsing, argument binding, and expected-error feedback.
 
-The real-model agent loop and dispatcher are the next exercise and are not implemented in this snapshot. The earlier addition example and test suite are not present in the current source tree.
+The dispatcher and synchronous agent loop are implemented in `agent_loop.py`. Offline fake-model checks cover tool round trips, multiple calls, expected-error feedback, incomplete responses, and model-call limits. Tool declarations are generated once per run. The loop uses a `ChatModel` protocol instead of a concrete provider type. Four persistent offline tests now cover direct completion, tool execution on the last allowed step, a full tool round trip with request-history snapshots, and refusing to execute truncated tool calls. The CLI is implemented and covered by offline tests for argument parsing, output, exit codes, and client cleanup. There are 51 tests in total, including event ordering and a CLI integration test with a fake model and a real temporary-file read. Offline tests also cover workspace boundaries, edit matching, deletion, no-op edits, atomic-write failures, and agent dispatch to edit. Broader loop coverage remains pending; a first live CLI run has been verified from learner-provided output: README heading inspection completed with the expected heading and path after two model calls. The CLI now exposes model-request, tool-started, tool-finished, and run-finished events. A learner-provided live trace on 2026-10-10 verified one successful `read` call on step 1, a second model request, and normal completion, with matching run and call IDs. The answer reported the expected README heading and path. The earlier addition example and test suite are not present in the current source tree.
 
 The Bash tool executes local commands. A working directory is not a sandbox. Process-tree cancellation, bounded capture memory, and runtime permission controls are future work.
 
+## Test
+
+Run the offline tests without API requests:
+
+```bash
+uv run python -m unittest discover -s tests -v
+```
+
 ## Read
 
-- `src/agent_harness/schema.py`: initial internal message and run-result types.
+- `src/agent_harness/schema.py`: JSON values and success/failure payloads.
+- `src/agent_harness/agent_loop.py`: tool-call execution, message conversion, and the bounded host loop.
+- `src/agent_harness/cli.py`: command-line entry point, JSON event display, and model-client lifecycle.
+- `src/agent_harness/event.py`: immutable lifecycle events and callback contract.
 - `src/agent_harness/providers/deepseek.py`: model transport and connection example.
+- `src/agent_harness/providers/base.py`: structural model interface using SDK message types.
 - `src/agent_harness/tool_registry.py`: tool metadata, execution context, and discovery.
-- `src/agent_harness/tools/`: built-in Bash and file-reading tools.
+- `src/agent_harness/workspace.py`: shared existing-file validation and atomic text writing.
+- `src/agent_harness/tools/`: built-in Bash, file-reading, and exact-text editing tools.
 - `docs/schemas.md`: contract semantics and public reference.
 - `tasks/plan.md`: product and learning roadmap.
 - `tasks/todo.md`: current exercises and checkpoints.
 
-The mentor provides complete reference files for the learner to transcribe. The learner independently implements core agent behavior. Conversations use Chinese; code, comments, and documentation use English. File edits require an explicit request, and subsequent commits are made manually by the learner.
+The mentor provides complete reference files for the learner to transcribe and directly writes and runs tests. The learner independently implements core agent behavior. Conversations use Chinese; code, comments, and documentation use English. File edits require an explicit request, and subsequent commits are made manually by the learner.

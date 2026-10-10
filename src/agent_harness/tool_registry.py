@@ -7,9 +7,8 @@ from pathlib import Path
 
 from openai.types.chat import ChatCompletionToolParam
 
-from agent_harness.schema import JSONValue
+from agent_harness.schema import JSONValue, ToolOutput
 
-type ToolOutput = dict[str, JSONValue]
 type ToolHandler = Callable[..., ToolOutput]
 
 @dataclass(frozen=True)
