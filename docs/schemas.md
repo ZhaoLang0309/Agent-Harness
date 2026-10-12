@@ -11,6 +11,7 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | `schema.py` | `JSONValue`, `ToolOutput`, `ToolError`, `ToolSuccess`, `ToolFailure`, `ToolResult` | Serializable outputs and result payloads |
 | `tool_registry.py` | `ToolHandler`, `ToolContext`, `ToolDefinition` | Tool execution and registration interfaces |
 | `agent_loop.py` | `AgentRun` | Host run outcome |
+| `session_schema.py` | `SessionPayload`, `SessionRun`, `SessionMessage` | Validated storage envelope and text/function message structures |
 
 These annotations do not validate values at runtime. The dispatcher and individual handlers perform runtime checks.
 
@@ -22,7 +23,7 @@ The loop accepts `ChatModel` instead of the concrete DeepSeek adapter. Implement
 
 `JSONValue` represents `None`, booleans, integers, floats, strings, lists of JSON values, and dictionaries with string keys and JSON values. Serialization uses `allow_nan=False` to reject non-finite floats.
 
-`ToolOutput = dict[str, JSONValue]` is the return contract for registered handlers. `ToolHandler = Callable[..., ToolOutput]` specifies the return type but leaves parameter signatures to individual handlers.
+`ToolOutput = dict[str, JSONValue]` is the return contract for registered handlers. `ToolHandler = Callable[..., ToolOutput]` specifies the return type. Registered handlers now follow `handler(context, arguments)` with their concrete `ToolArguments` subclass; the broad alias does not statically enforce the model-handler pairing.
 
 `ToolResult = ToolSuccess | ToolFailure` is the envelope constructed by the dispatcher:
 
@@ -57,7 +58,7 @@ The call ID belongs to the outer message and is not repeated in the result paylo
 }
 ```
 
-Tool argument declarations live beside their handlers in `tools/bash.py` and `tools/read.py`. Arguments arrive as a JSON string and must decode to an object. The dispatcher checks missing and unexpected parameters with `inspect.signature().bind()`. This does not validate JSON Schema constraints or Python annotations; handlers check supported types and values.
+Tool argument models live beside their handlers in `tools/bash.py`, `tools/read.py`, and `tools/edit.py`. Arguments arrive as a JSON string and must decode to an object. The dispatcher validates that object using the registered argument model before invoking a handler with `(context, validated_arguments)`. Parameter defaults, required fields, and constraints come from the same model that generates the tool JSON Schema. Python signature binding is no longer part of input validation.
 
 Callers supply `tool_registry` to the dispatcher. Discovery of built-in tools happens in the CLI before the run; the loop does not discover tools or access the global registry. The dispatcher uses the shared registry and executes a selected handler exactly once.
 
@@ -68,7 +69,7 @@ Expected errors become serialized failure payloads so the model can respond to t
 | Code | Condition |
 | --- | --- |
 | `unknown_tool` | Missing or unregistered tool name |
-| `invalid_arguments` | Invalid JSON, non-object arguments, argument binding failure, or handler validation failure |
+| `invalid_arguments` | Invalid JSON, non-object arguments, Pydantic parameter validation failure, or expected handler validation failure |
 | `tool_timeout` | `subprocess.TimeoutExpired` |
 | `file_changed` | `WorkspaceConflictError`: the file differs from the original snapshot |
 | `file_not_found` | `FileNotFoundError` during execution |
@@ -153,7 +154,7 @@ A scripted fake-model test simulates a conflict, checks the `file_changed` feedb
 
 ## Tool Execution Budget
 
-`run_agent(max_tool_calls=20)` accepts a positive integer; booleans are rejected. The CLI exposes `--max-tool-calls` with the same default. This budget is separate from `max_steps`. It limits dispatcher attempts, not model requests, wall-clock duration, tokens, or API cost. Expected dispatch failures consume budget.
+`RunLimits(max_tool_calls=20)` accepts a positive integer; booleans are rejected. The runtime reads this limit from its required `limits` argument. The CLI exposes `--max-tool-calls` with the same default. This budget is separate from `max_steps`. It limits dispatcher attempts, not model requests, wall-clock duration, tokens, or API cost. Expected dispatch failures consume budget.
 
 The host checks the entire requested batch against the remaining budget before dispatch. If the batch is too large, none of its calls execute. Each requested call receives a correlated failure message with code `tool_budget_exceeded`, and the run terminates with the same reason. Rejected calls do not increment `tool_calls` or emit tool-started/tool-finished events. The run-finished event contains both counters. Budget exhaustion alone still allows a model request for a final answer, subject to `max_steps`.
 
@@ -212,3 +213,47 @@ All 127 offline tests pass. Selection applies the registration decorator to the 
 `max_history_turns` and CLI `--max-history-turns` include the newly submitted turn. `None` preserves all history; one retains only the system message before the new input. Larger limits retain the newest complete user-led turns, including all tool batches. Previous results must remain unchanged. Saved results contain the trimmed history. This is turn-count truncation, not token budgeting or summarization.
 
 All 134 offline tests pass. Tests cover fresh conversations, limits of one or several turns, limits exceeding available history, complete tool batches, nested isolation, invalid inputs, previous-run checks, and CLI restoration followed by saving the trimmed history. In-memory previous runs are trusted runtime output; persisted histories pass session validation before continuation.
+
+## RunLimits Configuration
+
+`validation.py` owns the shared `PositiveInteger = Annotated[int, Field(strict=True, gt=0)]` constraint; `config.py` owns the immutable Pydantic `RunLimits` model. Model defaults are `max_steps=10`, `max_tool_calls=20`, and `max_history_turns=None`. Only the history limit allows `None`. Unknown fields and assignments are rejected; defaults are validated.
+
+`run_agent()` and `run_interactive()` require a validated `limits: RunLimits` object. The previous standalone limit keywords have been removed. Internal history preparation still receives the individual history limit. The CLI retains integer text parsing and argparse errors, derives defaults from the model, and constructs the run configuration before workspace/client initialization. Validation errors are handled by the existing `ValueError` path. This change does not alter message, result, event, or session-file schemas.
+
+All 141 offline tests pass, covering strict integer validation, immutable configuration, unknown fields, pre-client validation, and reuse of one configuration across turns, alongside existing budget, history, and persistence behavior. Runtime APIs assume supplied configuration objects were constructed through normal validation.
+
+## Pydantic Session Structure
+
+`session_schema.py` uses strict models for the version-1 envelope, completed-run fields, and nested messages. `SessionMessage` is a discriminated union selected by `role`. Reusable nonblank-string constraints validate system content and function-call IDs without trimming their values. Model calls reuse the positive-integer constraint; tool-call counts allow zero. The version remains an integer equal to 1, with booleans rejected.
+
+The envelope and run models forbid extra fields. Message, function-body, and function-call models preserve extra provider fields, matching the earlier storage behavior. Assistant messages accept omitted/null content only when requesting tools. Model validators enforce the initial system message and final answer consistency. Argument strings remain unparsed so malformed tool arguments with failure feedback can be stored.
+
+`_validate_session_payload()` returns a validated `SessionPayload` and runs the history state machine on its typed messages. `_validate_message_history()` now assumes structurally validated messages and checks only ordering, duplicate batch IDs, and pending-result completion. Its tests validate raw fixtures through a Pydantic `TypeAdapter` first.
+
+Serialization uses `model_dump(exclude_unset=True)` to preserve the difference between absent fields and explicit null/empty values. JSON writing still rejects nonfinite floats and uses the same atomic replacement path. Loading reconstructs the existing `AgentRun` and SDK-shaped dictionaries, so callers and the version-1 file format stay unchanged. Structural failures use `ValidationError` with field locations; protocol failures remain `ValueError`, both handled by the existing CLI error path.
+
+All 148 offline tests pass. Added checks cover strict version/counters, unknown and missing envelope fields, nested error locations, provider extras, optional-field preservation, malformed argument strings, and the continued need for protocol validation.
+
+## Pydantic Tool Arguments
+
+`ToolArguments` in `tool_registry.py` provides strict validation, forbidden extra fields, and validated defaults. Built-in `ReadArguments`, `EditArguments`, and `BashArguments` extend it beside their handlers. Shared constraints live in `validation.py` and are reused by run limits, session messages, and tool inputs. Nonblank strings retain their original bytes; empty edit replacements and whitespace-only old text remain valid.
+
+Registration requires an `arguments_model` subclass. `ToolDefinition.parameters` generates a fresh JSON Schema from that class, and selection reuses the same class and handler. Mutating an exported declaration does not alter subsequent declarations or runtime validation. The old manually maintained parameter dictionaries and keyword-argument handler convention have been replaced.
+
+Dispatch parses JSON, resolves the selected tool, validates once with `arguments_model.model_validate()`, and passes the resulting model to `handler(context, arguments)`. Failed model validation produces `invalid_arguments` without executing the handler. Unknown tool behavior, attempt counting, and execution error codes are unchanged. Tool argument schemas define supported input structure, not permission to operate on a particular path. File containment, existence, exact matching, and concurrent-change checks remain in execution code.
+
+Direct callers construct the concrete model before calling a handler. Handler annotations are not checked against argument models at registration; mismatched handlers and other unexpected programming errors propagate. JSON Schema expresses declarative constraints; the nonblank after-validator remains a runtime check in addition to its minimum-length declaration.
+
+All 158 offline tests pass. Checks cover generated declarations, strict integer and string semantics, defaults, limits, missing/extra fields, no execution on invalid input, validated-model delivery, selection isolation, and Bash command/timeout forwarding. No live provider requests were made for this migration.
+
+## Shared Raw String Validation
+
+`require_nonblank_string(value, name=...)` applies the shared `NonblankString` constraint through a cached `TypeAdapter`. It preserves valid content and reports a named `ValueError` on failure. Run input, system prompt, call IDs, selected tool names, and workspace paths use this helper. CLI parsing converts its failures into argparse errors; invalid dispatch tool names retain correlated `unknown_tool` feedback. Invalid call IDs still raise because a correlated response cannot be constructed.
+
+Interactive blank-line skipping and `/exit` or `/reset` recognition still use `strip()` as control flow. Raw argument JSON needs to be a string but is not required to be nonblank before parsing. Edit matching and replacement use their distinct existing constraints, so whitespace-only old text and empty replacement strings remain valid. All 163 offline tests pass, including raw string types, content preservation, early rejection, and error-code compatibility.
+
+## Validation Audit
+
+Remaining basic boundary checks now reuse Pydantic adapters: CLI positive-integer conversion, tool JSON string/object parsing, and API-key nonblank validation. The JSON parser preserves scalar types and rejects non-object roots without coercion. API-key rejection happens before client construction. Existing correlated `invalid_arguments` and `unknown_tool` feedback is retained.
+
+Remaining conditionals express protocol states, relationships, execution boundaries, registration class requirements, or input control flow. They are intentionally explicit: message ordering, pending tool IDs, system-prompt consistency, budget exhaustion, workspace containment, file conflicts, and CLI commands are not interchangeable primitive constraints. All 167 offline tests pass.

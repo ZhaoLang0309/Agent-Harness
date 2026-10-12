@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 from openai.types.chat import ChatCompletion
 
+from agent_harness.config import RunLimits
 from agent_harness import cli
 from agent_harness.agent_loop import AgentRun, run_agent
 from agent_harness.session import load_session, save_session
@@ -48,9 +49,10 @@ class HistoryLimitTests(unittest.TestCase):
         model = Mock()
         model.generate.return_value = response()
         result = run_agent(
+            limits=RunLimits(max_history_turns=limit),
             user_input="New task", model=model, context=self.context,
             system_prompt=cli.SYSTEM_PROMPT, tool_registry=self.registry,
-            max_history_turns=limit, previous_run=previous,
+             previous_run=previous,
         )
         return result
 
@@ -92,9 +94,10 @@ class HistoryLimitTests(unittest.TestCase):
                 model, events = Mock(), []
                 with self.assertRaises(ValueError):
                     run_agent(
+                        limits=RunLimits(max_history_turns=limit),
                         user_input="Task", model=model, context=self.context,
                         system_prompt=cli.SYSTEM_PROMPT, tool_registry=self.registry,
-                        max_history_turns=limit, on_event=events.append,
+                         on_event=events.append,
                     )
                 model.generate.assert_not_called()
                 self.assertEqual(events, [])

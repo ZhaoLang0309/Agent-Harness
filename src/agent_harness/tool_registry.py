@@ -1,15 +1,27 @@
 import importlib
 import pkgutil
 from collections.abc import Callable
-from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from openai.types.chat import ChatCompletionToolParam
+from pydantic import BaseModel, ConfigDict
 
 from agent_harness.schema import JSONValue, ToolOutput
+from agent_harness.validation import require_nonblank_string
 
 type ToolHandler = Callable[..., ToolOutput]
+
+
+class ToolArguments(BaseModel):
+    """Base contract for validated tool inputs."""
+
+    model_config = ConfigDict(
+        strict=True,
+        extra="forbid",
+        validate_default=True,
+    )
 
 @dataclass(frozen=True)
 class ToolContext:
@@ -28,8 +40,12 @@ class ToolDefinition:
 
     name: str
     description: str
-    parameters: dict[str, JSONValue]
+    arguments_model: type[ToolArguments]
     handler: ToolHandler
+
+    @property
+    def parameters(self) -> dict[str, JSONValue]:
+        return cast(dict[str, JSONValue], self.arguments_model.model_json_schema())
 
     def to_api_tool(self) -> ChatCompletionToolParam:
         return {
@@ -37,7 +53,7 @@ class ToolDefinition:
             "function": {
                 "name": self.name,
                 "description": self.description,
-                "parameters": deepcopy(self.parameters),
+                "parameters": self.parameters,
             },
         }
 
@@ -50,8 +66,10 @@ class ToolRegistry:
             *,
             name: str,
             description: str,
-            parameters: dict[str, JSONValue],
+            arguments_model: type[ToolArguments],
     ) -> Callable[[ToolHandler], ToolHandler]:
+        if not isinstance(arguments_model, type) or not issubclass(arguments_model, ToolArguments):
+            raise TypeError("arguments_model must be a ToolArguments subclass.")
 
         def decorator(handler: ToolHandler) -> ToolHandler:
             if name in self._definitions:
@@ -60,7 +78,7 @@ class ToolRegistry:
             self._definitions[name] = ToolDefinition(
                 name=name,
                 description=description,
-                parameters=deepcopy(parameters),
+                arguments_model=arguments_model,
                 handler=handler
             )
             return handler
@@ -79,8 +97,7 @@ class ToolRegistry:
     def select(self, names: list[str]) -> "ToolRegistry":
         selected = ToolRegistry()
         for name in names:
-            if type(name) is not str or not name.strip():
-                raise ValueError("tool name must be a non-empty string.")
+            name = require_nonblank_string(name, name="Tool name")
             try:
                 definition = self.get(name=name)
             except KeyError as error:
@@ -88,7 +105,7 @@ class ToolRegistry:
             selected.register(
                 name=definition.name,
                 description=definition.description,
-                parameters=definition.parameters,
+                arguments_model=definition.arguments_model,
             )(definition.handler)
         return selected
             

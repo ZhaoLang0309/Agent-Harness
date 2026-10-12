@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 from openai.types.chat import ChatCompletion
 
+from agent_harness.config import RunLimits
 from agent_harness.agent_loop import run_agent
 from agent_harness.event import RunFinishedEvent, ToolFinishedEvent, ToolStartedEvent
 from agent_harness.tool_registry import ToolContext, registry, discover_tools
@@ -42,8 +43,9 @@ class ToolBudgetTests(unittest.TestCase):
     def run_script(self, responses, *, budget=2, steps=10):
         self.model.generate.side_effect = responses
         return run_agent(
+            limits=RunLimits(max_tool_calls=budget, max_steps=steps),
             system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=self.model, context=self.context,
-            max_tool_calls=budget, max_steps=steps, on_event=self.events.append,
+              on_event=self.events.append,
         )
 
     def assert_final_counts(self, result, model_calls, tool_calls):

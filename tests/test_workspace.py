@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from agent_harness.error import WorkspaceConflictError
 from agent_harness.tool_registry import ToolContext
-from agent_harness.tools.read import read
+from agent_harness.tools.read import ReadArguments, read
 from agent_harness.workspace import (
     ensure_file_unchanged, resolve_workspace_file, write_atomic_text,
 )
@@ -58,16 +58,16 @@ class WorkspaceFileTests(unittest.TestCase):
         self.assertEqual(resolve_workspace_file(self.context, "internal.txt"), self.file)
 
     def test_read_retains_numbered_pagination(self) -> None:
-        result = read(self.context, "sample.txt", offset=2, limit=2)
+        result = read(self.context, ReadArguments(path="sample.txt", offset=2, limit=2))
         self.assertEqual(result, {
             "path": "sample.txt", "offset": 2, "line_count": 2,
             "content": "2: second\n3: third", "has_more_lines": True,
             "content_truncated": False,
         })
-        final_page = read(self.context, "sample.txt", offset=4, limit=2)
+        final_page = read(self.context, ReadArguments(path="sample.txt", offset=4, limit=2))
         self.assertEqual(final_page["content"], "4: fourth")
         self.assertFalse(final_page["has_more_lines"])
-        beyond_end = read(self.context, "sample.txt", offset=10, limit=2)
+        beyond_end = read(self.context, ReadArguments(path="sample.txt", offset=10, limit=2))
         self.assertEqual(beyond_end["line_count"], 0)
         self.assertEqual(beyond_end["content"], "")
         self.assertFalse(beyond_end["has_more_lines"])
@@ -76,16 +76,16 @@ class WorkspaceFileTests(unittest.TestCase):
         for values in [{"offset": True}, {"offset": 0}, {"limit": False},
                        {"limit": 0}, {"limit": 501}]:
             with self.subTest(values=values), self.assertRaises(ValueError):
-                read(self.context, "sample.txt", **values)
+                read(self.context, ReadArguments(path="sample.txt", **values))
 
     def test_read_uses_shared_path_checks(self) -> None:
         for path in ["../outside.txt", str(self.file), "."]:
             with self.subTest(path=path), self.assertRaises(ValueError):
-                read(self.context, path)
+                read(self.context, ReadArguments(path=path))
 
     def test_read_reports_truncated_content(self) -> None:
         self.file.write_text("x" * 20_001, encoding="utf-8")
-        result = read(self.context, "sample.txt")
+        result = read(self.context, ReadArguments(path="sample.txt"))
         self.assertEqual(len(result["content"]), 20_000)
         self.assertTrue(result["content_truncated"])
         self.assertFalse(result["has_more_lines"])

@@ -1,10 +1,10 @@
 import json
 
 from dataclasses import dataclass
-from inspect import signature
 from subprocess import TimeoutExpired
 from uuid import uuid4
 from copy import deepcopy
+from pydantic import ValidationError
 
 from openai.types.chat import (
     ChatCompletionMessage,
@@ -14,6 +14,8 @@ from openai.types.chat import (
 )
 
 from agent_harness.tool_registry import ToolRegistry
+from agent_harness.config import RunLimits
+from agent_harness.validation import parse_json_object, require_nonblank_string
 from agent_harness.error import WorkspaceConflictError
 from agent_harness.providers.base import ChatModel
 from agent_harness.tool_registry import ToolContext
@@ -72,25 +74,19 @@ def execute_tool_call(
         context: ToolContext,
         tool_registry: ToolRegistry
 ) -> ChatCompletionToolMessageParam:
-    if not isinstance(call_id, str) or not call_id.strip():
-        raise ValueError("call_id must be a non-empty string.")
-    
-    if not isinstance(name, str) or not name.strip():
+    call_id = require_nonblank_string(call_id, name="call_id")
+
+    try:
+        name = require_nonblank_string(name, name="Tool name")
+    except ValueError as error:
         return _tool_error(
             call_id=call_id,
             code="unknown_tool",
-            message="Tool name must be a non-empty string."
-        )
-
-    if not isinstance(arguments_json, str):
-        return _tool_error(
-            call_id=call_id,
-            code="invalid_arguments",
-            message="Tool arguments must be a JSON string.",
+            message=str(error),
         )
 
     try:
-        arguments = json.loads(arguments_json)
+        arguments = parse_json_object(arguments_json)
     except json.JSONDecodeError as error:
         return _tool_error(
             call_id=call_id,
@@ -98,11 +94,11 @@ def execute_tool_call(
             message=f"Invalid JSON: {error.msg}.",
         )
 
-    if not isinstance(arguments, dict):
+    except ValidationError as error:
         return _tool_error(
             call_id=call_id,
             code="invalid_arguments",
-            message="Tool arguments must decode to a JSON object.",
+            message=str(error),
         )
 
     try:
@@ -115,8 +111,8 @@ def execute_tool_call(
         )
 
     try:
-        signature(tool.handler).bind(context, **arguments)
-    except TypeError as error:
+        validated_arguments = tool.arguments_model.model_validate(arguments)
+    except ValidationError as error:
         return _tool_error(
             call_id,
             code="invalid_arguments",
@@ -124,7 +120,7 @@ def execute_tool_call(
         )
 
     try: 
-        output = tool.handler(context, **arguments)
+        output = tool.handler(context, validated_arguments)
     except TimeoutExpired as error:
         return _tool_error(
             call_id=call_id,
@@ -265,29 +261,13 @@ def run_agent(
         context: ToolContext,
         system_prompt: str,
         tool_registry: ToolRegistry,
-        max_steps: int = 10,
+        limits: RunLimits,
         on_event: AgentEventHandler | None = None,
-        max_tool_calls: int = 20,
         previous_run: AgentRun | None = None,
-        max_history_turns: int | None = None
 ) -> AgentRun:
-    if not isinstance(system_prompt, str) or not system_prompt.strip():
-        raise ValueError("system_prompt must be a non-empty string.")
-    
-    if not isinstance(user_input, str) or not user_input.strip():
-        raise ValueError("user_input must be a non-empty string.")
-    
-    if type(max_steps) is not int or max_steps < 1:
-        raise ValueError("max_steps must be a positive integer.")
+    system_prompt = require_nonblank_string(system_prompt, name="system_prompt")
+    user_input = require_nonblank_string(user_input, name="user_input")
 
-    if (
-        max_history_turns is not None 
-        and (type(max_history_turns) is not int or max_history_turns < 1)
-    ):
-        raise ValueError("max_history_turns must be either None or a positive integer.")
-
-    if type(max_tool_calls) is not int or max_tool_calls < 1:
-        raise ValueError("max_tool_calls must be a positive integer.")
     tool_calls = 0
 
     run_id = uuid4().hex
@@ -298,12 +278,12 @@ def run_agent(
         user_input=user_input,
         system_prompt=system_prompt,
         previous_run=previous_run,
-        max_history_turns=max_history_turns
+        max_history_turns=limits.max_history_turns
     )
 
     model_calls = 0
 
-    for _ in range(max_steps):
+    for _ in range(limits.max_steps):
         if on_event is not None:
             on_event(ModelRequestEvent(run_id=run_id, step=model_calls+1))
         response = model.generate(messages=messages, tools=tools)
@@ -337,7 +317,7 @@ def run_agent(
             )
         
         if is_tool_response:
-            remaining = max_tool_calls - tool_calls
+            remaining = limits.max_tool_calls - tool_calls
             requested_tool_calls = len(assistant_message.tool_calls)
             if  requested_tool_calls > remaining:
                 for call in assistant_message.tool_calls:
@@ -416,6 +396,3 @@ def run_agent(
         run_id=run_id,
         on_event=on_event
     )
-        
-
-    

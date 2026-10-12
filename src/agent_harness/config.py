@@ -1,11 +1,6 @@
-from typing import Annotated
+from pydantic import BaseModel, ConfigDict
 
-from pydantic import BaseModel, ConfigDict, Field
-
-PositiveInteger = Annotated[
-    int,
-    Field(strict=True, gt=0),
-]
+from agent_harness.validation import PositiveInteger
 
 class RunLimits(BaseModel):
     model_config = ConfigDict(

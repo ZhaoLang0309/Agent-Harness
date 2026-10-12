@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from agent_harness import agent_loop
 from agent_harness.error import WorkspaceConflictError
-from agent_harness.tool_registry import ToolContext, ToolDefinition, discover_tools, registry
+from agent_harness.tool_registry import ToolArguments, ToolContext, ToolDefinition, discover_tools, registry
 
 
 def setUpModule() -> None:
@@ -33,11 +33,11 @@ class ToolFailureClassificationTests(unittest.TestCase):
             with self.subTest(error=type(error).__name__):
                 calls = []
 
-                def handler(context):
+                def handler(context, arguments):
                     calls.append(context)
                     raise error
 
-                definition = ToolDefinition("test", "Test tool", {}, handler)
+                definition = ToolDefinition("test", "Test tool", ToolArguments, handler)
                 with patch.object(registry, "get", return_value=definition):
                     message = agent_loop.execute_tool_call(
                         tool_registry=registry, call_id="call_failure", name="test", arguments_json="{}",
@@ -64,10 +64,10 @@ class ToolFailureClassificationTests(unittest.TestCase):
         self.assertFalse((self.workspace / "missing.txt").exists())
 
     def test_unexpected_handler_typeerror_propagates(self) -> None:
-        def handler(context):
+        def handler(context, arguments):
             raise TypeError("Programming error")
 
-        definition = ToolDefinition("test", "Test tool", {}, handler)
+        definition = ToolDefinition("test", "Test tool", ToolArguments, handler)
         with patch.object(registry, "get", return_value=definition):
             with self.assertRaisesRegex(TypeError, "Programming error"):
                 agent_loop.execute_tool_call(

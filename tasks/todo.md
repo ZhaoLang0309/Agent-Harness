@@ -40,7 +40,7 @@ Acceptance criteria for the next exercise:
 
 The schema definitions, typed loop adaptation, and behavioral test scaffold are provided directly. Earlier design and loop tasks below remain learning checkpoints; manual transcription is not required. The learner has already written the first working loop.
 
-The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 134 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
+The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 167 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
 
 ## Task 1: Define the Execution Contract
 
@@ -211,3 +211,59 @@ All 127 offline tests pass. Per-run selection is accepted, including empty selec
 - [x] Verify intact tool batches, nested isolation, and saved-session continuation after trimming.
 
 All 134 offline tests pass. Complete-turn history limits are accepted for completed runtime histories, including tool-batch preservation, nested isolation, limits exceeding available turns, and saved-session continuation. Evaluation remains paused.
+
+## Checkpoint: Shared RunLimits Configuration
+
+- [x] Commit the learner-transcribed configuration and accepted prior work as a baseline.
+- [x] Replace standalone runtime limit keywords with a required `RunLimits` object.
+- [x] Derive CLI defaults from the configuration model and validate before client creation.
+- [x] Reuse one validated object across interactive turns.
+- [x] Migrate behavioral tests and verify strict fields, immutability, and unknown-field rejection.
+- [x] Pass all 141 offline tests without API requests.
+
+The learner authorized mentor implementation for this integration. Integration is included in the learner-requested Pydantic refactor commit. Evaluation remains paused.
+
+## Checkpoint: Pydantic Session Structure
+
+- [x] Define strict storage models and role-discriminated messages.
+- [x] Reuse positive-integer and nonblank-string constraints.
+- [x] Preserve the history state machine for ordering and tool-result pairing.
+- [x] Preserve version-1 JSON, optional field presence, and provider extras.
+- [x] Keep atomic replacement, original-file protection, and error propagation.
+- [x] Verify structural error locations and round-trip compatibility.
+- [x] Pass all 148 offline tests without API requests.
+
+The learner authorized mentor implementation. This migration is included with the RunLimits integration in the learner-requested Pydantic refactor commit.
+
+## Checkpoint: Pydantic Tool Parameters
+
+- [x] Share primitive constraints across configuration, sessions, and tools.
+- [x] Define strict built-in argument models beside their handlers.
+- [x] Generate declarations from the same models used for dispatch validation.
+- [x] Pass validated parameter objects to handlers and remove repeated primitive checks.
+- [x] Preserve execution boundaries, empty edit replacements, and whitespace matching.
+- [x] Verify invalid inputs prevent execution, defaults reach handlers, and selection stays isolated.
+- [x] Migrate direct-call and custom-tool fixtures.
+- [x] Pass all 158 offline tests without API requests.
+
+The learner authorized mentor implementation. This migration is included in the learner-requested Pydantic refactor commit.
+
+## Checkpoint: Shared Raw Nonblank Strings
+
+- [x] Reuse the Pydantic nonblank constraint at raw runtime, CLI, tool-name, call-ID, and path boundaries.
+- [x] Preserve field names and each boundary's error handling.
+- [x] Retain valid whitespace and edit-specific empty-string semantics.
+- [x] Leave interactive blank skipping and command recognition as control flow.
+- [x] Pass all 163 offline tests without API requests.
+
+The learner inspected these changes before the requested commit.
+
+## Checkpoint: Validation Audit
+
+- [x] Inspect remaining conditional checks across runtime, tools, sessions, CLI, and provider.
+- [x] Reuse shared adapters for CLI positive integers and raw JSON object input.
+- [x] Apply shared nonblank validation to API-key resolution before client creation.
+- [x] Preserve protocol guards, filesystem checks, and CLI control flow.
+- [x] Pass all 167 offline tests without API requests.
+
+The Pydantic refactor and validation audit are included in the learner-requested commit. Evaluation remains paused.

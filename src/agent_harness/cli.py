@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 from openai import APIError
 
 from agent_harness.agent_loop import run_agent, AgentRun
+from agent_harness.config import RunLimits
+from agent_harness.validation import require_nonblank_string, require_positive_integer
 from agent_harness.event import AgentEvent
 from agent_harness.providers.base import ChatModel
 from agent_harness.providers.deepseek import DeepSeekModel
@@ -38,11 +40,13 @@ def positive_integer(value: str) -> int:
             "Must be a positive integer."
         ) from error
 
-    if number < 1:
-        raise argparse.ArgumentTypeError("Must be a positive integer.")
-    return number
+    try:
+        return require_positive_integer(number, name="Value")
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("Must be a positive integer.") from error
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    defaults = RunLimits()
     parser = argparse.ArgumentParser(
         description="Run an AI agent in a local workspace"
     )
@@ -52,7 +56,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     common_parser.add_argument(
         "--max-history-turns",
         type=positive_integer,
-        default=None,
+        default=defaults.max_history_turns,
         help="Maximum conversation turns in context, including the current turn."
     )
 
@@ -72,15 +76,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     common_parser.add_argument(
         "--max-steps",
         type=positive_integer,
-        default=10,
-        help="Maximum model calls. Default to 10."
+        default=defaults.max_steps,
+        help=f"Maximum model calls. Default to {defaults.max_steps}."
     )
     
     common_parser.add_argument(
         "--max-tool-calls",
         type=positive_integer,
-        default=20,
-        help="Maximum tool calls. Default to 20."
+        default=defaults.max_tool_calls,
+        help=f"Maximum tool calls. Default to {defaults.max_tool_calls}."
     )
 
     common_parser.add_argument(
@@ -119,10 +123,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     args = parser.parse_args(argv)
-    if not args.system_prompt.strip():
-        parser.error("System prompt must be a non-empty string.")
-    if args.command == "run" and not args.prompt.strip():
-        parser.error("Prompt must be a non-empty string.")
+    try:
+        args.system_prompt = require_nonblank_string(args.system_prompt, name="System prompt")
+        if args.command == "run":
+            args.prompt = require_nonblank_string(args.prompt, name="Prompt")
+    except ValueError as error:
+        parser.error(str(error))
     
 
     return args
@@ -133,10 +139,8 @@ def run_interactive(
         context: ToolContext,
         system_prompt: str,
         tool_registry: ToolRegistry,
-        max_steps: int,
-        max_tool_calls: int,
+        limits: RunLimits,
         session_path: Path | None = None,
-        max_history_turns: int | None = None
 ) -> int:
     previous_run: AgentRun | None = None
     if session_path:
@@ -170,11 +174,9 @@ def run_interactive(
             context=context,
             system_prompt=system_prompt,
             tool_registry=tool_registry,
-            max_steps=max_steps,
+            limits=limits,
             on_event=print_event,
-            max_tool_calls=max_tool_calls,
             previous_run=previous_run,
-            max_history_turns=max_history_turns
         )
         if result.answer is not None:
             print(result.answer)
@@ -195,6 +197,11 @@ def main(argv: list[str] | None = None) -> int:
     load_dotenv(dotenv_path=Path.cwd() / ".env")
 
     try:
+        limits = RunLimits(
+            max_steps=args.max_steps,
+            max_tool_calls=args.max_tool_calls,
+            max_history_turns=args.max_history_turns,
+        )
         context = ToolContext(workspace=args.workspace.expanduser())
         model = DeepSeekModel()
 
@@ -211,14 +218,12 @@ def main(argv: list[str] | None = None) -> int:
                     context=context,
                     system_prompt=args.system_prompt,
                     tool_registry=selected_registry,
-                    max_steps=args.max_steps,
-                    max_tool_calls=args.max_tool_calls,
+                    limits=limits,
                     session_path=(
                         args.session_file.expanduser()
                         if args.session_file is not None
                         else None
                     ),
-                    max_history_turns=args.max_history_turns
                 )
             result = run_agent(
                 user_input=args.prompt,
@@ -226,10 +231,8 @@ def main(argv: list[str] | None = None) -> int:
                 context=context,
                 system_prompt=args.system_prompt,
                 tool_registry=selected_registry,
-                max_steps=args.max_steps,
+                limits=limits,
                 on_event=print_event,
-                max_tool_calls=args.max_tool_calls,
-                max_history_turns=args.max_history_turns
             )
         finally:
             model.close()

@@ -11,6 +11,7 @@ from openai.types.chat import (
     ChatCompletionToolParam,
 )
 
+from agent_harness.config import RunLimits
 from agent_harness.agent_loop import run_agent
 from agent_harness.tool_registry import ToolContext, registry, discover_tools
 
@@ -53,10 +54,10 @@ class AgentLoopTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             with patch("agent_harness.agent_loop.execute_tool_call") as execute:
                 result = run_agent(
+                    limits=RunLimits(max_steps=3),
                     system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect the workspace.",
                     model=model,
                     context=ToolContext(workspace=Path(directory)),
-                    max_steps=3,
                 )
                 execute.assert_not_called()
 
@@ -102,10 +103,10 @@ class AgentLoopTests(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             result = run_agent(
+                limits=RunLimits(max_steps=3),
                 system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Describe your capabilities.",
                 model=model,
                 context=ToolContext(workspace=Path(directory)),
-                max_steps=3,
             )
 
         self.assertEqual(result.answer, "No files need inspection.")
@@ -148,10 +149,10 @@ class AgentLoopTests(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             result = run_agent(
+                limits=RunLimits(max_steps=1),
                 system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Describe your capabilities.",
                 model=model,
                 context=ToolContext(workspace=Path(directory)),
-                max_steps=1,
             )
 
         self.assertEqual(result.termination_reason, "max_steps_exceeded")
@@ -227,10 +228,10 @@ class AgentLoopTests(unittest.TestCase):
 
         with TemporaryDirectory() as directory:
             result = run_agent(
+                limits=RunLimits(max_steps=2),
                 system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Describe your capabilities.",
                 model=model,
                 context=ToolContext(workspace=Path(directory)),
-                max_steps=2,
             )
 
         self.assertEqual(result.termination_reason, "completed")

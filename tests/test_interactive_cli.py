@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 from openai.types.chat import ChatCompletion
 
+from agent_harness.config import RunLimits
 from agent_harness import cli
 from agent_harness.agent_loop import AgentRun
 from agent_harness.tool_registry import ToolContext, ToolRegistry
@@ -39,8 +40,9 @@ class InteractiveLoopTests(unittest.TestCase):
 
     def run_interactive(self):
         return cli.run_interactive(
+            limits=RunLimits(max_steps=2, max_tool_calls=3),
             model=self.model, context=self.context, system_prompt="Answer clearly.",
-            tool_registry=self.registry, max_steps=2, max_tool_calls=3,
+            tool_registry=self.registry,
         )
 
     def test_skips_blanks_and_preserves_latest_completed_run_after_unfinished_turn(self) -> None:
@@ -59,8 +61,8 @@ class InteractiveLoopTests(unittest.TestCase):
                 for call in run.call_args_list:
                     self.assertIs(call.kwargs["tool_registry"], self.registry)
                     self.assertIs(call.kwargs["on_event"], cli.print_event)
-                    self.assertEqual(call.kwargs["max_steps"], 2)
-                    self.assertEqual(call.kwargs["max_tool_calls"], 3)
+                    self.assertEqual(call.kwargs["limits"].max_steps, 2)
+                    self.assertEqual(call.kwargs["limits"].max_tool_calls, 3)
                 self.assertIn(f"Termination: {reason}; model calls: 2; tool calls: 3", self.stderr.getvalue())
         self.model.close.assert_not_called()
 

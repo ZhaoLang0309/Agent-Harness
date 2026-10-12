@@ -6,8 +6,9 @@ from unittest.mock import patch
 
 from openai.types.chat import ChatCompletion
 
+from agent_harness.config import RunLimits
 from agent_harness.tool_registry import ToolContext, registry, discover_tools
-from agent_harness.tools.edit import edit
+from agent_harness.tools.edit import EditArguments, edit
 from agent_harness.agent_loop import execute_tool_call, run_agent
 from agent_harness.workspace import ensure_file_unchanged
 
@@ -32,7 +33,7 @@ class EditValidationTests(unittest.TestCase):
                 with patch("agent_harness.tools.edit.resolve_workspace_file",
                            side_effect=FileNotFoundError("Path validation reached")) as resolve:
                     with self.assertRaisesRegex(ValueError, "old_text"):
-                        edit(self.context, "sample.txt", old_text, "replacement")
+                        edit(self.context, EditArguments(path="sample.txt", old_text=old_text, new_text="replacement"))
                     resolve.assert_not_called()
 
     def test_rejects_nonstring_replacement_before_path_resolution(self) -> None:
@@ -40,7 +41,7 @@ class EditValidationTests(unittest.TestCase):
             with self.subTest(new_text=new_text):
                 with patch("agent_harness.tools.edit.resolve_workspace_file") as resolve:
                     with self.assertRaisesRegex(ValueError, "new_text"):
-                        edit(self.context, "sample.txt", "original", new_text)
+                        edit(self.context, EditArguments(path="sample.txt", old_text="original", new_text=new_text))
                     resolve.assert_not_called()
 
     def test_valid_text_reaches_shared_path_check(self) -> None:
@@ -49,12 +50,12 @@ class EditValidationTests(unittest.TestCase):
                 with patch("agent_harness.tools.edit.resolve_workspace_file",
                            side_effect=FileNotFoundError("Path validation reached")) as resolve:
                     with self.assertRaisesRegex(FileNotFoundError, "Path validation reached"):
-                        edit(self.context, "sample.txt", old_text, new_text)
+                        edit(self.context, EditArguments(path="sample.txt", old_text=old_text, new_text=new_text))
                     resolve.assert_called_once_with(self.context, "sample.txt")
 
     def test_missing_file_raises_without_creating_file(self) -> None:
         with self.assertRaises(FileNotFoundError):
-            edit(self.context, "missing.txt", "original", "replacement")
+            edit(self.context, EditArguments(path="missing.txt", old_text="original", new_text="replacement"))
         self.assertFalse((self.workspace / "missing.txt").exists())
 
 
@@ -68,7 +69,7 @@ class EditMatchTests(unittest.TestCase):
         self.target.write_bytes(content)
         try:
             with self.assertRaisesRegex(ValueError, message):
-                edit(self.context, "sample.txt", old_text, "replacement")
+                edit(self.context, EditArguments(path="sample.txt", old_text=old_text, new_text="replacement"))
         finally:
             self.assertEqual(self.target.read_bytes(), content)
 
@@ -101,7 +102,7 @@ class EditExecutionTests(unittest.TestCase):
         for content, old, new, expected in cases:
             with self.subTest(content=content, old=old, new=new):
                 self.target.write_bytes(content.encode("utf-8"))
-                result = edit(self.context, "sample.txt", old, new)
+                result = edit(self.context, EditArguments(path="sample.txt", old_text=old, new_text=new))
                 self.assertEqual(self.target.read_bytes(), expected.encode("utf-8"))
                 self.assertEqual(result, {"path": "sample.txt", "replacements": 1, "changed": True})
                 self.assertEqual(list(self.workspace.iterdir()), [self.target])
@@ -110,7 +111,7 @@ class EditExecutionTests(unittest.TestCase):
         original = b"first\r\ntarget\r\n"
         self.target.write_bytes(original)
         with patch("agent_harness.tools.edit.write_atomic_text") as write:
-            result = edit(self.context, "sample.txt", "target", "target")
+            result = edit(self.context, EditArguments(path="sample.txt", old_text="target", new_text="target"))
         write.assert_not_called()
         self.assertEqual(result, {"path": "sample.txt", "replacements": 1, "changed": False})
         self.assertEqual(self.target.read_bytes(), original)
@@ -119,7 +120,7 @@ class EditExecutionTests(unittest.TestCase):
         self.target.write_bytes(b"target")
         with patch("agent_harness.tools.edit.write_atomic_text", side_effect=PermissionError("Denied")):
             with self.assertRaisesRegex(PermissionError, "Denied"):
-                edit(self.context, "sample.txt", "target", "replacement")
+                edit(self.context, EditArguments(path="sample.txt", old_text="target", new_text="replacement"))
         self.assertEqual(self.target.read_bytes(), b"target")
 
     def test_conflict_becomes_tool_feedback_and_preserves_external_update(self) -> None:
@@ -212,8 +213,9 @@ class EditExecutionTests(unittest.TestCase):
 
                 with patch("agent_harness.workspace.ensure_file_unchanged", side_effect=change_once_then_check):
                     result = run_agent(
+                        limits=RunLimits(max_steps=limit),
                         system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Update status while preserving other content.",
-                        model=FakeModel(), context=self.context, max_steps=limit,
+                        model=FakeModel(), context=self.context,
                         on_event=events.append,
                     )
                 self.assertEqual(result.model_calls, limit)
@@ -260,8 +262,9 @@ class EditExecutionTests(unittest.TestCase):
 
         events = []
         result = run_agent(
+            limits=RunLimits(max_steps=2),
             system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Replace target in sample.txt.", model=FakeModel(),
-            context=self.context, max_steps=2, on_event=events.append,
+            context=self.context,  on_event=events.append,
         )
         self.assertEqual(result.termination_reason, "completed")
         self.assertEqual(result.model_calls, 2)

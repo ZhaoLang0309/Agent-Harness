@@ -1,6 +1,15 @@
+from pydantic import Field
+
 from agent_harness.schema import ToolOutput
-from agent_harness.tool_registry import ToolContext, registry
+from agent_harness.tool_registry import ToolArguments, ToolContext, registry
+from agent_harness.validation import NonblankString
 from agent_harness.workspace import resolve_workspace_file, write_atomic_text
+
+
+class EditArguments(ToolArguments):
+    path: NonblankString = Field(description="File path relative to the workspace.")
+    old_text: str = Field(min_length=1, description="Exact non-empty text to replace.")
+    new_text: str = Field(description="Replacement text. May be empty.")
 
 
 @registry.register(
@@ -11,47 +20,22 @@ from agent_harness.workspace import resolve_workspace_file, write_atomic_text
         "The old text must occur exactly once. "
         "An empty replacement deletes the matched text."
     ),
-    parameters={
-        "type": "object",
-        "properties": {
-            "path": {
-                "type": "string",
-                "description": "File path relative to the workspace.",
-            },
-            "old_text": {
-                "type": "string",
-                "minLength": 1,
-                "description": "Exact non-empty text to replace.",
-            },
-            "new_text": {
-                "type": "string",
-                "description": "Replacement text. May be empty.",
-            },
-        },
-        "required": ["path", "old_text", "new_text"],
-        "additionalProperties": False,
-    },
+    arguments_model=EditArguments,
 )
 def edit(
     context: ToolContext,
-    path: str,
-    old_text: str,
-    new_text: str,
+    arguments: EditArguments,
 ) -> ToolOutput:
-    if not isinstance(old_text, str) or old_text == "":
-        raise ValueError("old_text must be a non-empty string.")
-
-    if not isinstance(new_text, str):
-        raise ValueError("new_text must be a string.")
-    
-    target = resolve_workspace_file(context, path)
+    old_text = arguments.old_text
+    new_text = arguments.new_text
+    target = resolve_workspace_file(context, arguments.path)
     with target.open("r", encoding="utf-8", newline="") as source:
         content = source.read()
 
     start = content.find(old_text)
     if start == -1:
         raise ValueError("old_text not found.")
-    
+
     if content.find(old_text, start+1) != -1:
         raise ValueError("old_text is not unique.")
 

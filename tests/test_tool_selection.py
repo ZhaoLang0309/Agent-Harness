@@ -11,19 +11,23 @@ from openai.types.chat import ChatCompletion
 
 from agent_harness import cli
 from agent_harness.agent_loop import AgentRun
-from agent_harness.tool_registry import ToolRegistry
+from agent_harness.tool_registry import ToolArguments, ToolRegistry
+
+
+class SelectionArguments(ToolArguments):
+    path: str = "sample.txt"
 
 
 def make_registry():
     registry = ToolRegistry()
     handlers = {}
     for name in ["read", "edit"]:
-        def handler(context, *, path="sample.txt"):
-            return {"path": path}
+        def handler(context, arguments):
+            return {"path": arguments.path}
         handlers[name] = Mock(side_effect=handler)
         registry.register(
             name=name, description=f"Test {name}",
-            parameters={"type": "object", "properties": {"path": {"type": "string"}}},
+            arguments_model=SelectionArguments,
         )(handlers[name])
     return registry, handlers
 
@@ -50,7 +54,9 @@ class RegistrySelectionTests(unittest.TestCase):
     def test_selection_copies_nested_declarations(self) -> None:
         registry, _ = make_registry()
         selected = registry.select(["read"])
-        selected.get("read").parameters["properties"]["path"]["type"] = "integer"
+        declarations = selected.api_tools()
+        declarations[0]["function"]["parameters"]["properties"]["path"]["type"] = "integer"
+        self.assertEqual(selected.get("read").parameters["properties"]["path"]["type"], "string")
         self.assertEqual(registry.get("read").parameters["properties"]["path"]["type"], "string")
 
     def test_invalid_names_raise_value_error_and_preserve_source(self) -> None:

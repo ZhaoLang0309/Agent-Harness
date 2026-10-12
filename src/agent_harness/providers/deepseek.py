@@ -7,6 +7,8 @@ from openai.types.chat import (
     ChatCompletionToolParam
 )
 
+from agent_harness.validation import require_nonblank_string
+
 class DeepSeekModel:
 
     def __init__(
@@ -18,9 +20,9 @@ class DeepSeekModel:
             timeout: float = 60.0,
             max_tokens: int = 4096,
     ) -> None:
-        resolved_api_key = api_key or os.getenv("DEEPSEEK_API_KEY")
-        if not resolved_api_key:
-            raise ValueError("DEEPSEEK_API_KEY required.")
+        resolved_api_key = require_nonblank_string(
+            api_key or os.getenv("DEEPSEEK_API_KEY"), name="DEEPSEEK_API_KEY",
+        )
 
         self.model = (
             model

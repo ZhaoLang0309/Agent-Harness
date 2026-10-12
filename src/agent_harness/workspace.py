@@ -5,13 +5,13 @@ from tempfile import NamedTemporaryFile
 
 from agent_harness.tool_registry import ToolContext
 from agent_harness.error import WorkspaceConflictError
+from agent_harness.validation import require_nonblank_string
 
 def resolve_workspace_file(
         context: ToolContext,
         path: str,
 ) -> Path:
-    if not isinstance(path, str) or not path.strip():
-        raise ValueError("path must be a non-empty string.")
+    path = require_nonblank_string(path, name="path")
 
     requested_path = Path(path)
     if requested_path.is_absolute():

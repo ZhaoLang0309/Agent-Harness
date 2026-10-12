@@ -7,8 +7,9 @@ from unittest.mock import Mock, patch
 
 from openai.types.chat import ChatCompletion
 
+from agent_harness.config import RunLimits
 from agent_harness.agent_loop import run_agent
-from agent_harness.tool_registry import ToolContext, ToolRegistry
+from agent_harness.tool_registry import ToolArguments, ToolContext, ToolRegistry
 
 
 def completion(name: str | None = None) -> ChatCompletion:
@@ -35,6 +36,7 @@ class RuntimeConfigurationTests(unittest.TestCase):
         model.generate.return_value = completion()
         prompt = "Explain scientific data clearly."
         result = run_agent(
+            limits=RunLimits(),
             user_input="Describe your task.", model=model, context=self.context,
             system_prompt=prompt, tool_registry=ToolRegistry(),
         )
@@ -46,6 +48,7 @@ class RuntimeConfigurationTests(unittest.TestCase):
         model = Mock()
         model.generate.side_effect = [completion("read"), completion()]
         result = run_agent(
+            limits=RunLimits(),
             user_input="Inspect files.", model=model, context=self.context,
             system_prompt="Answer questions.", tool_registry=ToolRegistry(),
         )
@@ -59,8 +62,8 @@ class RuntimeConfigurationTests(unittest.TestCase):
                 registry = ToolRegistry()
 
                 @registry.register(name="inspect", description=label,
-                                   parameters={"type": "object", "properties": {}})
-                def inspect(context):
+                                   arguments_model=ToolArguments)
+                def inspect(context, arguments):
                     self.assertIs(context, self.context)
                     return {"source": label}
 
@@ -75,6 +78,7 @@ class RuntimeConfigurationTests(unittest.TestCase):
                 model.generate.side_effect = generate
                 with patch.object(registry, "api_tools", wraps=registry.api_tools) as declarations:
                     result = run_agent(
+                        limits=RunLimits(),
                         user_input="Inspect.", model=model, context=self.context,
                         system_prompt=label, tool_registry=registry,
                     )
@@ -91,10 +95,11 @@ class RuntimeConfigurationTests(unittest.TestCase):
         other = ToolRegistry()
         handler = Mock(return_value={"value": "unexpected"})
         other.register(name="outside", description="Outside tool",
-                       parameters={"type": "object"})(handler)
+                       arguments_model=ToolArguments)(handler)
         model = Mock()
         model.generate.side_effect = [completion("outside"), completion()]
         result = run_agent(
+            limits=RunLimits(),
             user_input="Run a tool.", model=model, context=self.context,
             system_prompt="Answer questions.", tool_registry=ToolRegistry(),
         )
@@ -109,6 +114,7 @@ class RuntimeConfigurationTests(unittest.TestCase):
                 events = []
                 with self.assertRaisesRegex(ValueError, "system_prompt"):
                     run_agent(
+                        limits=RunLimits(),
                         user_input="Inspect.", model=model, context=self.context,
                         system_prompt=prompt, tool_registry=registry, on_event=events.append,
                     )

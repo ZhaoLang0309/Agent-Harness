@@ -6,9 +6,10 @@ from unittest.mock import Mock
 
 from openai.types.chat import ChatCompletion
 
+from agent_harness.config import RunLimits
 from agent_harness.agent_loop import AgentRun, run_agent
 from agent_harness.tool_registry import ToolContext, ToolRegistry
-from agent_harness.tools.read import read
+from agent_harness.tools.read import ReadArguments, read
 
 
 PROMPT = "Answer using workspace observations."
@@ -36,15 +37,15 @@ class ConversationTests(unittest.TestCase):
         self.registry = ToolRegistry()
         self.registry.register(
             name="read", description="Read a workspace file.",
-            parameters={"type": "object", "properties": {"path": {"type": "string"}},
-                        "required": ["path"]},
+            arguments_model=ReadArguments,
         )(read)
 
     def run_turn(self, model, *, previous=None, events=None):
         return run_agent(
+            limits=RunLimits(max_steps=2, max_tool_calls=1),
             user_input="What is its status?", model=model, context=self.context,
             system_prompt=PROMPT, tool_registry=self.registry,
-            max_steps=2, max_tool_calls=1, previous_run=previous, on_event=events,
+              previous_run=previous, on_event=events,
         )
 
     def first_turn(self):

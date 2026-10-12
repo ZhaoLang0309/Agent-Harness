@@ -5,8 +5,18 @@ from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from pydantic import TypeAdapter
+
 from agent_harness.agent_loop import AgentRun
 from agent_harness.session import _validate_message_history, _validate_session_payload, load_session
+from agent_harness.session_schema import SessionMessage
+
+
+MESSAGE_ADAPTER = TypeAdapter(list[SessionMessage])
+
+
+def validate_history(messages):
+    _validate_message_history(MESSAGE_ADAPTER.validate_python(messages))
 
 
 SYSTEM = {"role": "system", "content": "Answer clearly."}
@@ -34,19 +44,19 @@ class MessageHistoryTests(unittest.TestCase):
                 final = deepcopy(FINAL)
                 if calls != "absent":
                     final["tool_calls"] = calls
-                _validate_message_history([SYSTEM, USER, final])
-                _validate_message_history([SYSTEM, USER, final, USER, final])
+                validate_history([SYSTEM, USER, final])
+                validate_history([SYSTEM, USER, final, USER, final])
 
     def test_multiple_results_may_arrive_out_of_order(self) -> None:
         messages = [SYSTEM, USER, request("a", "b"), result("b"), result("a"), FINAL]
         snapshot = deepcopy(messages)
-        _validate_message_history(messages)
+        validate_history(messages)
         self.assertEqual(messages, snapshot)
 
     def test_call_ids_can_repeat_after_a_batch_finishes(self) -> None:
         for middle in [[], [FINAL, USER]]:
             with self.subTest(middle=middle):
-                _validate_message_history([
+                validate_history([
                     SYSTEM, USER, request("a"), result("a"),
                     *middle, request("a"), result("a"), FINAL,
                 ])
@@ -66,7 +76,7 @@ class MessageHistoryTests(unittest.TestCase):
         ]
         for index, messages in enumerate(cases):
             with self.subTest(case=index), self.assertRaises(ValueError):
-                _validate_message_history(messages)
+                validate_history(messages)
 
     def test_invalid_message_fields_are_rejected(self) -> None:
         cases = [[SYSTEM, USER, {"role": "assistant"}, USER, FINAL]]
@@ -86,7 +96,7 @@ class MessageHistoryTests(unittest.TestCase):
             cases.append([SYSTEM, USER, request("a"), {**result("a"), field: value}, FINAL])
         for index, messages in enumerate(cases):
             with self.subTest(case=index), self.assertRaises(ValueError):
-                _validate_message_history(messages)
+                validate_history(messages)
 
     def test_payload_validation_rejects_unpaired_tools(self) -> None:
         run = AgentRun("Done", "completed", 1,

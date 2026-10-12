@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 from openai.types.chat import ChatCompletion
 
+from agent_harness.config import RunLimits
 from agent_harness.agent_loop import AgentRun, _finish_run, run_agent
 from agent_harness.cli import print_event
 from agent_harness.event import (
@@ -59,9 +60,10 @@ class EventTests(unittest.TestCase):
                 model.generate.side_effect = responses
                 with TemporaryDirectory() as directory:
                     result = run_agent(
+                        limits=RunLimits(max_steps=limit),
                         system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                         context=ToolContext(workspace=Path(directory)),
-                        max_steps=limit, on_event=events.append,
+                         on_event=events.append,
                     )
                 self.assertEqual(result.termination_reason, expected_reason)
                 self.assertEqual([event.kind for event in events], expected_kinds)
@@ -144,9 +146,10 @@ class EventTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             with patch("agent_harness.agent_loop.execute_tool_call", side_effect=execute) as dispatch:
                 result = run_agent(
+                    limits=RunLimits(max_steps=1),
                     system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                     context=ToolContext(workspace=Path(directory)),
-                    max_steps=1, on_event=observe,
+                     on_event=observe,
                 )
         self.assertEqual(order, [
             "started:call_001", "execute:call_001", "finished:call_001",
@@ -176,6 +179,7 @@ class EventTests(unittest.TestCase):
                        side_effect=RuntimeError("Unexpected tool error")) as dispatch:
                 with self.assertRaisesRegex(RuntimeError, "Unexpected tool error"):
                     run_agent(
+                        limits=RunLimits(),
                         system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                         context=ToolContext(workspace=Path(directory)),
                         on_event=events.append,
@@ -195,9 +199,10 @@ class EventTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             with patch("agent_harness.agent_loop.execute_tool_call") as dispatch:
                 result = run_agent(
+                    limits=RunLimits(max_steps=2),
                     system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                     context=ToolContext(workspace=Path(directory)),
-                    max_steps=2, on_event=events.append,
+                     on_event=events.append,
                 )
         self.assertEqual(result.termination_reason, "model_incomplete")
         self.assertFalse(any(isinstance(event, ToolStartedEvent) for event in events))
@@ -222,9 +227,10 @@ class EventTests(unittest.TestCase):
         model.generate.side_effect = generate
         with TemporaryDirectory() as directory:
             result = run_agent(
+                limits=RunLimits(max_steps=2),
                 system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                 context=ToolContext(workspace=Path(directory)),
-                max_steps=2, on_event=observe,
+                 on_event=observe,
             )
         self.assertEqual(result.termination_reason, "completed")
         self.assertEqual(order, ["event:1", "request:1", "event:2", "request:2"])
@@ -241,6 +247,7 @@ class EventTests(unittest.TestCase):
             context = ToolContext(workspace=Path(directory))
             for _ in range(2):
                 run_agent(
+                    limits=RunLimits(),
                     system_prompt="You are a helpful assistant.", tool_registry=registry, user_input="Inspect files.", model=model,
                     context=context, on_event=events.append,
                 )
@@ -254,6 +261,7 @@ class EventTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             with self.assertRaises(ValueError):
                 run_agent(
+                    limits=RunLimits(),
                     system_prompt="You are a helpful assistant.", tool_registry=registry, user_input=" ", model=model,
                     context=ToolContext(workspace=Path(directory)),
                     on_event=events.append,

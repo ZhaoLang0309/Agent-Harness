@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 from openai.types.chat import ChatCompletion
 
+from agent_harness.config import RunLimits
 from agent_harness import cli
 from agent_harness.agent_loop import AgentRun
 from agent_harness.cli import parse_args
@@ -77,10 +78,11 @@ class CLIRuntimeTests(unittest.TestCase):
         self.assertIn("Termination: completed; model calls: 2; tool calls: 3", self.stderr.getvalue())
         self.model.close.assert_called_once()
         self.run_agent.assert_called_once_with(
+            limits=RunLimits(max_steps=2, max_tool_calls=3, max_history_turns=None),
             user_input=self.args.prompt, model=self.model,
-            context=cli.ToolContext(workspace=self.workspace), max_steps=2,
-            on_event=cli.print_event, max_tool_calls=3,
-            system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry, max_history_turns=None,
+            context=cli.ToolContext(workspace=self.workspace),
+            on_event=cli.print_event,
+            system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry,
         )
 
     def test_incomplete_run_returns_exit_code_two(self) -> None:

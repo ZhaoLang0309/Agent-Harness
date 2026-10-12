@@ -41,9 +41,9 @@ Use `--workspace PATH` to select a directory. `--max-steps` limits model calls (
 - Local `bash`, paginated `read`, and exact-text `edit` tools.
 - Shared workspace-file validation and atomic UTF-8 editing with preserved newline bytes and permission bits.
 - Shared JSON value and tool-result payload types.
-- Tool-call dispatcher with JSON parsing, argument binding, and expected-error feedback.
+- Tool-call dispatcher with JSON parsing, strict parameter models, and expected-error feedback.
 
-The dispatcher and synchronous agent loop are implemented in `agent_loop.py`. Offline fake-model checks cover tool round trips, multiple calls, expected-error feedback, incomplete responses, and model-call limits. The caller supplies the system prompt and tool registry. Tool declarations are generated once per run from that registry; dispatch uses the same instance. The CLI discovers and assembles the built-in tools. The loop uses a `ChatModel` protocol instead of a concrete provider type. Four persistent offline tests now cover direct completion, tool execution on the last allowed step, a full tool round trip with request-history snapshots, and refusing to execute truncated tool calls. The CLI is implemented and covered by offline tests for argument parsing, output, exit codes, and client cleanup. There are 134 tests in total, including event ordering and a CLI integration test with a fake model and a real temporary-file read. Offline tests also cover workspace boundaries, edit matching, deletion, no-op edits, atomic-write failures, and agent dispatch to edit. Tool execution budgets are tested independently of model-step limits, including whole-batch rejection and counting failed dispatch attempts. All 134 offline tests pass. The CLI summary and run-finished event include both model-call and tool-call counts. Distinct file-error codes and scripted-model conflict recovery are also tested; real-model recovery reliability remains unmeasured. Broader loop coverage remains pending; a first live CLI run has been verified from learner-provided output: README heading inspection completed with the expected heading and path after two model calls. The CLI now exposes model-request, tool-started, tool-finished, and run-finished events. A learner-provided live trace on 2026-10-10 verified one successful `read` call on step 1, a second model request, and normal completion, with matching run and call IDs. The answer reported the expected README heading and path. A learner-reported live edit smoke check also completed read/edit/read and changed a disposable file from draft to ready. The earlier addition example and test suite are not present in the current source tree.
+The dispatcher and synchronous agent loop are implemented in `agent_loop.py`. Offline fake-model checks cover tool round trips, multiple calls, expected-error feedback, incomplete responses, and model-call limits. The caller supplies the system prompt and tool registry. Tool declarations are generated once per run from that registry; dispatch uses the same instance. The CLI discovers and assembles the built-in tools. The loop uses a `ChatModel` protocol instead of a concrete provider type. Four persistent offline tests now cover direct completion, tool execution on the last allowed step, a full tool round trip with request-history snapshots, and refusing to execute truncated tool calls. The CLI is implemented and covered by offline tests for argument parsing, output, exit codes, and client cleanup. There are 167 tests in total, including event ordering and a CLI integration test with a fake model and a real temporary-file read. Offline tests also cover workspace boundaries, edit matching, deletion, no-op edits, atomic-write failures, and agent dispatch to edit. Tool execution budgets are tested independently of model-step limits, including whole-batch rejection and counting failed dispatch attempts. All 167 offline tests pass. The CLI summary and run-finished event include both model-call and tool-call counts. Distinct file-error codes and scripted-model conflict recovery are also tested; real-model recovery reliability remains unmeasured. Broader loop coverage remains pending; a first live CLI run has been verified from learner-provided output: README heading inspection completed with the expected heading and path after two model calls. The CLI now exposes model-request, tool-started, tool-finished, and run-finished events. A learner-provided live trace on 2026-10-10 verified one successful `read` call on step 1, a second model request, and normal completion, with matching run and call IDs. The answer reported the expected README heading and path. A learner-reported live edit smoke check also completed read/edit/read and changed a disposable file from draft to ready. The earlier addition example and test suite are not present in the current source tree.
 
 The Bash tool executes local commands. A working directory is not a sandbox. Process-tree cancellation, bounded capture memory, and runtime permission controls are future work.
 
@@ -57,9 +57,12 @@ uv run python -m unittest discover -s tests -v
 
 ## Read
 
+- `src/agent_harness/validation.py`: shared positive-integer and nonblank-string constraints.
+- `src/agent_harness/config.py`: strict, immutable run limits with reusable positive-integer constraints.
 - `src/agent_harness/schema.py`: JSON values and success/failure payloads.
 - `src/agent_harness/agent_loop.py`: tool-call execution, message conversion, and the bounded host loop.
 - `src/agent_harness/cli.py`: command-line entry point, JSON event display, and model-client lifecycle.
+- `src/agent_harness/session_schema.py`: strict session envelopes and discriminated message models.
 - `src/agent_harness/event.py`: immutable lifecycle events and callback contract.
 - `src/agent_harness/providers/deepseek.py`: model transport and connection example.
 - `src/agent_harness/providers/base.py`: structural model interface using SDK message types.
@@ -125,3 +128,19 @@ uv run python -m agent_harness.cli chat --max-history-turns 3
 ```
 
 This retains at most two completed turns before each new input. Tool requests and their results remain together; the system message is retained once. Omit the option to retain all history, or use 1 to retain only the system message before each new input. Saved sessions contain the trimmed history. This discards old context without summarization and does not enforce a token budget.
+
+## Python Runtime Configuration
+
+The Python entry points `run_agent()` and `run_interactive()` require a `limits=RunLimits(...)` argument instead of separate limit keywords. `RunLimits()` supplies the defaults. Strict validation rejects coercion, nonpositive limits, and unknown fields. CLI option names remain unchanged; the CLI constructs one limits object before creating a model client and reuses it across interactive turns. Session storage and events retain their existing formats.
+
+```python
+from agent_harness.config import RunLimits
+
+limits = RunLimits(max_steps=4, max_tool_calls=6, max_history_turns=3)
+```
+
+Session structure is validated by Pydantic models in `session_schema.py`. The separate state machine checks ordering and tool-result pairing. Save/load preserve version-1 JSON, optional message fields, and provider extras through `exclude_unset=True`. Envelope and run objects reject unknown fields. CLI commands and session paths are unchanged.
+
+Tool parameter models live beside their handlers. Registration takes `arguments_model=...` and derives JSON Schema from it; dispatch validates raw arguments before calling `handler(context, arguments)`. Direct Python calls likewise supply a validated model, for example `read(context, ReadArguments(path="README.md"))`. CLI commands and tool-result payloads are unchanged. Filesystem checks and edit conflict detection remain execution responsibilities.
+
+Raw prompt, call-ID, tool-name, and workspace-path boundaries reuse the same nonblank-string constraint through a cached Pydantic `TypeAdapter`. Values are validated without stripping their content. Interactive blank-line skipping and command recognition remain input-control behavior.
