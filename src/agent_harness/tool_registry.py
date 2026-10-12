@@ -76,6 +76,23 @@ class ToolRegistry:
             for definition in self._definitions.values()
         ]
 
+    def select(self, names: list[str]) -> "ToolRegistry":
+        selected = ToolRegistry()
+        for name in names:
+            if type(name) is not str or not name.strip():
+                raise ValueError("tool name must be a non-empty string.")
+            try:
+                definition = self.get(name=name)
+            except KeyError as error:
+                raise ValueError(f"Unknown tool: {name}") from error
+            selected.register(
+                name=definition.name,
+                description=definition.description,
+                parameters=definition.parameters,
+            )(definition.handler)
+        return selected
+            
+
 registry = ToolRegistry()
 
 def discover_tools(package_name: str = "agent_harness.tools") -> None:

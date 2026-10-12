@@ -17,7 +17,7 @@ from agent_harness.cli import parse_args
 class CLIArgumentTests(unittest.TestCase):
     def test_workspace_defaults_to_current_directory(self) -> None:
         with redirect_stderr(io.StringIO()):
-            args = parse_args(["Inspect README.md"])
+            args = parse_args(["run", "Inspect README.md"])
         self.assertEqual(args.workspace, Path.cwd())
         self.assertEqual(args.max_steps, 10)
         self.assertEqual(args.max_tool_calls, 20)
@@ -25,7 +25,7 @@ class CLIArgumentTests(unittest.TestCase):
     def test_accepts_explicit_workspace_and_step_limit(self) -> None:
         with redirect_stderr(io.StringIO()):
             args = parse_args([
-                "Inspect README.md", "--workspace", "/tmp", "--max-steps", "2", "--max-tool-calls", "3",
+                "run", "Inspect README.md", "--workspace", "/tmp", "--max-steps", "2", "--max-tool-calls", "3",
             ])
         self.assertEqual(args.workspace, Path("/tmp"))
         self.assertEqual(args.max_steps, 2)
@@ -35,20 +35,20 @@ class CLIArgumentTests(unittest.TestCase):
         for value in ["0", "-1", "abc", "1.5"]:
             with self.subTest(value=value), redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
-                    parse_args(["Inspect README.md", "--max-steps", value])
+                    parse_args(["run", "Inspect README.md", "--max-steps", value])
                 self.assertEqual(raised.exception.code, 2)
 
     def test_rejects_invalid_tool_limits(self) -> None:
         for value in ["0", "-1", "abc", "1.5"]:
             with self.subTest(value=value), redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
-                    parse_args(["Inspect README.md", "--max-tool-calls", value])
+                    parse_args(["run", "Inspect README.md", "--max-tool-calls", value])
                 self.assertEqual(raised.exception.code, 2)
 
     def test_rejects_blank_task(self) -> None:
         with redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit) as raised:
-                parse_args(["  "])
+                parse_args(["run", "  "])
         self.assertEqual(raised.exception.code, 2)
 
 
@@ -57,7 +57,8 @@ class CLIRuntimeTests(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.workspace = Path(directory)
         self.args = argparse.Namespace(
-            task="Inspect README.md", workspace=self.workspace, max_steps=2, max_tool_calls=3, interactive=False,
+            command="run", prompt="Inspect README.md", system_prompt=cli.SYSTEM_PROMPT,
+            workspace=self.workspace, max_steps=2, max_tool_calls=3, tools=None, max_history_turns=None,
         )
         self.enterContext(patch.object(cli, "parse_args", return_value=self.args))
         self.load_env = self.enterContext(patch.object(cli, "load_dotenv"))
@@ -76,10 +77,10 @@ class CLIRuntimeTests(unittest.TestCase):
         self.assertIn("Termination: completed; model calls: 2; tool calls: 3", self.stderr.getvalue())
         self.model.close.assert_called_once()
         self.run_agent.assert_called_once_with(
-            user_input=self.args.task, model=self.model,
+            user_input=self.args.prompt, model=self.model,
             context=cli.ToolContext(workspace=self.workspace), max_steps=2,
             on_event=cli.print_event, max_tool_calls=3,
-            system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry,
+            system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry, max_history_turns=None,
         )
 
     def test_incomplete_run_returns_exit_code_two(self) -> None:
@@ -155,7 +156,7 @@ class CLITraceIntegrationTests(unittest.TestCase):
             (Path(directory) / "README.md").write_text("# Test Workspace\n", encoding="utf-8")
             with patch.object(cli, "load_dotenv"), patch.object(cli, "DeepSeekModel", return_value=model):
                 with redirect_stdout(stdout), redirect_stderr(stderr):
-                    code = cli.main(["Inspect README.md", "--workspace", directory, "--max-steps", "2"])
+                    code = cli.main(["run", "Inspect README.md", "--workspace", directory, "--max-steps", "2"])
         self.assertEqual(code, 0)
         self.assertEqual(stdout.getvalue(), "# Test Workspace\n")
         lines = stderr.getvalue().splitlines()

@@ -40,7 +40,7 @@ Acceptance criteria for the next exercise:
 
 The schema definitions, typed loop adaptation, and behavioral test scaffold are provided directly. Earlier design and loop tasks below remain learning checkpoints; manual transcription is not required. The learner has already written the first working loop.
 
-The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 117 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
+The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 134 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
 
 ## Task 1: Define the Execution Contract
 
@@ -175,3 +175,39 @@ All 110 offline tests pass. CLI save/load, restart history, reset deletion, corr
 - [x] Invoke history validation inside payload validation for both save and load.
 
 All 117 offline tests pass. History validation and its save/load integration are accepted, including missing assistant content, unordered results, duplicate or missing results, and cross-batch ID reuse.
+
+## Current Exercise: Run/Chat CLI Commands
+
+Evaluation development is paused at the learner's request. Replace the old positional-task/interactive flag interface with `run PROMPT` and `chat`, sharing workspace, budget, and system-prompt options. Session files belong to `chat` only.
+
+- [x] Dispatch by command and pass the configured system prompt to both entries.
+- [x] Define all shared arguments before constructing child parsers.
+- [x] Validate only attributes present for the selected command.
+- [x] Pass the migrated CLI, session, and custom-prompt tests.
+
+All 120 offline tests pass. The run/chat command interface and configurable system prompt are accepted; evaluation remains paused.
+
+## Live Run/Chat Checkpoint
+
+The learner reported that all five live checks passed: one-turn custom-prompt answering, README inspection through read, interactive recall/reset, cross-process persistence, and rejection of a run/session-file combination with exit code 2. This is a smoke check, not a quantified reliability evaluation.
+
+## Current Exercise: Per-Run Tool Selection
+
+- [x] Add the shared tools option and distinguish omission from an explicit empty selection.
+- [x] Pass the selected registry to both run and chat entries.
+- [x] Complete decorator application and return the new registry from `select()`.
+- [x] Validate name types before stripping whitespace.
+- [x] Pass order, handler identity, declaration isolation, invalid-name, and real-loop dispatch-boundary tests.
+
+All 127 offline tests pass. Per-run selection is accepted, including empty selections, invalid and duplicate names, copied declarations, and rejection of unselected tools without executing their handlers. Evaluation remains paused.
+
+## Current Exercise: Complete-Turn History Limits
+
+- [x] Validate optional positive-integer history limits before model requests and events.
+- [x] Forward the option through both CLI entries and interactive turns.
+- [x] Preserve previous-run validation when limiting to one turn.
+- [x] Build a message list when retaining only the system message.
+- [x] Slice the full history list and clamp retained-turn counts to available history.
+- [x] Verify intact tool batches, nested isolation, and saved-session continuation after trimming.
+
+All 134 offline tests pass. Complete-turn history limits are accepted for completed runtime histories, including tool-batch preservation, nested isolation, limits exceeding available turns, and saved-session continuation. Evaluation remains paused.

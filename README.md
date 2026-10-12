@@ -29,7 +29,7 @@ Tool discovery returns `bash`, `edit`, and `read`. The project uses an installab
 Run a repository-inspection task from the repository root. This makes real API requests and executes local tools:
 
 ```bash
-uv run python -m agent_harness.cli "Use read to inspect README.md. Report its first heading and cite the file path. Only inspect files; do not modify them." --max-steps 4
+uv run python -m agent_harness.cli run "Use read to inspect README.md. Report its first heading and cite the file path. Only inspect files; do not modify them." --max-steps 4
 ```
 
 Use `--workspace PATH` to select a directory. `--max-steps` limits model calls (default 10); `--max-tool-calls` limits dispatcher attempts (default 20), including expected failures. An oversized tool batch is rejected in full with `tool_budget_exceeded`. CLI exit codes are 0 for completion, 1 for a handled runtime error, 2 for invalid arguments or an unfinished run, and 130 for interruption. Answers go to stdout; lifecycle events, run status, and errors go to stderr. Each lifecycle event is a JSON object on its own line, correlated by `run_id`; tool events also contain `call_id`. Stderr includes a plain-text summary and is not exclusively JSON Lines.
@@ -43,7 +43,7 @@ Use `--workspace PATH` to select a directory. `--max-steps` limits model calls (
 - Shared JSON value and tool-result payload types.
 - Tool-call dispatcher with JSON parsing, argument binding, and expected-error feedback.
 
-The dispatcher and synchronous agent loop are implemented in `agent_loop.py`. Offline fake-model checks cover tool round trips, multiple calls, expected-error feedback, incomplete responses, and model-call limits. The caller supplies the system prompt and tool registry. Tool declarations are generated once per run from that registry; dispatch uses the same instance. The CLI discovers and assembles the built-in tools. The loop uses a `ChatModel` protocol instead of a concrete provider type. Four persistent offline tests now cover direct completion, tool execution on the last allowed step, a full tool round trip with request-history snapshots, and refusing to execute truncated tool calls. The CLI is implemented and covered by offline tests for argument parsing, output, exit codes, and client cleanup. There are 117 tests in total, including event ordering and a CLI integration test with a fake model and a real temporary-file read. Offline tests also cover workspace boundaries, edit matching, deletion, no-op edits, atomic-write failures, and agent dispatch to edit. Tool execution budgets are tested independently of model-step limits, including whole-batch rejection and counting failed dispatch attempts. All 117 offline tests pass. The CLI summary and run-finished event include both model-call and tool-call counts. Distinct file-error codes and scripted-model conflict recovery are also tested; real-model recovery reliability remains unmeasured. Broader loop coverage remains pending; a first live CLI run has been verified from learner-provided output: README heading inspection completed with the expected heading and path after two model calls. The CLI now exposes model-request, tool-started, tool-finished, and run-finished events. A learner-provided live trace on 2026-10-10 verified one successful `read` call on step 1, a second model request, and normal completion, with matching run and call IDs. The answer reported the expected README heading and path. A learner-reported live edit smoke check also completed read/edit/read and changed a disposable file from draft to ready. The earlier addition example and test suite are not present in the current source tree.
+The dispatcher and synchronous agent loop are implemented in `agent_loop.py`. Offline fake-model checks cover tool round trips, multiple calls, expected-error feedback, incomplete responses, and model-call limits. The caller supplies the system prompt and tool registry. Tool declarations are generated once per run from that registry; dispatch uses the same instance. The CLI discovers and assembles the built-in tools. The loop uses a `ChatModel` protocol instead of a concrete provider type. Four persistent offline tests now cover direct completion, tool execution on the last allowed step, a full tool round trip with request-history snapshots, and refusing to execute truncated tool calls. The CLI is implemented and covered by offline tests for argument parsing, output, exit codes, and client cleanup. There are 134 tests in total, including event ordering and a CLI integration test with a fake model and a real temporary-file read. Offline tests also cover workspace boundaries, edit matching, deletion, no-op edits, atomic-write failures, and agent dispatch to edit. Tool execution budgets are tested independently of model-step limits, including whole-batch rejection and counting failed dispatch attempts. All 134 offline tests pass. The CLI summary and run-finished event include both model-call and tool-call counts. Distinct file-error codes and scripted-model conflict recovery are also tested; real-model recovery reliability remains unmeasured. Broader loop coverage remains pending; a first live CLI run has been verified from learner-provided output: README heading inspection completed with the expected heading and path after two model calls. The CLI now exposes model-request, tool-started, tool-finished, and run-finished events. A learner-provided live trace on 2026-10-10 verified one successful `read` call on step 1, a second model request, and normal completion, with matching run and call IDs. The answer reported the expected README heading and path. A learner-reported live edit smoke check also completed read/edit/read and changed a disposable file from draft to ready. The earlier addition example and test suite are not present in the current source tree.
 
 The Bash tool executes local commands. A working directory is not a sandbox. Process-tree cancellation, bounded capture memory, and runtime permission controls are future work.
 
@@ -81,7 +81,7 @@ Completed runs can be continued in memory through `previous_run`. Each turn deep
 Start an interactive session without a positional task:
 
 ```bash
-uv run python -m agent_harness.cli --interactive --max-steps 4 --max-tool-calls 6
+uv run python -m agent_harness.cli chat --max-steps 4 --max-tool-calls 6
 ```
 
 Enter a task at `You> `. Each ordinary task can make real API requests and execute tools. Blank input is skipped. `/reset` clears conversation history; `/exit` or input EOF ends the session. A reset does not revert file changes. Only completed turns become the history for the next turn; unfinished turns may still have tool side effects. Model and tool budgets reset for each turn. The model client is reused and closed when the session ends. Offline tests verify the interactive behavior. A learner-reported live smoke check confirmed that the second turn recalled the README heading without tool calls and that `/reset` removed the earlier file context. This is one smoke check, not a reliability measurement.
@@ -91,7 +91,37 @@ Enter a task at `You> `. Each ordinary task can make real API requests and execu
 To restore and automatically save an interactive session:
 
 ```bash
-uv run python -m agent_harness.cli --interactive --session-file /tmp/agent-harness-session.json
+uv run python -m agent_harness.cli chat --session-file /tmp/agent-harness-session.json
 ```
 
 An absent file starts a new session. Completed turns replace the file; unfinished turns leave it unchanged. `/reset` deletes the configured file and clears retained history. Invalid files or mismatched system prompts fail before task input. Session paths are relative to the CLI process directory, not the workspace; parent directories must exist. Keep the workspace and tool configuration consistent when restoring. Offline restart tests pass; a learner-reported live check confirmed code recall after restart and loss of that context after reset and another restart.
+
+The CLI requires a subcommand: `run PROMPT` executes one agent turn and exits; `chat` starts an interactive conversation. Shared options follow the subcommand. Both support `--system-prompt`; only `chat` accepts `--session-file`. The earlier positional-task and `--interactive` forms have been replaced. Restore a session with the same system prompt used to save it.
+
+```bash
+uv run python -m agent_harness.cli run "Explain gradient descent." --system-prompt "You are a concise machine learning tutor."
+```
+
+A learner-reported live run/chat smoke check confirmed custom-prompt answering, read dispatch, conversation reset, persisted-session restart, and invalid-argument rejection. These demonstrations do not establish a measured success rate.
+
+## Tool Selection
+
+Both commands accept `--tools NAME ...`. Omit it to expose all discovered tools, supply names to select a subset, or supply the option without names to expose no tools. For `run`, place the positional prompt before this option.
+
+```bash
+uv run python -m agent_harness.cli run "Inspect README.md and report its first heading." --tools read
+uv run python -m agent_harness.cli run "Explain gradient descent." --tools
+uv run python -m agent_harness.cli chat --tools read edit
+```
+
+Invalid and duplicate names fail before agent execution. Selection uses a separate registry for both declarations and dispatch. This limits tool entry points; an exposed Bash tool still executes local commands.
+
+## History Limits
+
+Limit retained conversation turns, counting the new turn:
+
+```bash
+uv run python -m agent_harness.cli chat --max-history-turns 3
+```
+
+This retains at most two completed turns before each new input. Tool requests and their results remain together; the system message is retained once. Omit the option to retain all history, or use 1 to retain only the system message before each new input. Saved sessions contain the trimmed history. This discards old context without summarization and does not enforce a token budget.

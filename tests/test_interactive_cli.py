@@ -15,13 +15,13 @@ from agent_harness.tool_registry import ToolContext, ToolRegistry
 
 class InteractiveArgumentTests(unittest.TestCase):
     def test_accepts_interactive_without_task(self) -> None:
-        args = cli.parse_args(["--interactive", "--max-steps", "2", "--max-tool-calls", "3"])
-        self.assertTrue(args.interactive)
-        self.assertIsNone(args.task)
+        args = cli.parse_args(["chat", "--max-steps", "2", "--max-tool-calls", "3"])
+        self.assertEqual(args.command, "chat")
+        self.assertFalse(hasattr(args, "prompt"))
         self.assertEqual((args.max_steps, args.max_tool_calls), (2, 3))
 
     def test_rejects_missing_task_and_interactive_task_combinations(self) -> None:
-        for argv in [[], ["--interactive", "Task"], ["--interactive", ""], ["--interactive", " "]]:
+        for argv in [[], ["chat", "Task"], ["chat", ""], ["chat", " "]]:
             with self.subTest(argv=argv), redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
                     cli.parse_args(argv)
@@ -90,7 +90,7 @@ class InteractiveLoopTests(unittest.TestCase):
 class InteractiveMainTests(unittest.TestCase):
     def setUp(self) -> None:
         directory = self.enterContext(TemporaryDirectory())
-        self.argv = ["--interactive", "--workspace", directory]
+        self.argv = ["chat", "--workspace", directory]
         self.model = Mock()
         self.factory = self.enterContext(patch.object(cli, "DeepSeekModel", return_value=self.model))
         self.discover = self.enterContext(patch.object(cli, "discover_tools"))

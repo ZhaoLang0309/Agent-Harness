@@ -173,7 +173,7 @@ Offline checks verify retained tool observations, nested-history isolation, coun
 
 ## Interactive CLI
 
-The `--interactive` mode reuses one model client and workspace across turns. `/exit` and input EOF end the session; `/reset` clears retained history without reverting tool side effects. Only completed turns update retained history. Counters and budgets remain per turn.
+The `chat` command reuses one model client and workspace across turns. `/exit` and input EOF end the session; `/reset` clears retained history without reverting tool side effects. Only completed turns update retained history. Counters and budgets remain per turn.
 
 All 94 offline tests pass. Checks cover argument combinations, blank input, commands, unfinished-turn history retention, model errors, interrupts, client cleanup, and real-loop history/reset behavior with a fake model. `EOFError` is caught only while reading input. Interactive mode returns 0 on `/exit` or input EOF even if an earlier turn was unfinished. Model errors handled by `main()` exit with 1; interrupts exit with 130. A learner-reported live smoke check confirmed heading recall without tool calls and removal of earlier file context after reset. The offline tests made no API requests; the live check is not a reliability measurement.
 
@@ -185,7 +185,7 @@ Payload validation, `AgentRun` reconstruction, round trips, Unicode and empty an
 
 ## CLI Session Persistence
 
-`--session-file` is intended for interactive mode only. Relative paths use the process working directory, and home-directory expansion occurs in `main()`. Startup loads an existing completed run, checks the current system prompt, and treats only a missing file as a fresh session. Completed turns save automatically; unfinished turns preserve the previous file. Reset removes the configured file and clears in-memory history. Workspace and tool configurations remain caller-owned.
+`--session-file` is accepted by `chat` only. Relative paths use the process working directory, and home-directory expansion occurs in `main()`. Startup loads an existing completed run, checks the current system prompt, and treats only a missing file as a fresh session. Completed turns save automatically; unfinished turns preserve the previous file. Reset removes the configured file and clears in-memory history. Workspace and tool configurations remain caller-owned.
 
 All 110 offline tests pass. Checks verify missing-file startup, save/restart history with the real loop and a fake model, unfinished-turn file preservation, reset deletion, malformed files, prompt mismatch, loading interrupts, and save failure reporting with client cleanup. A learner-reported live cross-process smoke check on 2026-10-12 confirmed recall of ORBIT-7391 after restart and absence of the code after reset and another restart.
 
@@ -194,3 +194,21 @@ All 110 offline tests pass. Checks verify missing-file startup, save/restart his
 The session validator is being extended to check user/assistant/tool ordering and tool-call pairing. Each batch requires distinct nonblank IDs and exactly one matching result per call; result order may vary. IDs may repeat across completed batches. Tool argument strings are retained without JSON parsing, including invalid arguments that produced failure feedback.
 
 All 117 offline tests pass. State transitions, optional empty call lists, nonblank IDs, result pairing, malformed content, and shared payload-validation integration are verified. History validation runs after container and role checks in payload validation, for both saving and loading. It targets the current text-and-function-tool protocol; arbitrary SDK message variants and tool-result JSON schemas are outside this contract.
+
+## CLI Commands
+
+The interface is `run PROMPT` for one agent turn and `chat` for interactive sessions. Shared options follow the command; both accept a configurable system prompt. `chat` alone accepts a session-file path. One agent turn can still include multiple model calls and tool executions. The old positional-task and interactive-flag forms are removed by this migration.
+
+All 120 offline tests pass. Shared arguments are defined before child parsers are constructed. Command-specific namespace fields are accessed only in the relevant branch. Tests cover shared options, custom system prompts reaching both entries, invalid combinations, existing session restoration, and client cleanup. Evaluation development remains paused. Sessions saved with the earlier repository prompt require the same explicit prompt when restored; the loader does not migrate prompts automatically.
+
+## Tool Selection
+
+`--tools` exposes a per-run subset in both CLI commands. Omission retains all discovered tools; an explicit option with no names selects none. `ToolRegistry.select()` should preserve requested order, reuse handlers, copy declarations through registration, and leave the source registry untouched. Invalid or duplicate names raise `ValueError`.
+
+All 127 offline tests pass. Selection applies the registration decorator to the original handler, returns a new registry, and validates nonblank string names. Tests verify request order, handler identity, nested declaration isolation, and selection reaching both commands. A real-loop fake-model check verifies that requesting an unselected tool yields `unknown_tool` without executing its handler. Selection constrains tool lookup, not the capabilities inside a selected tool such as Bash.
+
+## History Limits
+
+`max_history_turns` and CLI `--max-history-turns` include the newly submitted turn. `None` preserves all history; one retains only the system message before the new input. Larger limits retain the newest complete user-led turns, including all tool batches. Previous results must remain unchanged. Saved results contain the trimmed history. This is turn-count truncation, not token budgeting or summarization.
+
+All 134 offline tests pass. Tests cover fresh conversations, limits of one or several turns, limits exceeding available history, complete tool batches, nested isolation, invalid inputs, previous-run checks, and CLI restoration followed by saving the trimmed history. In-memory previous runs are trusted runtime output; persisted histories pass session validation before continuation.

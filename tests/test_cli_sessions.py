@@ -25,7 +25,7 @@ class CLISessionTests(unittest.TestCase):
     def setUp(self) -> None:
         self.directory = Path(self.enterContext(TemporaryDirectory()))
         self.path = self.directory / "session.json"
-        self.argv = ["--interactive", "--workspace", str(self.directory),
+        self.argv = ["chat", "--workspace", str(self.directory),
                      "--session-file", str(self.path)]
         self.model = Mock()
         self.enterContext(patch.object(cli, "DeepSeekModel", return_value=self.model))
@@ -36,7 +36,7 @@ class CLISessionTests(unittest.TestCase):
 
     def test_session_option_requires_interactive_mode(self) -> None:
         with self.assertRaises(SystemExit) as raised:
-            cli.parse_args(["Task", "--session-file", str(self.path)])
+            cli.parse_args(["run", "Task", "--session-file", str(self.path)])
         self.assertEqual(raised.exception.code, 2)
         args = cli.parse_args(self.argv)
         self.assertEqual(args.session_file, self.path)

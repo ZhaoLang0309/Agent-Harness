@@ -14,7 +14,10 @@ from agent_harness.providers.deepseek import DeepSeekModel
 from agent_harness.tool_registry import ToolContext, discover_tools, registry, ToolRegistry
 from agent_harness.session import load_session, save_session
 
-SYSTEM_PROMPT = "You are a helpful assistant working in a local repository."
+SYSTEM_PROMPT = (
+    "You are a helpful assistant. "
+    "Use the available tools when needed to complete the user's request."
+)
 
 def print_event(event: AgentEvent) -> None:
     print(
@@ -41,59 +44,85 @@ def positive_integer(value: str) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run a coding agent in a local workspace"
+        description="Run an AI agent in a local workspace"
     )
 
-    parser.add_argument(
-        "task",
-        nargs="?",
-        type=str,
-        help="Task for the agent to perform."
-    )
+    common_parser = argparse.ArgumentParser(add_help=False)
 
-    parser.add_argument(
-        "--interactive",
-        action="store_true",
-        help="Interactive mode."
-    )
-
-    parser.add_argument(
-        "--session-file",
-        type=Path,
+    common_parser.add_argument(
+        "--max-history-turns",
+        type=positive_integer,
         default=None,
-        help="Load and save an interactive session."
+        help="Maximum conversation turns in context, including the current turn."
     )
 
-    parser.add_argument(
+    common_parser.add_argument(
+        "--system-prompt",
+        type=str,
+        default=SYSTEM_PROMPT
+    )
+
+    common_parser.add_argument(
         "--workspace",
         type=Path,
         default=Path.cwd(),
         help="Workspace directory. Default to the current directory."
     )
-
-    parser.add_argument(
+    
+    common_parser.add_argument(
         "--max-steps",
         type=positive_integer,
         default=10,
         help="Maximum model calls. Default to 10."
     )
-
-    parser.add_argument(
+    
+    common_parser.add_argument(
         "--max-tool-calls",
         type=positive_integer,
         default=20,
         help="Maximum tool calls. Default to 20."
     )
 
+    common_parser.add_argument(
+        "--tools",
+        nargs="*",
+        default=None,
+        metavar="NAME",
+        help="Expose only the named tools. Supply no names to disable tools."
+    )
+
+    subparsers = parser.add_subparsers(
+        dest="command",
+        required=True
+    )
+
+    run_parser = subparsers.add_parser(
+        "run",
+        parents=[common_parser]
+    )
+
+    chat_parser = subparsers.add_parser(
+        "chat",
+        parents=[common_parser]
+    )
+
+    run_parser.add_argument(
+        "prompt",
+        type=str
+    )
+
+    chat_parser.add_argument(
+        "--session-file",
+        type=Path,
+        default=None,
+        help="Load and save an interactive session."
+    )
+
     args = parser.parse_args(argv)
-    if not args.interactive:
-        if args.session_file is not None and not args.interactive:
-            parser.error("--session-file requires --interactive.")
-        if not args.task or not args.task.strip():
-            parser.error("Task must be a non-empty string.")
-    else:
-        if args.task is not None:
-            parser.error("Task is not allowed in interactive mode.")
+    if not args.system_prompt.strip():
+        parser.error("System prompt must be a non-empty string.")
+    if args.command == "run" and not args.prompt.strip():
+        parser.error("Prompt must be a non-empty string.")
     
 
     return args
@@ -106,7 +135,8 @@ def run_interactive(
         tool_registry: ToolRegistry,
         max_steps: int,
         max_tool_calls: int,
-        session_path: Path | None = None
+        session_path: Path | None = None,
+        max_history_turns: int | None = None
 ) -> int:
     previous_run: AgentRun | None = None
     if session_path:
@@ -143,7 +173,8 @@ def run_interactive(
             max_steps=max_steps,
             on_event=print_event,
             max_tool_calls=max_tool_calls,
-            previous_run=previous_run
+            previous_run=previous_run,
+            max_history_turns=max_history_turns
         )
         if result.answer is not None:
             print(result.answer)
@@ -169,29 +200,36 @@ def main(argv: list[str] | None = None) -> int:
 
         try:
             discover_tools()
-            if args.interactive:
+            selected_registry = (
+                registry
+                if args.tools is None
+                else registry.select(args.tools)
+            )
+            if args.command == "chat":
                 return run_interactive(
                     model=model,
                     context=context,
-                    system_prompt=SYSTEM_PROMPT,
-                    tool_registry=registry,
+                    system_prompt=args.system_prompt,
+                    tool_registry=selected_registry,
                     max_steps=args.max_steps,
                     max_tool_calls=args.max_tool_calls,
                     session_path=(
                         args.session_file.expanduser()
                         if args.session_file is not None
                         else None
-                    )
+                    ),
+                    max_history_turns=args.max_history_turns
                 )
             result = run_agent(
-                user_input=args.task,
+                user_input=args.prompt,
                 model=model,
                 context=context,
-                system_prompt=SYSTEM_PROMPT,
-                tool_registry=registry,
+                system_prompt=args.system_prompt,
+                tool_registry=selected_registry,
                 max_steps=args.max_steps,
                 on_event=print_event,
-                max_tool_calls=args.max_tool_calls
+                max_tool_calls=args.max_tool_calls,
+                max_history_turns=args.max_history_turns
             )
         finally:
             model.close()

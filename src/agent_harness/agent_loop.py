@@ -217,7 +217,8 @@ def _prepare_messages(
         *,
         user_input: str,
         system_prompt: str,
-        previous_run: AgentRun | None
+        previous_run: AgentRun | None,
+        max_history_turns: int | None = None
 ) -> list[ChatCompletionMessageParam]:
     if previous_run is None:
         return [
@@ -239,7 +240,15 @@ def _prepare_messages(
         or previous_run.messages[0].get("content") != system_prompt
     ):
         raise ValueError("Previous history must begin with the same system prompt.")
-    messages = deepcopy(previous_run.messages)
+    if max_history_turns is None:
+        messages = deepcopy(previous_run.messages)
+    else:
+        if max_history_turns == 1:
+            messages = deepcopy(previous_run.messages[:1])
+        else:
+            indexes = [index for index, message in enumerate(previous_run.messages) if message["role"] == "user"]
+            start_index = indexes[-(min(max_history_turns-1, len(indexes)))]
+            messages = deepcopy(previous_run.messages[:1] + previous_run.messages[start_index:])
     messages.append(
         {
             "role": "user",
@@ -260,6 +269,7 @@ def run_agent(
         on_event: AgentEventHandler | None = None,
         max_tool_calls: int = 20,
         previous_run: AgentRun | None = None,
+        max_history_turns: int | None = None
 ) -> AgentRun:
     if not isinstance(system_prompt, str) or not system_prompt.strip():
         raise ValueError("system_prompt must be a non-empty string.")
@@ -269,6 +279,12 @@ def run_agent(
     
     if type(max_steps) is not int or max_steps < 1:
         raise ValueError("max_steps must be a positive integer.")
+
+    if (
+        max_history_turns is not None 
+        and (type(max_history_turns) is not int or max_history_turns < 1)
+    ):
+        raise ValueError("max_history_turns must be either None or a positive integer.")
 
     if type(max_tool_calls) is not int or max_tool_calls < 1:
         raise ValueError("max_tool_calls must be a positive integer.")
@@ -282,6 +298,7 @@ def run_agent(
         user_input=user_input,
         system_prompt=system_prompt,
         previous_run=previous_run,
+        max_history_turns=max_history_turns
     )
 
     model_calls = 0
