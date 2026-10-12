@@ -7,10 +7,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import APIError
 
-from agent_harness.agent_loop import run_agent
+from agent_harness.agent_loop import run_agent, AgentRun
 from agent_harness.event import AgentEvent
+from agent_harness.providers.base import ChatModel
 from agent_harness.providers.deepseek import DeepSeekModel
-from agent_harness.tool_registry import ToolContext, discover_tools, registry
+from agent_harness.tool_registry import ToolContext, discover_tools, registry, ToolRegistry
+from agent_harness.session import load_session, save_session
 
 SYSTEM_PROMPT = "You are a helpful assistant working in a local repository."
 
@@ -44,7 +46,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     parser.add_argument(
         "task",
+        nargs="?",
+        type=str,
         help="Task for the agent to perform."
+    )
+
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Interactive mode."
+    )
+
+    parser.add_argument(
+        "--session-file",
+        type=Path,
+        default=None,
+        help="Load and save an interactive session."
     )
 
     parser.add_argument(
@@ -69,10 +86,78 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     args = parser.parse_args(argv)
-    if not args.task.strip():
-        parser.error("Task must be a non-empty string.")
+    if not args.interactive:
+        if args.session_file is not None and not args.interactive:
+            parser.error("--session-file requires --interactive.")
+        if not args.task or not args.task.strip():
+            parser.error("Task must be a non-empty string.")
+    else:
+        if args.task is not None:
+            parser.error("Task is not allowed in interactive mode.")
+    
 
     return args
+
+def run_interactive(
+        *,
+        model: ChatModel,
+        context: ToolContext,
+        system_prompt: str,
+        tool_registry: ToolRegistry,
+        max_steps: int,
+        max_tool_calls: int,
+        session_path: Path | None = None
+) -> int:
+    previous_run: AgentRun | None = None
+    if session_path:
+        try:
+            previous_run = load_session(path=session_path)
+        except FileNotFoundError as error:
+            pass
+        else:
+            if previous_run.messages[0]["content"] != system_prompt:
+                raise ValueError("Session system_prompt dose not match.")
+            print("Session loaded.", file=sys.stderr)
+        
+    while True:
+        try:
+            user_input = input("You> ")
+        except EOFError:
+            return 0
+        if not user_input.strip():
+            continue
+        if user_input.strip() == "/exit":
+            return 0
+        if user_input.strip() == "/reset":
+            if session_path is not None:
+                session_path.unlink(missing_ok=True)
+            previous_run = None
+            print("Conversation reset.", file=sys.stderr)
+            continue
+        result = run_agent(
+            user_input=user_input,
+            model=model,
+            context=context,
+            system_prompt=system_prompt,
+            tool_registry=tool_registry,
+            max_steps=max_steps,
+            on_event=print_event,
+            max_tool_calls=max_tool_calls,
+            previous_run=previous_run
+        )
+        if result.answer is not None:
+            print(result.answer)
+        print(
+            f"Termination: {result.termination_reason}; "
+            f"model calls: {result.model_calls}; "
+            f"tool calls: {result.tool_calls}",
+            file=sys.stderr
+        )
+        if result.termination_reason == "completed":
+            if session_path is not None:
+                save_session(path=session_path, run=result)
+            previous_run = result
+            
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
@@ -84,6 +169,20 @@ def main(argv: list[str] | None = None) -> int:
 
         try:
             discover_tools()
+            if args.interactive:
+                return run_interactive(
+                    model=model,
+                    context=context,
+                    system_prompt=SYSTEM_PROMPT,
+                    tool_registry=registry,
+                    max_steps=args.max_steps,
+                    max_tool_calls=args.max_tool_calls,
+                    session_path=(
+                        args.session_file.expanduser()
+                        if args.session_file is not None
+                        else None
+                    )
+                )
             result = run_agent(
                 user_input=args.task,
                 model=model,

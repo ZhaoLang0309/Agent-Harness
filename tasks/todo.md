@@ -40,7 +40,7 @@ Acceptance criteria for the next exercise:
 
 The schema definitions, typed loop adaptation, and behavioral test scaffold are provided directly. Earlier design and loop tasks below remain learning checkpoints; manual transcription is not required. The learner has already written the first working loop.
 
-The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 80 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
+The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 117 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
 
 ## Task 1: Define the Execution Contract
 
@@ -118,3 +118,60 @@ The host now records assistant messages and matching tool feedback before contin
 - [x] Verify client cleanup if CLI discovery fails.
 - [x] Pass all 80 offline tests without API requests.
 - [ ] Design generic evaluation cases and graders after stabilizing the runtime interface; the read-specific module is deferred.
+
+## Current Exercise: In-Memory Conversation Continuation
+
+- [x] Preserve completed history and append the next user input.
+- [x] Deep-copy nested tool-call messages.
+- [x] Reset counters, budgets, and lifecycle IDs for each turn.
+- [x] Preserve previous history after model exceptions.
+- [x] Reject unfinished runs and changed system prompts.
+- [x] Reject empty history with `ValueError`.
+- [x] Reject missing system-message content with `ValueError`; all 85 offline tests pass.
+
+## Current Exercise: Interactive CLI
+
+- [x] Add optional task and interactive-mode arguments.
+- [x] Retain the latest completed run after an unfinished turn.
+- [x] Skip blank input and recognize commands with surrounding whitespace.
+- [x] Keep client ownership in `main()` and handle interrupts/runtime errors there.
+- [x] Return the interactive exit code from `main()` before single-run output.
+- [x] Continue immediately after `/reset` without a model request.
+- [x] Reject any supplied task in interactive mode, including an empty string.
+- [x] Catch `EOFError` only around input acquisition.
+
+All 94 offline tests pass, including real-loop interactive history and reset checks with a fake model. A learner-reported live interactive smoke check confirmed heading recall without tool calls and loss of the prior file context after `/reset`.
+
+## Current Exercise: Session Persistence
+
+Implement version-1 completed-run JSON storage in `session.py`, with basic payload validation, same-directory atomic replacement, and reconstruction of `AgentRun` on load. CLI integration remains a later slice.
+
+- [x] Correct root/run validation and ensure invalid input raises `ValueError`.
+- [x] Validate message containers and final assistant messages.
+- [x] Accept `Path` inputs and preserve native file-read errors.
+- [x] Reconstruct `AgentRun` with keyword arguments on load.
+- [x] Verify round trips, Unicode and empty answers, invalid payloads, failed serialization, and replacement cleanup.
+
+All 103 offline tests pass. Session storage is accepted; CLI save/load integration remains the next slice.
+
+## Current Exercise: CLI Session Persistence
+
+- [x] Add the session-file option and pass its expanded path to interactive mode.
+- [x] Save completed turns before updating retained history.
+- [x] Restrict the session-file option to interactive mode.
+- [x] Call the keyword-only loader correctly and handle missing files without dereferencing `None`.
+- [x] Propagate loading errors and interrupts to `main()` for reporting and cleanup.
+- [x] Guard reset file deletion when no session path is configured.
+- [x] Verify persisted-history restart, reset deletion, and unfinished-turn preservation end to end.
+
+All 110 offline tests pass. CLI save/load, restart history, reset deletion, corruption and prompt mismatch, unfinished-turn preservation, and cleanup are accepted. A learner-reported live cross-process smoke check on 2026-10-12 confirmed recall of ORBIT-7391 after restart and absence of the code after reset and another restart.
+
+## Current Exercise: History Protocol Validation
+
+- [x] Validate user/assistant/tool ordering with a state machine.
+- [x] Accept optional empty tool lists and assistant messages without content when requesting tools.
+- [x] Validate call fields and nonblank IDs; reject duplicate IDs within a batch.
+- [x] Match tool results exactly once, allow result reordering, and transition after each complete batch.
+- [x] Invoke history validation inside payload validation for both save and load.
+
+All 117 offline tests pass. History validation and its save/load integration are accepted, including missing assistant content, unordered results, duplicate or missing results, and cross-batch ID reuse.

@@ -157,10 +157,40 @@ A scripted fake-model test simulates a conflict, checks the `file_changed` feedb
 
 The host checks the entire requested batch against the remaining budget before dispatch. If the batch is too large, none of its calls execute. Each requested call receives a correlated failure message with code `tool_budget_exceeded`, and the run terminates with the same reason. Rejected calls do not increment `tool_calls` or emit tool-started/tool-finished events. The run-finished event contains both counters. Budget exhaustion alone still allows a model request for a final answer, subject to `max_steps`.
 
-Offline tests verify whole-batch rejection, remaining-budget accounting, expected-error attempts, completion after exact exhaustion, model-step precedence for accepted batches, incomplete responses, and input validation. The CLI passes the configured budget and emits the counter in the final event; its plain-text summary includes both counters. All 80 offline tests pass.
+Offline tests verify whole-batch rejection, remaining-budget accounting, expected-error attempts, completion after exact exhaustion, model-step precedence for accepted batches, incomplete responses, and input validation. The CLI passes the configured budget and emits the counter in the final event; its plain-text summary includes both counters. All 85 offline tests pass.
 
 ## Runtime Configuration
 
 `run_agent()` requires `system_prompt: str` and `tool_registry: ToolRegistry`. The prompt must be a nonempty, nonblank string and is stored as supplied. The same registry supplies declarations once per run and resolves tool handlers during dispatch. Empty registries are valid; undeclared tool names produce `unknown_tool` feedback and consume an attempt. Independent registries can define the same name with different handlers without cross-run lookup. Callers should keep registrations stable during a run because declarations are captured once while handler lookup uses the supplied registry.
 
 The CLI owns its default repository prompt and discovers trusted built-in modules into the existing global registry. This assembly choice does not impose a global registry on the runtime. The execution context currently requires a workspace, and the model protocol still uses OpenAI SDK types.
+
+## In-Memory Conversation Continuation
+
+`run_agent(previous_run=...)` can continue a completed run by copying its messages and appending the new user input. The system prompt must match the first historical message. Model/tool counters, budgets, and run IDs are per turn. The caller is responsible for keeping the workspace and tool configuration consistent across turns. This is continuation after completion, not recovery of an interrupted run or a disk persistence API.
+
+Offline checks verify retained tool observations, nested-history isolation, counter and event resets, and preservation of the previous history after model exceptions. Empty history, missing system-message content, and inconsistent prompts are rejected with `ValueError` before model requests or lifecycle events. All 85 offline tests pass. Historical messages are otherwise treated as trusted runtime output; full external-history validation is deferred.
+
+## Interactive CLI
+
+The `--interactive` mode reuses one model client and workspace across turns. `/exit` and input EOF end the session; `/reset` clears retained history without reverting tool side effects. Only completed turns update retained history. Counters and budgets remain per turn.
+
+All 94 offline tests pass. Checks cover argument combinations, blank input, commands, unfinished-turn history retention, model errors, interrupts, client cleanup, and real-loop history/reset behavior with a fake model. `EOFError` is caught only while reading input. Interactive mode returns 0 on `/exit` or input EOF even if an earlier turn was unfinished. Model errors handled by `main()` exit with 1; interrupts exit with 130. A learner-reported live smoke check confirmed heading recall without tool calls and removal of earlier file context after reset. The offline tests made no API requests; the live check is not a reliability measurement.
+
+## Session Storage
+
+The version-1 envelope contains `version` and a `run` object with `answer`, `termination_reason`, `model_calls`, `tool_calls`, and `messages`. Only completed runs are eligible. Save validation and serialization occur before writing a same-directory temporary file and replacing the target. Loading should validate the envelope and reconstruct `AgentRun`.
+
+Payload validation, `AgentRun` reconstruction, round trips, Unicode and empty answers, failed serialization, and replacement cleanup pass offline checks. All 103 offline tests pass. Missing-file and invalid-JSON errors propagate. Session storage is accepted; CLI integration remains pending. Message validation checks ordering and function-tool call/result pairing for the current text-only session protocol. Atomic replacement is not a durability guarantee or a concurrent-write conflict check. Workspace and tool configuration remain caller-owned.
+
+## CLI Session Persistence
+
+`--session-file` is intended for interactive mode only. Relative paths use the process working directory, and home-directory expansion occurs in `main()`. Startup loads an existing completed run, checks the current system prompt, and treats only a missing file as a fresh session. Completed turns save automatically; unfinished turns preserve the previous file. Reset removes the configured file and clears in-memory history. Workspace and tool configurations remain caller-owned.
+
+All 110 offline tests pass. Checks verify missing-file startup, save/restart history with the real loop and a fake model, unfinished-turn file preservation, reset deletion, malformed files, prompt mismatch, loading interrupts, and save failure reporting with client cleanup. A learner-reported live cross-process smoke check on 2026-10-12 confirmed recall of ORBIT-7391 after restart and absence of the code after reset and another restart.
+
+## History Protocol Validation
+
+The session validator is being extended to check user/assistant/tool ordering and tool-call pairing. Each batch requires distinct nonblank IDs and exactly one matching result per call; result order may vary. IDs may repeat across completed batches. Tool argument strings are retained without JSON parsing, including invalid arguments that produced failure feedback.
+
+All 117 offline tests pass. State transitions, optional empty call lists, nonblank IDs, result pairing, malformed content, and shared payload-validation integration are verified. History validation runs after container and role checks in payload validation, for both saving and loading. It targets the current text-and-function-tool protocol; arbitrary SDK message variants and tool-result JSON schemas are outside this contract.

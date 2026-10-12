@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from inspect import signature
 from subprocess import TimeoutExpired
 from uuid import uuid4
+from copy import deepcopy
 
 from openai.types.chat import (
     ChatCompletionMessage,
@@ -211,7 +212,42 @@ def _finish_run(
             tool_calls=result.tool_calls
         ))
     return result
-        
+
+def _prepare_messages(
+        *,
+        user_input: str,
+        system_prompt: str,
+        previous_run: AgentRun | None
+) -> list[ChatCompletionMessageParam]:
+    if previous_run is None:
+        return [
+            {
+                "role": "system",
+                "content": system_prompt,
+            },
+            {
+                "role": "user",
+                "content": user_input
+            },
+        ]
+    
+    if previous_run.termination_reason != "completed":
+        raise ValueError("Previous run must be completed.")
+    if (
+        not previous_run.messages 
+        or previous_run.messages[0].get("role") != "system" 
+        or previous_run.messages[0].get("content") != system_prompt
+    ):
+        raise ValueError("Previous history must begin with the same system prompt.")
+    messages = deepcopy(previous_run.messages)
+    messages.append(
+        {
+            "role": "user",
+            "content": user_input
+        }
+    )
+    return messages
+
 
 def run_agent(
         *,
@@ -222,7 +258,8 @@ def run_agent(
         tool_registry: ToolRegistry,
         max_steps: int = 10,
         on_event: AgentEventHandler | None = None,
-        max_tool_calls: int = 20
+        max_tool_calls: int = 20,
+        previous_run: AgentRun | None = None,
 ) -> AgentRun:
     if not isinstance(system_prompt, str) or not system_prompt.strip():
         raise ValueError("system_prompt must be a non-empty string.")
@@ -241,16 +278,11 @@ def run_agent(
 
     tools = tool_registry.api_tools()
 
-    messages: list[ChatCompletionMessageParam] = [
-        {
-            "role": "system",
-            "content": system_prompt,
-        },
-        {
-            "role": "user",
-            "content": user_input
-        },
-    ]
+    messages: list[ChatCompletionMessageParam] = _prepare_messages(
+        user_input=user_input,
+        system_prompt=system_prompt,
+        previous_run=previous_run,
+    )
 
     model_calls = 0
 
@@ -332,13 +364,13 @@ def run_agent(
                 )
                 messages.append(tool_message)
                 if on_event is not None:
-                    payload = json.loads(tool_message["content"])
+                    payload = json.loads(tool_message.get("content"))
                     on_event(ToolFinishedEvent(
                         run_id=run_id,
                         step=model_calls, 
                         call_id=call.id, 
                         name=call.function.name,
-                        success=payload["success"]
+                        success=payload.get("success")
                     ))
             continue
 

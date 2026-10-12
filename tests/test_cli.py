@@ -57,7 +57,7 @@ class CLIRuntimeTests(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.workspace = Path(directory)
         self.args = argparse.Namespace(
-            task="Inspect README.md", workspace=self.workspace, max_steps=2, max_tool_calls=3,
+            task="Inspect README.md", workspace=self.workspace, max_steps=2, max_tool_calls=3, interactive=False,
         )
         self.enterContext(patch.object(cli, "parse_args", return_value=self.args))
         self.load_env = self.enterContext(patch.object(cli, "load_dotenv"))
