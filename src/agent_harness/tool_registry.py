@@ -1,5 +1,6 @@
 import importlib
 import pkgutil
+from threading import Event
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,7 @@ class ToolArguments(BaseModel):
 class ToolContext:
 
     workspace: Path
+    cancel_event: Event | None = None
 
     def __post_init__(self) -> None:
         workspace = self.workspace.resolve(strict=True)

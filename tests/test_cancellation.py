@@ -73,6 +73,23 @@ class CancellationTests(unittest.TestCase):
         self.assert_cancelled(result, models=0, tools=0, skipped=[])
         self.assertEqual([event.kind for event in self.events], ["run_finished"])
 
+    def test_each_run_passes_its_token_without_mutating_original_context(self) -> None:
+        for token in [self.cancel, Event(), None]:
+            with self.subTest(token=token):
+                self.model.generate.side_effect = [completion("a"), completion()]
+                self.handler.reset_mock()
+                result = run_agent(
+                    user_input="Observe.", system_prompt="Use tools when needed.",
+                    model=self.model, context=self.context, tool_registry=self.registry,
+                    limits=RunLimits(), cancel_event=token,
+                )
+                self.assertEqual(result.termination_reason, "completed")
+                execution_context = self.handler.call_args.args[0]
+                self.assertIsNot(execution_context, self.context)
+                self.assertEqual(execution_context.workspace, self.context.workspace)
+                self.assertIs(execution_context.cancel_event, token)
+                self.assertIsNone(self.context.cancel_event)
+
     def test_cancel_during_model_call_records_response_and_rejects_whole_batch(self) -> None:
         def generate(messages, *, tools):
             self.cancel.set()

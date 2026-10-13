@@ -64,7 +64,9 @@ class RuntimeConfigurationTests(unittest.TestCase):
                 @registry.register(name="inspect", description=label,
                                    arguments_model=ToolArguments)
                 def inspect(context, arguments):
-                    self.assertIs(context, self.context)
+                    self.assertIsNot(context, self.context)
+                    self.assertEqual(context.workspace, self.context.workspace)
+                    self.assertIsNone(context.cancel_event)
                     return {"source": label}
 
                 model = Mock()

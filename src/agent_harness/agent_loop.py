@@ -1,7 +1,7 @@
 import json
 
 from threading import Event
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from subprocess import TimeoutExpired
 from uuid import uuid4
 from copy import deepcopy
@@ -295,6 +295,7 @@ def run_agent(
         previous_run: AgentRun | None = None,
         cancel_event: Event | None = None
 ) -> AgentRun:
+    execution_context = replace(context, cancel_event=cancel_event)
     system_prompt = require_nonblank_string(system_prompt, name="system_prompt")
     user_input = require_nonblank_string(user_input, name="user_input")
 
@@ -422,7 +423,7 @@ def run_agent(
                     call_id=call.id,
                     name=call.function.name,
                     arguments_json=call.function.arguments,
-                    context=context,
+                    context=execution_context,
                     tool_registry=tool_registry
                 )
                 messages.append(tool_message)

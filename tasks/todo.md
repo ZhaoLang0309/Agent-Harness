@@ -296,3 +296,12 @@ Product implementation remains learner-written. Review tests and documentation w
 ## Live Cancellation Checkpoint
 
 Learner-provided terminal output on 2026-10-13 confirmed cancelled run completion with one model call, one tool attempt, and exit code 130; chat cancellation followed by a successful recall turn for VEGA-6284; second-interrupt handling during a model request; and idle-input interruption. Only the cancelled run exit code was explicitly printed in that transcript. These are smoke checks, not process-tree cleanup or reliability measurements.
+
+
+## Checkpoint: Bash Process Lifecycle
+
+Each run copies ToolContext and supplies its cancellation event. Bash uses Popen with captured pipes and a separate POSIX session, checks cancellation before the monotonic deadline, and polls communicate at intervals of at most 0.1 seconds. Cancellation and timeouts clean the owned process group with SIGTERM and a one-second grace period before SIGKILL escalation. Output is collected and the direct process is reaped. Normal and cancelled observations include a cancelled boolean; total timeouts still map to tool_timeout. Unexpected exceptions trigger cleanup and propagate.
+
+All 198 offline tests pass, including five tests with real local subprocesses: output/nonzero exits, parent-and-child cancellation, timeout cleanup, ignored-SIGTERM escalation, and an exited leader whose child retains the output pipes. Fixture PIDs disappear without emergency watchdog intervention. No provider requests were made. Cleanup does not cover descendants that leave the process group, and captured output remains buffered in memory before truncation.
+
+Product code remains learner-written. Tests and documentation were updated by the mentor. Evaluation remains paused. This checkpoint is included in the learner-requested Bash cancellation commit.

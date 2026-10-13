@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from subprocess import CompletedProcess
+from subprocess import PIPE
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
@@ -123,10 +123,17 @@ class ToolArgumentTests(unittest.TestCase):
 
     def test_bash_uses_validated_command_and_timeout(self) -> None:
         arguments = BashArguments(command=" printf hello ", timeout_seconds=2)
-        completed = CompletedProcess(args=[], returncode=0, stdout="hello", stderr="")
-        with patch("agent_harness.tools.bash.subprocess.run", return_value=completed) as execute:
+        process = Mock(returncode=0)
+        process.communicate.return_value = ("hello", "")
+        with patch("agent_harness.tools.bash.subprocess.Popen", return_value=process) as execute:
             result = bash(self.context, arguments)
         self.assertEqual(execute.call_args.args[0], ["/bin/bash", "-c", " printf hello "])
-        self.assertEqual(execute.call_args.kwargs["timeout"], 2)
+        self.assertEqual(execute.call_args.kwargs["stdout"], PIPE)
+        self.assertEqual(execute.call_args.kwargs["stderr"], PIPE)
+        self.assertTrue(execute.call_args.kwargs["start_new_session"])
+        for unsupported in ["capture_output", "timeout", "check"]:
+            self.assertNotIn(unsupported, execute.call_args.kwargs)
+        self.assertLessEqual(process.communicate.call_args.kwargs["timeout"], 0.1)
         self.assertEqual(execute.call_args.kwargs["cwd"], self.context.workspace)
         self.assertEqual(result["stdout"], "hello")
+        self.assertFalse(result["cancelled"])
