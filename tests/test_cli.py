@@ -163,15 +163,15 @@ class CLITraceIntegrationTests(unittest.TestCase):
         lines = stderr.getvalue().splitlines()
         events = [json.loads(line) for line in lines[:-1]]
         self.assertEqual([event["kind"] for event in events], [
-            "model_request", "tool_started", "tool_finished", "model_request", "run_finished",
+            "model_request", "model_response", "tool_started", "tool_finished", "model_request", "model_response", "run_finished",
         ])
         self.assertEqual(len({event["run_id"] for event in events}), 1)
         self.assertTrue(events[0]["run_id"])
         self.assertEqual([event["step"] for event in events if event["kind"] == "model_request"], [1, 2])
-        self.assertEqual(events[1]["call_id"], "call_001")
-        self.assertEqual(events[2]["call_id"], "call_001")
-        self.assertEqual(events[2]["name"], "read")
-        self.assertTrue(events[2]["success"])
+        tool_events = [event for event in events if event["kind"] in {"tool_started", "tool_finished"}]
+        self.assertEqual([event["call_id"] for event in tool_events], ["call_001", "call_001"])
+        self.assertEqual(tool_events[1]["name"], "read")
+        self.assertTrue(tool_events[1]["success"])
         self.assertEqual(events[-1]["termination_reason"], "completed")
         self.assertEqual(events[-1]["model_calls"], 2)
         self.assertEqual(events[-1]["tool_calls"], 1)

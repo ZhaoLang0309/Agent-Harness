@@ -46,12 +46,12 @@ class EventTests(unittest.TestCase):
         incomplete = completion()
         incomplete.choices[0].finish_reason = "length"
         cases = [
-            ("completed", [completion()], 1, ["model_request", "run_finished"]),
-            ("model_incomplete", [incomplete], 1, ["model_request", "run_finished"]),
+            ("completed", [completion()], 1, ["model_request", "model_response", "run_finished"]),
+            ("model_incomplete", [incomplete], 1, ["model_request", "model_response", "run_finished"]),
             ("max_steps_exceeded", [completion(tool_call=True)], 1,
-             ["model_request", "tool_started", "tool_finished", "run_finished"]),
+             ["model_request", "model_response", "tool_started", "tool_finished", "run_finished"]),
             ("completed", [completion(tool_call=True), completion()], 2,
-             ["model_request", "tool_started", "tool_finished", "model_request", "run_finished"]),
+             ["model_request", "model_response", "tool_started", "tool_finished", "model_request", "model_response", "run_finished"]),
         ]
         for expected_reason, responses, limit, expected_kinds in cases:
             with self.subTest(reason=expected_reason, limit=limit):

@@ -103,3 +103,12 @@ The CLI now supports per-turn Ctrl+C cancellation with handler restoration and c
 Each run copies ToolContext and supplies its cancellation event. Bash uses Popen with captured pipes and a separate POSIX session, checks cancellation before the monotonic deadline, and polls communicate at intervals of at most 0.1 seconds. Cancellation and timeouts clean the owned process group with SIGTERM and a one-second grace period before SIGKILL escalation. Output is collected and the direct process is reaped. Normal and cancelled observations include a cancelled boolean; total timeouts still map to tool_timeout. Unexpected exceptions trigger cleanup and propagate.
 
 All 198 offline tests pass, including five tests with real local subprocesses: output/nonzero exits, parent-and-child cancellation, timeout cleanup, ignored-SIGTERM escalation, and an exited leader whose child retains the output pipes. Fixture PIDs disappear without emergency watchdog intervention. No provider requests were made. Cleanup does not cover descendants that leave the process group, and captured output remains buffered in memory before truncation.
+
+
+## Model Response Tracing
+
+Every successful model.generate return emits a model_response event after incrementing model_calls and before recording or classifying the assistant message. The event shares run_id and step with its model_request. elapsed_seconds measures only generate using perf_counter; callback time is excluded. prompt_tokens, completion_tokens, and total_tokens are copied from provider usage for that response. Missing usage is represented as null, and reported zero values remain zero. Values are not accumulated across requests or turns.
+
+Pre-dispatch cancellation and model exceptions emit no response event. Incomplete responses still emit a response event. Response callbacks may request cancellation; assistant history and correlated pending-tool feedback are preserved, and incomplete-response classification retains precedence. CLI JSON serialization automatically includes the new event. AgentRun and version-1 session storage are unchanged.
+
+All 206 offline tests pass, including usage mapping and immutability, timing boundaries, per-response counters, callback cancellation, exception behavior, incomplete-response priority, and CLI null serialization. No provider API requests were made. Product implementation remains learner-written; tests and documentation are maintained by the mentor.

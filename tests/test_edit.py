@@ -271,9 +271,10 @@ class EditExecutionTests(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), b"first\r\nreplacement\r\n")
         self.assertEqual(result.messages[-2]["tool_call_id"], "edit_001")
         self.assertEqual([event.kind for event in events], [
-            "model_request", "tool_started", "tool_finished", "model_request", "run_finished",
+            "model_request", "model_response", "tool_started", "tool_finished", "model_request", "model_response", "run_finished",
         ])
-        self.assertTrue(events[2].success)
+        finished = next(event for event in events if event.kind == "tool_finished")
+        self.assertTrue(finished.success)
 
 
 if __name__ == "__main__":

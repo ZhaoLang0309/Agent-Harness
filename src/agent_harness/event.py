@@ -14,6 +14,19 @@ class ModelRequestEvent:
     )
 
 @dataclass(frozen=True)
+class ModelResponseEvent:
+    run_id: str
+    step: int
+    elapsed_seconds: float
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    total_tokens: int | None = None
+    kind: Literal["model_response"] = field(
+        default="model_response",
+        init=False
+    )
+
+@dataclass(frozen=True)
 class ToolStartedEvent:
     run_id: str
     step: int
@@ -49,6 +62,7 @@ class RunFinishedEvent:
 
 type AgentEvent = (
     ModelRequestEvent
+    | ModelResponseEvent
     | ToolStartedEvent
     | ToolFinishedEvent
     | RunFinishedEvent

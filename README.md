@@ -156,3 +156,8 @@ Each turn creates a fresh signal-compatible event. The signal handler updates on
 Bash starts a separate POSIX session and checks cancellation and a monotonic deadline between output waits of at most 0.1 seconds. Cancellation or timeout sends SIGTERM to the process group, waits up to one second, then escalates to SIGKILL if needed. Cleanup collects output and reaps the direct process. Cancellation returns an observation with `cancelled: true`; normal completion returns `cancelled: false`; timeouts retain the `tool_timeout` error mapping. Descendants that leave the process group are outside this cleanup boundary. Output is buffered before truncation, so the return-size cap is not a memory limit.
 
 Local process tests verify normal stdout/stderr and nonzero exits, cancellation and timeout cleanup of parent/child fixtures, SIGKILL escalation, and cleanup when an exited group leader leaves a child holding output pipes. Tests check fixture PID disappearance and direct-process reaping without model API requests.
+
+
+## Model Response Tracing
+
+Each model call that returns a response emits model_response, with the same run_id and step as its request. elapsed_seconds measures the model adapter call and excludes lifecycle callbacks. prompt_tokens, completion_tokens, and total_tokens report provider usage for that response; absent usage appears as null rather than zero. These events also cover incomplete responses and responses followed by cancellation. Failed model calls emit no response event. CLI tracing displays these fields automatically; session storage is unchanged.

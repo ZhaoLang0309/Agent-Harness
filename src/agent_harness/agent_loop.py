@@ -1,4 +1,5 @@
 import json
+import time
 
 from threading import Event
 from dataclasses import dataclass, replace
@@ -8,6 +9,7 @@ from copy import deepcopy
 from pydantic import ValidationError
 
 from openai.types.chat import (
+    ChatCompletion,
     ChatCompletionMessage,
     ChatCompletionMessageParam,
     ChatCompletionToolMessageParam,
@@ -24,6 +26,7 @@ from agent_harness.schema import ToolResult, TerminationReason
 from agent_harness.event import (
     AgentEventHandler, 
     ModelRequestEvent,
+    ModelResponseEvent,
     ToolStartedEvent,
     ToolFinishedEvent,
     RunFinishedEvent
@@ -165,6 +168,28 @@ def execute_tool_call(
             "success": True,
             "result": output
         }
+    )
+
+def _model_response_event(
+        response: ChatCompletion,
+        *,
+        run_id: str,
+        step: int,
+        elapsed_seconds: float
+) -> ModelResponseEvent:
+    if response.usage is not None:
+        prompt_tokens = response.usage.prompt_tokens
+        completion_tokens = response.usage.completion_tokens
+        total_tokens = response.usage.total_tokens
+    else:
+        prompt_tokens = completion_tokens = total_tokens = None
+    return ModelResponseEvent(
+        run_id=run_id,
+        step=step,
+        elapsed_seconds=elapsed_seconds,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        total_tokens=total_tokens
     )
 
 def _assistant_message_to_history(
@@ -335,8 +360,17 @@ def run_agent(
                 on_event=on_event,
                 pending_call_ids=[]
             )
+        start_time = time.perf_counter()
         response = model.generate(messages=messages, tools=tools)
+        elapsed_time = time.perf_counter() - start_time
         model_calls += 1
+        if on_event is not None:
+            on_event(_model_response_event(
+                response=response,
+                run_id=run_id,
+                step=model_calls,
+                elapsed_seconds=elapsed_time
+            ))
         choice = response.choices[0]
         assistant_message = choice.message
         messages.append(_assistant_message_to_history(assistant_message))

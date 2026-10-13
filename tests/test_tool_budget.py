@@ -66,7 +66,7 @@ class ToolBudgetTests(unittest.TestCase):
         self.assertEqual(result.termination_reason, "tool_budget_exceeded")
         self.assertIsNone(result.answer)
         self.assert_final_counts(result, 1, 0)
-        self.assertEqual([event.kind for event in self.events], ["model_request", "run_finished"])
+        self.assertEqual([event.kind for event in self.events], ["model_request", "model_response", "run_finished"])
         self.assertEqual([message["role"] for message in result.messages],
                          ["system", "user", "assistant", "tool", "tool", "tool"])
         for message, call_id in zip(result.messages[-3:], ["call_1", "call_2", "call_3"]):
