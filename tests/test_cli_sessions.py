@@ -77,7 +77,7 @@ class CLISessionTests(unittest.TestCase):
         original = self.path.read_bytes()
         for reason in ["max_steps_exceeded", "model_incomplete", "tool_budget_exceeded"]:
             with self.subTest(reason=reason):
-                with patch.object(cli, "run_agent", return_value=AgentRun(None, reason, 1, [])) as run:
+                with patch.object(cli, "run_cli_turn", return_value=AgentRun(None, reason, 1, [])) as run:
                     with patch("builtins.input", side_effect=["Task", "/exit"]):
                         self.assertEqual(cli.main(self.argv), 0)
                 self.assertEqual(run.call_args.kwargs["previous_run"], stored_run())
@@ -122,7 +122,7 @@ class CLISessionTests(unittest.TestCase):
         save_session(path=self.path, run=stored_run())
         original = self.path.read_bytes()
         self.model.reset_mock()
-        with patch.object(cli, "run_agent", return_value=stored_run()):
+        with patch.object(cli, "run_cli_turn", return_value=stored_run()):
             with patch.object(cli, "save_session", side_effect=OSError("Save failed")):
                 with patch("builtins.input", side_effect=["Task"]):
                     self.assertEqual(cli.main(self.argv), 1)

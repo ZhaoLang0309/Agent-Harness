@@ -45,7 +45,7 @@ class CLICommandTests(unittest.TestCase):
                     argv += ["--workspace", directory, "--system-prompt", "Explain clearly."]
                     with patch.object(cli, "load_dotenv"), patch.object(cli, "discover_tools"):
                         with patch.object(cli, "DeepSeekModel", return_value=model):
-                            with patch.object(cli, "run_agent", return_value=AgentRun("Done", "completed", 1, [])) as run:
+                            with patch.object(cli, "run_cli_turn", return_value=AgentRun("Done", "completed", 1, [])) as run:
                                 with patch.object(cli, "run_interactive", return_value=0) as chat:
                                     with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                                         self.assertEqual(cli.main(argv), 0)

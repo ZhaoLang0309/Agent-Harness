@@ -88,7 +88,7 @@ class CLIToolSelectionTests(unittest.TestCase):
                     self.model.reset_mock()
                     argv = [command] + (["Task"] if command == "run" else [])
                     argv += ["--workspace", self.directory] + options
-                    with patch.object(cli, "run_agent", return_value=AgentRun("Done", "completed", 1, [])) as run:
+                    with patch.object(cli, "run_cli_turn", return_value=AgentRun("Done", "completed", 1, [])) as run:
                         with patch.object(cli, "run_interactive", return_value=0) as chat:
                             self.assertEqual(cli.main(argv), 0)
                     entry = run if command == "run" else chat
@@ -101,7 +101,7 @@ class CLIToolSelectionTests(unittest.TestCase):
         for names in [["missing"], ["read", "read"]]:
             with self.subTest(names=names):
                 self.model.reset_mock()
-                with patch.object(cli, "run_agent") as run:
+                with patch.object(cli, "run_cli_turn") as run:
                     self.assertEqual(cli.main(["run", "Task", "--workspace", self.directory, "--tools", *names]), 1)
                 run.assert_not_called()
                 self.model.close.assert_called_once()

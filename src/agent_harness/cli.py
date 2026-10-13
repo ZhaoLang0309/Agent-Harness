@@ -1,6 +1,9 @@
 import argparse
 import json
 import sys
+import signal
+from threading import Event
+from types import FrameType
 from dataclasses import asdict
 from pathlib import Path
 
@@ -168,15 +171,14 @@ def run_interactive(
             previous_run = None
             print("Conversation reset.", file=sys.stderr)
             continue
-        result = run_agent(
+        result = run_cli_turn(
             user_input=user_input,
             model=model,
             context=context,
             system_prompt=system_prompt,
             tool_registry=tool_registry,
             limits=limits,
-            on_event=print_event,
-            previous_run=previous_run,
+            previous_run=previous_run
         )
         if result.answer is not None:
             print(result.answer)
@@ -190,6 +192,62 @@ def run_interactive(
             if session_path is not None:
                 save_session(path=session_path, run=result)
             previous_run = result
+
+def run_cli_turn(
+        *,
+        user_input: str,
+        model: ChatModel,
+        context: ToolContext,
+        system_prompt: str,
+        tool_registry: ToolRegistry,
+        limits: RunLimits,
+        previous_run: AgentRun | None = None
+) -> AgentRun:
+    interrupted_requested = False
+    notice_prinited = False
+
+    class InterruptEvent(Event):
+        def is_set(self) -> bool:
+            return interrupted_requested or super().is_set()
+
+    cancel_event = InterruptEvent()
+    previous_handler = signal.getsignal(signal.SIGINT)
+
+    def handle_interrupt(
+            signum: int, 
+            frame: FrameType | None
+    ) -> None:
+        nonlocal interrupted_requested
+        if interrupted_requested:
+            raise KeyboardInterrupt
+        
+        interrupted_requested = True
+
+    def observe(event: AgentEvent) -> None:
+        nonlocal notice_prinited
+        if cancel_event.is_set() and not notice_prinited:
+            notice_prinited = True
+            print(
+                "Cancellation requested. Waiting for the current call to finish.", 
+                file=sys.stderr,
+                flush=True
+            )
+        print_event(event)
+    signal.signal(signal.SIGINT, handle_interrupt)
+    try:
+        return run_agent(
+            user_input=user_input,
+            model=model,
+            context=context,
+            system_prompt=system_prompt,
+            tool_registry=tool_registry,
+            limits=limits,
+            on_event=observe,
+            previous_run=previous_run,
+            cancel_event=cancel_event
+        )
+    finally:
+        signal.signal(signal.SIGINT, previous_handler)
             
 
 def main(argv: list[str] | None = None) -> int:
@@ -225,14 +283,13 @@ def main(argv: list[str] | None = None) -> int:
                         else None
                     ),
                 )
-            result = run_agent(
+            result = run_cli_turn(
                 user_input=args.prompt,
                 model=model,
                 context=context,
                 system_prompt=args.system_prompt,
                 tool_registry=selected_registry,
                 limits=limits,
-                on_event=print_event,
             )
         finally:
             model.close()
@@ -253,7 +310,12 @@ def main(argv: list[str] | None = None) -> int:
         file=sys.stderr
     )
 
-    return 0 if result.termination_reason == "completed" else 2
+    if result.termination_reason == "completed":
+        return 0
+    elif result.termination_reason == "cancelled":
+        return 130
+    else:
+        return 2
 
 if __name__ == "__main__":
     raise SystemExit(main())

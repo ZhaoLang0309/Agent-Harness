@@ -67,21 +67,20 @@ class CLIRuntimeTests(unittest.TestCase):
         self.create_model = self.enterContext(patch.object(
             cli, "DeepSeekModel", return_value=self.model,
         ))
-        self.run_agent = self.enterContext(patch.object(cli, "run_agent"))
+        self.run_turn = self.enterContext(patch.object(cli, "run_cli_turn"))
         self.stdout = self.enterContext(redirect_stdout(io.StringIO()))
         self.stderr = self.enterContext(redirect_stderr(io.StringIO()))
 
     def test_prints_answer_and_closes_client(self) -> None:
-        self.run_agent.return_value = AgentRun("Done", "completed", 2, [], tool_calls=3)
+        self.run_turn.return_value = AgentRun("Done", "completed", 2, [], tool_calls=3)
         self.assertEqual(cli.main([]), 0)
         self.assertEqual(self.stdout.getvalue(), "Done\n")
         self.assertIn("Termination: completed; model calls: 2; tool calls: 3", self.stderr.getvalue())
         self.model.close.assert_called_once()
-        self.run_agent.assert_called_once_with(
+        self.run_turn.assert_called_once_with(
             limits=RunLimits(max_steps=2, max_tool_calls=3, max_history_turns=None),
             user_input=self.args.prompt, model=self.model,
             context=cli.ToolContext(workspace=self.workspace),
-            on_event=cli.print_event,
             system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry,
         )
 
@@ -89,13 +88,13 @@ class CLIRuntimeTests(unittest.TestCase):
         for reason in ["max_steps_exceeded", "model_incomplete", "tool_budget_exceeded"]:
             with self.subTest(reason=reason):
                 self.model.reset_mock()
-                self.run_agent.return_value = AgentRun(None, reason, 2, [])
+                self.run_turn.return_value = AgentRun(None, reason, 2, [])
                 self.assertEqual(cli.main([]), 2)
                 self.model.close.assert_called_once()
         self.assertEqual(self.stdout.getvalue(), "")
 
     def test_run_error_closes_client(self) -> None:
-        self.run_agent.side_effect = ValueError("Invalid model response")
+        self.run_turn.side_effect = ValueError("Invalid model response")
         self.assertEqual(cli.main([]), 1)
         self.assertIn("Error: Invalid model response", self.stderr.getvalue())
         self.model.close.assert_called_once()
@@ -104,11 +103,11 @@ class CLIRuntimeTests(unittest.TestCase):
         with patch.object(cli, "discover_tools", side_effect=ValueError("Invalid tool package")):
             self.assertEqual(cli.main([]), 1)
         self.model.close.assert_called_once()
-        self.run_agent.assert_not_called()
+        self.run_turn.assert_not_called()
         self.assertIn("Invalid tool package", self.stderr.getvalue())
 
     def test_interrupt_closes_client(self) -> None:
-        self.run_agent.side_effect = KeyboardInterrupt
+        self.run_turn.side_effect = KeyboardInterrupt
         self.assertEqual(cli.main([]), 130)
         self.assertIn("Interrupted.", self.stderr.getvalue())
         self.model.close.assert_called_once()
@@ -117,7 +116,7 @@ class CLIRuntimeTests(unittest.TestCase):
         self.args.workspace = self.workspace / "missing"
         self.assertEqual(cli.main([]), 1)
         self.create_model.assert_not_called()
-        self.run_agent.assert_not_called()
+        self.run_turn.assert_not_called()
 
 
 class CLITraceIntegrationTests(unittest.TestCase):

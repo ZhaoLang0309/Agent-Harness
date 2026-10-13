@@ -40,7 +40,7 @@ Acceptance criteria for the next exercise:
 
 The schema definitions, typed loop adaptation, and behavioral test scaffold are provided directly. Earlier design and loop tasks below remain learning checkpoints; manual transcription is not required. The learner has already written the first working loop.
 
-The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 167 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
+The host now records assistant messages and matching tool feedback before continuing the loop. Verification includes 185 passing persistent offline tests and additional temporary offline scripts using fake models; it did not make API requests. The remaining work is listed above.
 
 ## Task 1: Define the Execution Contract
 
@@ -267,3 +267,32 @@ The learner inspected these changes before the requested commit.
 - [x] Pass all 167 offline tests without API requests.
 
 The Pydantic refactor and validation audit are included in the learner-requested commit. Evaluation remains paused.
+
+## Current Exercise: Cooperative Cancellation
+
+- [x] Add cancelled termination and correlated feedback for skipped tool calls.
+- [x] Preserve actual attempts and completed observations when cancelling between tools.
+- [x] Check cancellation after the final tool in a batch, including the last allowed model step.
+- [x] Return the cancellation result before model dispatch and avoid request events for pre-cancelled runs.
+- [x] Observe cancellation after the request callback and before actual dispatch.
+- [x] Check cancellation after valid final-answer responses as well as tool responses.
+
+All 176 offline tests pass. Cooperative cancellation is accepted, including pre-start event ordering, callback cancellation, response-time cancellation, pending-result feedback, and last-step tool accounting. CLI integration is implemented and verified offline.
+
+## Checkpoint: CLI Cooperative Cancellation
+
+- [x] Install and restore the SIGINT handler around each active turn.
+- [x] Keep lock-taking event operations and buffered output outside the signal handler.
+- [x] Use a fresh cancellation signal per turn.
+- [x] Return 130 for cancelled run commands and second interrupts.
+- [x] Continue chat after cancellation without overwriting completed history.
+- [x] Preserve default interruption while waiting for input.
+- [x] Verify actual local SIGINT delivery using a fake model.
+- [x] Pass all 185 offline tests without API requests.
+- [x] Verify cancellation and interruption behavior from learner-provided live terminal output.
+
+Product implementation remains learner-written. Review tests and documentation were updated by the mentor; no Git commit was requested.
+
+## Live Cancellation Checkpoint
+
+Learner-provided terminal output on 2026-10-13 confirmed cancelled run completion with one model call, one tool attempt, and exit code 130; chat cancellation followed by a successful recall turn for VEGA-6284; second-interrupt handling during a model request; and idle-input interruption. Only the cancelled run exit code was explicitly printed in that transcript. These are smoke checks, not process-tree cleanup or reliability measurements.

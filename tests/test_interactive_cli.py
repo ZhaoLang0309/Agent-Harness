@@ -52,7 +52,7 @@ class InteractiveLoopTests(unittest.TestCase):
                 unfinished = AgentRun(None, reason, 2, [], tool_calls=3)
                 third = AgentRun("Third answer", "completed", 1, [])
                 with patch("builtins.input", side_effect=[" ", "first", "second", "third", " /exit "]):
-                    with patch.object(cli, "run_agent", side_effect=[first, unfinished, third]) as run:
+                    with patch.object(cli, "run_cli_turn", side_effect=[first, unfinished, third]) as run:
                         self.assertEqual(self.run_interactive(), 0)
                 self.assertEqual(run.call_count, 3)
                 self.assertIsNone(run.call_args_list[0].kwargs["previous_run"])
@@ -60,7 +60,6 @@ class InteractiveLoopTests(unittest.TestCase):
                 self.assertIs(run.call_args_list[2].kwargs["previous_run"], first)
                 for call in run.call_args_list:
                     self.assertIs(call.kwargs["tool_registry"], self.registry)
-                    self.assertIs(call.kwargs["on_event"], cli.print_event)
                     self.assertEqual(call.kwargs["limits"].max_steps, 2)
                     self.assertEqual(call.kwargs["limits"].max_tool_calls, 3)
                 self.assertIn(f"Termination: {reason}; model calls: 2; tool calls: 3", self.stderr.getvalue())
@@ -70,7 +69,7 @@ class InteractiveLoopTests(unittest.TestCase):
         first = AgentRun("First answer", "completed", 1, [])
         second = AgentRun("Second answer", "completed", 1, [])
         with patch("builtins.input", side_effect=["first", " /reset ", "second", "/exit"]):
-            with patch.object(cli, "run_agent", side_effect=[first, second]) as run:
+            with patch.object(cli, "run_cli_turn", side_effect=[first, second]) as run:
                 self.assertEqual(self.run_interactive(), 0)
         self.assertEqual(run.call_count, 2)
         self.assertEqual([call.kwargs["user_input"] for call in run.call_args_list], ["first", "second"])
@@ -78,13 +77,13 @@ class InteractiveLoopTests(unittest.TestCase):
         self.assertIn("Conversation reset.", self.stderr.getvalue())
 
     def test_input_eof_exits_without_model_calls(self) -> None:
-        with patch("builtins.input", side_effect=EOFError), patch.object(cli, "run_agent") as run:
+        with patch("builtins.input", side_effect=EOFError), patch.object(cli, "run_cli_turn") as run:
             self.assertEqual(self.run_interactive(), 0)
         run.assert_not_called()
 
     def test_eof_during_execution_propagates(self) -> None:
         with patch("builtins.input", return_value="Task"):
-            with patch.object(cli, "run_agent", side_effect=EOFError("Execution failed")):
+            with patch.object(cli, "run_cli_turn", side_effect=EOFError("Execution failed")):
                 with self.assertRaisesRegex(EOFError, "Execution failed"):
                     self.run_interactive()
 
@@ -118,7 +117,7 @@ class InteractiveMainTests(unittest.TestCase):
             with self.subTest(error=type(error).__name__):
                 self.model.reset_mock()
                 with patch("builtins.input", return_value="Task"):
-                    with patch.object(cli, "run_agent", side_effect=error):
+                    with patch.object(cli, "run_cli_turn", side_effect=error):
                         self.assertEqual(cli.main(self.argv), expected)
                 self.model.close.assert_called_once()
 

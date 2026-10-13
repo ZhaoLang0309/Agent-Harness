@@ -1,5 +1,6 @@
 import json
 
+from threading import Event
 from dataclasses import dataclass
 from subprocess import TimeoutExpired
 from uuid import uuid4
@@ -253,6 +254,34 @@ def _prepare_messages(
     )
     return messages
 
+def _cancel_run(
+    *,
+    messages: list[ChatCompletionMessageParam],
+    model_calls: int,
+    tool_calls: int,
+    run_id: str,
+    on_event: AgentEventHandler | None,
+    pending_call_ids: list[str]
+) -> AgentRun:
+    for id in pending_call_ids:
+        messages.append(
+            _tool_error(
+                call_id=id,
+                code="cancelled",
+                message="Agent run cancelled before this tool call."
+            )
+        )
+    return _finish_run(
+        result=AgentRun(
+            answer=None,
+            termination_reason="cancelled",
+            model_calls=model_calls,
+            messages=messages,
+            tool_calls=tool_calls
+        ),
+        run_id=run_id,
+        on_event=on_event
+    )
 
 def run_agent(
         *,
@@ -264,6 +293,7 @@ def run_agent(
         limits: RunLimits,
         on_event: AgentEventHandler | None = None,
         previous_run: AgentRun | None = None,
+        cancel_event: Event | None = None
 ) -> AgentRun:
     system_prompt = require_nonblank_string(system_prompt, name="system_prompt")
     user_input = require_nonblank_string(user_input, name="user_input")
@@ -284,8 +314,26 @@ def run_agent(
     model_calls = 0
 
     for _ in range(limits.max_steps):
+        if cancel_event is not None and cancel_event.is_set():
+            return _cancel_run(
+                messages=messages,
+                model_calls=model_calls,
+                tool_calls=tool_calls,
+                run_id=run_id,
+                on_event=on_event,
+                pending_call_ids=[]
+            )
         if on_event is not None:
             on_event(ModelRequestEvent(run_id=run_id, step=model_calls+1))
+        if cancel_event is not None and cancel_event.is_set():
+            return _cancel_run(
+                messages=messages,
+                model_calls=model_calls,
+                tool_calls=tool_calls,
+                run_id=run_id,
+                on_event=on_event,
+                pending_call_ids=[]
+            )
         response = model.generate(messages=messages, tools=tools)
         model_calls += 1
         choice = response.choices[0]
@@ -303,19 +351,29 @@ def run_agent(
             )
         
         if not (is_tool_response or is_final_response):
-            result = AgentRun(
-                answer=None,
-                termination_reason="model_incomplete",
-                model_calls=model_calls,
-                messages=messages,
-                tool_calls=tool_calls
-            )
             return _finish_run(
-                result=result,
+                result=AgentRun(
+                    answer=None,
+                    termination_reason="model_incomplete",
+                    model_calls=model_calls,
+                    messages=messages,
+                    tool_calls=tool_calls
+                ),
                 run_id=run_id,
                 on_event=on_event
             )
-        
+        if cancel_event is not None and cancel_event.is_set():
+            return _cancel_run(
+                messages=messages,
+                model_calls=model_calls,
+                tool_calls=tool_calls,
+                run_id=run_id,
+                on_event=on_event,
+                pending_call_ids=(
+                    [call.id for call in assistant_message.tool_calls] 
+                    if is_tool_response else []
+                )
+            )
         if is_tool_response:
             remaining = limits.max_tool_calls - tool_calls
             requested_tool_calls = len(assistant_message.tool_calls)
@@ -331,19 +389,27 @@ def run_agent(
                                                                         )
                                                                     )
                     messages.append(tool_message)
-                result = AgentRun(
-                    answer=None,
-                    termination_reason="tool_budget_exceeded",
-                    model_calls=model_calls,
-                    messages=messages,
-                    tool_calls=tool_calls
-                )
                 return _finish_run(
-                    result=result,
+                    result=AgentRun(
+                        answer=None,
+                        termination_reason="tool_budget_exceeded",
+                        model_calls=model_calls,
+                        messages=messages,
+                        tool_calls=tool_calls
+                    ),
                     run_id=run_id,
                     on_event=on_event
                 )
-            for call in assistant_message.tool_calls:
+            for i, call in enumerate(assistant_message.tool_calls):
+                if cancel_event is not None and cancel_event.is_set():
+                    return _cancel_run(
+                        messages=messages,
+                        model_calls=model_calls,
+                        tool_calls=tool_calls,
+                        run_id=run_id,
+                        on_event=on_event,
+                        pending_call_ids=[call.id for call in assistant_message.tool_calls[i:]]
+                    )
                 tool_calls += 1
                 if on_event is not None:
                     on_event(ToolStartedEvent(
@@ -369,30 +435,37 @@ def run_agent(
                         name=call.function.name,
                         success=payload.get("success")
                     ))
+            if cancel_event is not None and cancel_event.is_set():
+                return _cancel_run(
+                    messages=messages,
+                    model_calls=model_calls,
+                    tool_calls=tool_calls,
+                    run_id=run_id,
+                    on_event=on_event,
+                    pending_call_ids=[]
+                )
             continue
 
-        result = AgentRun(
-            answer=assistant_message.content,
-            termination_reason="completed",
-            model_calls=model_calls,
-            messages=messages,
-            tool_calls=tool_calls
-        )
         return _finish_run(
-            result=result,
+            result=AgentRun(
+                answer=assistant_message.content,
+                termination_reason="completed",
+                model_calls=model_calls,
+                messages=messages,
+                tool_calls=tool_calls
+            ),
             run_id=run_id,
             on_event=on_event
         )
             
-    result = AgentRun(
-        answer=None,
-        termination_reason="max_steps_exceeded",
-        model_calls=model_calls,
-        messages=messages,
-        tool_calls=tool_calls
-    )
     return _finish_run(
-        result=result,
+        result=AgentRun(
+            answer=None,
+            termination_reason="max_steps_exceeded",
+            model_calls=model_calls,
+            messages=messages,
+            tool_calls=tool_calls
+        ),
         run_id=run_id,
         on_event=on_event
     )
