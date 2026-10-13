@@ -39,6 +39,8 @@ class SessionModelTests(unittest.TestCase):
             with self.subTest(extra_at=extra_at), self.assertRaises(ValidationError):
                 _validate_session_payload(data)
         for field in payload()["run"]:
+            if field == "usage":
+                continue
             data = payload()
             del data["run"][field]
             with self.subTest(field=field), self.assertRaises(ValidationError):

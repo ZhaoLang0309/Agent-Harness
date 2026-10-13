@@ -8,6 +8,7 @@ from typing import cast
 from openai.types.chat import ChatCompletionMessageParam
 
 from agent_harness.agent_loop import AgentRun
+from agent_harness.usage import RunUsage
 from agent_harness.session_schema import (
     AssistantMessage,
     SessionMessage,
@@ -108,4 +109,5 @@ def load_session(
             list[ChatCompletionMessageParam],
             [message.model_dump(exclude_unset=True) for message in run.messages],
         ),
+        usage=run.usage
     )

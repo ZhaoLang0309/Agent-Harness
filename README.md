@@ -160,4 +160,11 @@ Local process tests verify normal stdout/stderr and nonzero exits, cancellation 
 
 ## Model Response Tracing
 
-Each model call that returns a response emits model_response, with the same run_id and step as its request. elapsed_seconds measures the model adapter call and excludes lifecycle callbacks. prompt_tokens, completion_tokens, and total_tokens report provider usage for that response; absent usage appears as null rather than zero. These events also cover incomplete responses and responses followed by cancellation. Failed model calls emit no response event. CLI tracing displays these fields automatically; session storage is unchanged.
+Each model call that returns a response emits model_response, with the same run_id and step as its request. elapsed_seconds measures the model adapter call and excludes lifecycle callbacks. prompt_tokens, completion_tokens, and total_tokens report provider usage for that response; absent usage appears as null rather than zero. These events also cover incomplete responses and responses followed by cancellation. Failed model calls emit no response event. CLI tracing displays these fields automatically. Per-response events are not stored in session history; per-run usage is saved separately as described below.
+
+
+## Per-Run Token Usage
+
+Each new run aggregates provider-reported prompt, completion, and total tokens, with reported_calls and missing_calls tracking coverage. CLI summaries label these values as reported tokens and show usage coverage, for example 1/2 when only one of two responses reports usage. Reported zeros remain valid measurements. Totals reset per turn and remain available on incomplete or cancelled results, including a zero-call cancellation.
+
+Finished events include the usage object. Version-1 sessions save it and validate that coverage counts match model_calls. Legacy files with absent or null usage still load and display token usage as unavailable; their next turn starts fresh statistics. These totals are neither token estimates nor monetary cost calculations.

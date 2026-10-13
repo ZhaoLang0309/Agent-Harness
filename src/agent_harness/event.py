@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from agent_harness.schema import TerminationReason
+from agent_harness.usage import RunUsage
 
 @dataclass(frozen=True)
 class ModelRequestEvent:
@@ -59,6 +60,7 @@ class RunFinishedEvent:
         init=False
     )
     tool_calls: int = 0
+    usage: RunUsage | None = None
 
 type AgentEvent = (
     ModelRequestEvent

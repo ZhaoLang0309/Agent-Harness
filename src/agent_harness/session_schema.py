@@ -3,6 +3,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agent_harness.validation import NonblankString, PositiveInteger
+from agent_harness.usage import RunUsage
 
 
 class _StoredModel(BaseModel):
@@ -65,6 +66,7 @@ class SessionRun(_StoredModel):
     model_calls: PositiveInteger
     tool_calls: Annotated[int, Field(ge=0)]
     messages: Annotated[list[SessionMessage], Field(min_length=3)]
+    usage: RunUsage | None = None
 
     @model_validator(mode="after")
     def check_history_boundaries(self) -> Self:
@@ -75,6 +77,8 @@ class SessionRun(_StoredModel):
             raise ValueError("History must end with a final assistant answer.")
         if last.content != self.answer:
             raise ValueError("Final assistant content must match the stored answer.")
+        if self.usage is not None and self.usage.reported_calls + self.usage.missing_calls != self.model_calls:
+            raise ValueError("Usage call counts must match model_calls.")
         return self
 
 

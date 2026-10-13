@@ -314,3 +314,51 @@ Every successful model.generate return emits a model_response event after increm
 Pre-dispatch cancellation and model exceptions emit no response event. Incomplete responses still emit a response event. Response callbacks may request cancellation; assistant history and correlated pending-tool feedback are preserved, and incomplete-response classification retains precedence. CLI JSON serialization automatically includes the new event. AgentRun and version-1 session storage are unchanged.
 
 All 206 offline tests pass, including usage mapping and immutability, timing boundaries, per-response counters, callback cancellation, exception behavior, incomplete-response priority, and CLI null serialization. No provider API requests were made. Product implementation remains learner-written; tests and documentation are maintained by the mentor.
+
+
+## Active Forward Tasks (2026-10-13)
+
+The active stage ordering is in tasks/plan.md. Earlier unchecked exercises are preserved as historical records; the arithmetic fake-tool exercise is not the next assignment. Evaluation and real-model conflict grading remain paused. Concurrency changes to atomic edits require a concrete stronger-concurrency requirement.
+
+All slices require focused mentor-written tests, the full offline suite, and documentation updates. Provider smoke checks are learner-run; automated tests use fake models. Likely file lists exclude mentor-owned tests/docs. Split a slice further if implementation grows beyond approximately five product files.
+
+| ID | Complete behavior | Acceptance criteria | Dependencies | Likely product files/modules |
+| --- | --- | --- | --- | --- |
+| P1 (complete) | Report per-run usage | Count reported and unreported usage separately; reset per turn; persist compatible session metadata and show matching CLI/event summaries | Current tracing | agent_loop.py, event.py, session_schema.py, session.py, cli.py; provide any new schema file separately |
+| P2 | Save structured traces | Optional JSONL destination; retain run/call IDs; handle file closure and write failures explicitly | P1 | trace.py, cli.py |
+| P3 | Surface model failures | Record failed request attempts and provider error categories; preserve valid history; retain existing CLI error handling | P2 | providers/base.py, providers/deepseek.py, event.py, agent_loop.py |
+| P4 | Retry transient model requests | Bounded retries with cancellable backoff; distinguish attempts from successful responses; never retry tool side effects | P3 | retry.py, config.py, agent_loop.py, providers/deepseek.py, cli.py |
+| P5a | Enforce tool permission policy | Decide before handler side effects; deny with correlated feedback; policy is outside prompts and event observers | P4 | permissions.py, tool_registry.py, agent_loop.py |
+| P5b | Confirm tool actions in CLI | Display concrete validated actions; explicit allow/deny; document noninteractive behavior and cancellation | P5a | permissions.py, cli.py |
+| P6 | Bound Bash output during capture | Drain both streams; cap retained output while command runs; preserve cancellation, timeout, and truncation metadata | P5b | tools/bash.py; add process I/O helper only if needed |
+| P7a | Account for context size | Explicit provider-dependent accounting and limits; do not present estimates as exact usage; distinguish transcript and model context | P1, P6 | context.py, config.py, agent_loop.py |
+| P7b | Compact context safely | Preserve system instructions and complete recent exchanges; save compatible compacted context; retain original history on compaction failure | P7a | context.py, agent_loop.py, session_schema.py, session.py, cli.py |
+| P8 | Package the CLI release | Clean installation and CI checks; reproducible demos in two task domains; document limitations and architectural decisions | P7b | pyproject.toml, CI configuration, README.md, docs/ |
+| P9a | Introduce async ownership | Keep the working sync path during migration; cancel/reap owned tasks; document async provider and tool boundaries | P8 | providers/base.py, providers/deepseek.py, async runtime module, tool_registry.py |
+| P9b | Stream model responses | Assemble text and function arguments; execute only complete validated calls; preserve final message protocol and cancellation | P9a | provider streaming adapter, event.py, async runtime module, cli.py |
+| P10a | Integrate one MCP server | Connect/discover/invoke/close; map validated external schemas and results; reject name collisions; handle disconnects | P9a | MCP adapter, tool_registry.py, CLI assembly |
+| P10b | Load reusable instructions | Explicit paths and precedence; resolve references predictably; distinguish instructions from tool/output data | P10a | instruction loader, CLI assembly |
+| P11 | Delegate a bounded task | Isolate child history and context; account for aggregate parent/child limits; propagate cancellation | P9b, P10a | child-run controller, tool registration, configuration |
+| P12 | Serve isolated runs | Optional API with admission limits and event streaming; explicit authentication/session ownership; disconnect cancellation | P9b, P11 | service modules and persistence integration; split into separate request and storage slices |
+| P13 | Resume generic evaluation | Only after learner requests resumption; define multi-domain cases, deterministic graders where possible, and reproducible baselines | Explicit learner request | evaluation modules and versioned fixtures; design before implementation |
+
+### Release checkpoints
+
+- [ ] After P1-P4: response/attempt counters, failures, retries, cancellation and session compatibility agree.
+- [ ] After P5-P7: permission decisions and output/context limits hold in the CLI workflow.
+- [ ] After P8: a fresh environment can install and demonstrate the CLI product.
+- [ ] After P9-P10: async cancellation, streaming histories and MCP lifecycle work together.
+- [ ] After P11: delegation adds measurable capability without bypassing parent limits.
+
+P1 is complete with 218 passing offline tests. Next assignment: P2, optional JSONL trace persistence. Evaluation remains paused.
+
+
+## Per-Run Usage Aggregation
+
+RunUsage is a strict immutable Pydantic model. Token fields sum only reported provider usage for the current run; reported_calls and missing_calls make coverage explicit. A reported zero counts as available usage, while absent usage increases only missing_calls. Accumulation is independent of event observers and resets on each run rather than inheriting previous-session totals.
+
+Every normal termination path, including pre-start cancellation, returns a usage snapshot. RunFinishedEvent carries that same snapshot. The CLI prints reported token totals and reported-call coverage, converts nested RunUsage to a JSON object for finished events, and displays unavailable for legacy records with usage=None.
+
+Version-1 sessions optionally store usage. Missing or null usage loads as None; new statistics round-trip through the shared model. Present usage must have reported_calls + missing_calls equal to model_calls. Invalid snapshots are rejected before replacing an existing session file.
+
+All 218 offline tests pass, covering strict fields, immutable accumulation, normal and cancelled exits, observer-free statistics, session restart/reset, legacy files, count validation, and CLI serialization. No provider requests were made. Tests and documentation are mentor-maintained; product code remains learner-written.

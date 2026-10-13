@@ -175,7 +175,10 @@ class CLITraceIntegrationTests(unittest.TestCase):
         self.assertEqual(events[-1]["termination_reason"], "completed")
         self.assertEqual(events[-1]["model_calls"], 2)
         self.assertEqual(events[-1]["tool_calls"], 1)
-        self.assertEqual(lines[-1], "Termination: completed; model calls: 2; tool calls: 1")
+        self.assertEqual(lines[-1], (
+            "Termination: completed; model calls: 2; tool calls: 1; "
+            "reported tokens: prompt=0, completion=0, total=0; usage coverage: 0/2"
+        ))
         self.assertEqual(request_histories, [
             ["system", "user"], ["system", "user", "assistant", "tool"],
         ])

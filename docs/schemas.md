@@ -287,3 +287,14 @@ Every successful model.generate return emits a model_response event after increm
 Pre-dispatch cancellation and model exceptions emit no response event. Incomplete responses still emit a response event. Response callbacks may request cancellation; assistant history and correlated pending-tool feedback are preserved, and incomplete-response classification retains precedence. CLI JSON serialization automatically includes the new event. AgentRun and version-1 session storage are unchanged.
 
 All 206 offline tests pass, including usage mapping and immutability, timing boundaries, per-response counters, callback cancellation, exception behavior, incomplete-response priority, and CLI null serialization. No provider API requests were made. Product implementation remains learner-written; tests and documentation are maintained by the mentor.
+
+
+## Per-Run Usage Aggregation
+
+RunUsage is a strict immutable Pydantic model. Token fields sum only reported provider usage for the current run; reported_calls and missing_calls make coverage explicit. A reported zero counts as available usage, while absent usage increases only missing_calls. Accumulation is independent of event observers and resets on each run rather than inheriting previous-session totals.
+
+Every normal termination path, including pre-start cancellation, returns a usage snapshot. RunFinishedEvent carries that same snapshot. The CLI prints reported token totals and reported-call coverage, converts nested RunUsage to a JSON object for finished events, and displays unavailable for legacy records with usage=None.
+
+Version-1 sessions optionally store usage. Missing or null usage loads as None; new statistics round-trip through the shared model. Present usage must have reported_calls + missing_calls equal to model_calls. Invalid snapshots are rejected before replacing an existing session file.
+
+All 218 offline tests pass, covering strict fields, immutable accumulation, normal and cancelled exits, observer-free statistics, session restart/reset, legacy files, count validation, and CLI serialization. No provider requests were made. Tests and documentation are mentor-maintained; product code remains learner-written.

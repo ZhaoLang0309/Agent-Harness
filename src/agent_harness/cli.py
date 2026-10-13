@@ -24,10 +24,28 @@ SYSTEM_PROMPT = (
     "Use the available tools when needed to complete the user's request."
 )
 
+def _format_run_summary(result: AgentRun) -> str:
+    usage = result.usage
+    summary = (
+        f"Termination: {result.termination_reason}; "
+        f"model calls: {result.model_calls}; "
+        f"tool calls: {result.tool_calls}; "
+    )
+    if usage is None:
+        return summary + "token usage: unavailable."
+    else:
+        return (
+            summary +
+            f"reported tokens: prompt={usage.prompt_tokens}, completion={usage.completion_tokens}, total={usage.total_tokens}; usage coverage: {usage.reported_calls}/{usage.reported_calls+usage.missing_calls}"
+        )
+
 def print_event(event: AgentEvent) -> None:
+    payload = asdict(event)
+    if event.kind == "run_finished" and event.usage is not None:
+        payload["usage"] = event.usage.model_dump(mode="json")
     print(
         json.dumps(
-            asdict(event),
+            payload,
             ensure_ascii=False,
             allow_nan=False
         ),
@@ -182,12 +200,9 @@ def run_interactive(
         )
         if result.answer is not None:
             print(result.answer)
-        print(
-            f"Termination: {result.termination_reason}; "
-            f"model calls: {result.model_calls}; "
-            f"tool calls: {result.tool_calls}",
-            file=sys.stderr
-        )
+
+        print(_format_run_summary(result=result), file=sys.stderr)
+
         if result.termination_reason == "completed":
             if session_path is not None:
                 save_session(path=session_path, run=result)
@@ -303,12 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     if result.answer is not None:
         print(result.answer)
 
-    print(
-        f"Termination: {result.termination_reason}; "
-        f"model calls: {result.model_calls}; "
-        f"tool calls: {result.tool_calls}",
-        file=sys.stderr
-    )
+    print(_format_run_summary(result=result), file=sys.stderr)
 
     if result.termination_reason == "completed":
         return 0

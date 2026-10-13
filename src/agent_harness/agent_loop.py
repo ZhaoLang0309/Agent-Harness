@@ -23,6 +23,7 @@ from agent_harness.error import WorkspaceConflictError
 from agent_harness.providers.base import ChatModel
 from agent_harness.tool_registry import ToolContext
 from agent_harness.schema import ToolResult, TerminationReason
+from agent_harness.usage import RunUsage
 from agent_harness.event import (
     AgentEventHandler, 
     ModelRequestEvent,
@@ -39,6 +40,28 @@ class AgentRun:
     model_calls: int
     messages: list[ChatCompletionMessageParam]
     tool_calls: int = 0
+    usage: RunUsage | None = None
+
+def _accumulate_usage(
+    usage: RunUsage,
+    response: ChatCompletion,
+) -> RunUsage:
+    if response.usage is not None:
+        return RunUsage(
+            prompt_tokens=usage.prompt_tokens+response.usage.prompt_tokens,
+            completion_tokens=usage.completion_tokens+response.usage.completion_tokens,
+            total_tokens=usage.total_tokens+response.usage.total_tokens,
+            reported_calls=usage.reported_calls+1,
+            missing_calls=usage.missing_calls
+        )
+    else:
+        return RunUsage(
+            prompt_tokens=usage.prompt_tokens,
+            completion_tokens=usage.completion_tokens,
+            total_tokens=usage.total_tokens,
+            reported_calls=usage.reported_calls,
+            missing_calls=usage.missing_calls+1
+        )
 
 def _tool_message(
         call_id: str,
@@ -231,7 +254,8 @@ def _finish_run(
             run_id=run_id,
             model_calls=result.model_calls,
             termination_reason=result.termination_reason,
-            tool_calls=result.tool_calls
+            tool_calls=result.tool_calls,
+            usage=result.usage
         ))
     return result
 
@@ -286,7 +310,8 @@ def _cancel_run(
     tool_calls: int,
     run_id: str,
     on_event: AgentEventHandler | None,
-    pending_call_ids: list[str]
+    pending_call_ids: list[str],
+    usage: RunUsage | None = None
 ) -> AgentRun:
     for id in pending_call_ids:
         messages.append(
@@ -302,7 +327,8 @@ def _cancel_run(
             termination_reason="cancelled",
             model_calls=model_calls,
             messages=messages,
-            tool_calls=tool_calls
+            tool_calls=tool_calls,
+            usage=usage
         ),
         run_id=run_id,
         on_event=on_event
@@ -323,6 +349,7 @@ def run_agent(
     execution_context = replace(context, cancel_event=cancel_event)
     system_prompt = require_nonblank_string(system_prompt, name="system_prompt")
     user_input = require_nonblank_string(user_input, name="user_input")
+    usage = RunUsage()
 
     tool_calls = 0
 
@@ -347,7 +374,8 @@ def run_agent(
                 tool_calls=tool_calls,
                 run_id=run_id,
                 on_event=on_event,
-                pending_call_ids=[]
+                pending_call_ids=[],
+                usage=usage
             )
         if on_event is not None:
             on_event(ModelRequestEvent(run_id=run_id, step=model_calls+1))
@@ -358,12 +386,14 @@ def run_agent(
                 tool_calls=tool_calls,
                 run_id=run_id,
                 on_event=on_event,
-                pending_call_ids=[]
+                pending_call_ids=[],
+                usage=usage
             )
         start_time = time.perf_counter()
         response = model.generate(messages=messages, tools=tools)
         elapsed_time = time.perf_counter() - start_time
         model_calls += 1
+        usage=_accumulate_usage(usage=usage, response=response)
         if on_event is not None:
             on_event(_model_response_event(
                 response=response,
@@ -392,7 +422,8 @@ def run_agent(
                     termination_reason="model_incomplete",
                     model_calls=model_calls,
                     messages=messages,
-                    tool_calls=tool_calls
+                    tool_calls=tool_calls,
+                    usage=usage
                 ),
                 run_id=run_id,
                 on_event=on_event
@@ -407,7 +438,8 @@ def run_agent(
                 pending_call_ids=(
                     [call.id for call in assistant_message.tool_calls] 
                     if is_tool_response else []
-                )
+                ),
+                usage=usage
             )
         if is_tool_response:
             remaining = limits.max_tool_calls - tool_calls
@@ -430,7 +462,8 @@ def run_agent(
                         termination_reason="tool_budget_exceeded",
                         model_calls=model_calls,
                         messages=messages,
-                        tool_calls=tool_calls
+                        tool_calls=tool_calls,
+                        usage=usage
                     ),
                     run_id=run_id,
                     on_event=on_event
@@ -443,7 +476,8 @@ def run_agent(
                         tool_calls=tool_calls,
                         run_id=run_id,
                         on_event=on_event,
-                        pending_call_ids=[call.id for call in assistant_message.tool_calls[i:]]
+                        pending_call_ids=[call.id for call in assistant_message.tool_calls[i:]],
+                        usage=usage
                     )
                 tool_calls += 1
                 if on_event is not None:
@@ -477,7 +511,8 @@ def run_agent(
                     tool_calls=tool_calls,
                     run_id=run_id,
                     on_event=on_event,
-                    pending_call_ids=[]
+                    pending_call_ids=[],
+                    usage=usage
                 )
             continue
 
@@ -487,7 +522,8 @@ def run_agent(
                 termination_reason="completed",
                 model_calls=model_calls,
                 messages=messages,
-                tool_calls=tool_calls
+                tool_calls=tool_calls,
+                usage=usage
             ),
             run_id=run_id,
             on_event=on_event
@@ -499,7 +535,8 @@ def run_agent(
             termination_reason="max_steps_exceeded",
             model_calls=model_calls,
             messages=messages,
-            tool_calls=tool_calls
+            tool_calls=tool_calls,
+            usage=usage
         ),
         run_id=run_id,
         on_event=on_event

@@ -22,7 +22,9 @@ A reusable Python agent runtime with configurable prompts, pluggable tools, and 
 
 ## Current Checkpoint
 
-The current package contains a DeepSeek adapter, a shared tool registry, Bash/read handlers, a dispatcher, and a synchronous bounded agent loop using the `ChatModel` protocol. Installed-package imports and tool discovery have been verified. Offline checks cover dispatch errors, message conversion, multiple tool calls, tool-error feedback, completed and incomplete responses, step limits, generating tool declarations once per run, and using a fake model without inheritance. These checks made no API requests. Four cases are now preserved in `tests/test_agent_loop.py`: direct completion, tool execution on the last allowed step, a tool round trip that verifies request-time history snapshots, and refusing to execute truncated tool calls. The remaining cases still need persistent tests. The agent CLI is implemented, with nine additional offline tests for arguments, output, exit codes, and client cleanup. The suite now contains 185 persistent tests. All 185 tests pass, including tool-budget boundaries and CLI counter output. On 2026-10-10, learner-provided CLI output showed a live README-heading task completed with the expected heading and file reference after two model calls. This is a single smoke check, not a reliability evaluation. Correlated lifecycle events are implemented and displayed by the CLI, with offline ordering and integration checks. Learner-provided live tracing confirmed a successful read on step 1 followed by a second model request and normal completion, with consistent run and call IDs. Exact-text editing is implemented and tested offline, including atomic replacement, no-op edits, deletion, and ambiguous-match rejection. The learner reported a successful live read/edit/read task in a disposable workspace, with the file status changed from draft to ready. A final content check now detects modifications present before replacement and returns tool failure feedback without overwriting them. The check-to-replace race remains; the evaluation runner remains pending. The earlier fake-model implementation and test files are not included in this snapshot.
+As of 2026-10-13, the reusable synchronous runtime supports validated tool dispatch, configurable prompts and registries, step/tool budgets, complete-turn history trimming, version-1 session persistence, run/chat CLI commands, lifecycle events, cooperative cancellation, POSIX Bash process-group cleanup, and per-response latency/token tracing. All 218 offline tests pass, including local subprocess lifecycle tests and per-run usage aggregation. The learner also supplied live provider smoke checks for file inspection/editing, session recall/reset, and CLI interruption. These do not establish general task success rates or production isolation.
+
+The model-response tracing checkpoint is committed as 0655f9a. Per-run usage aggregation is implemented and verified; its changes are not yet committed. Missing provider usage remains unknown rather than zero. Evaluation remains explicitly paused. This plan extends the same ongoing project and preserves existing unfinished task records.
 
 ## Architecture Decisions
 
@@ -33,21 +35,28 @@ The current package contains a DeepSeek adapter, a shared tool registry, Bash/re
 - Begin with synchronous execution and a command-line interface.
 - Add abstractions only when concrete requirements justify them.
 - Begin with inspection tasks. The local Bash runner is unrestricted; add execution isolation and permission controls before treating it as a production-safe environment.
-- Add evaluation before expanding product scope.
+- Keep evaluation paused until the learner requests resumption. Continue focused correctness tests and manual demonstrations throughout development.
 
 ## Roadmap
 
-| Stage | Deliverable | Evidence of understanding |
-| --- | --- | --- |
-| 1. Minimal loop | Fake model selects a tool and returns a final answer | Explain message history and bounded termination |
-| 2. Real model | One provider adapter and validated tool arguments | Diagnose model, parsing, and tool failures separately |
-| 3. Useful product | Scoped repository inspection through a CLI | Demonstrate a real task with verifiable file references |
-| 4. Reliability | Timeouts, retry policy, budgets, and structured traces | Reproduce failures and explain recovery decisions |
-| 5. Evaluation | Versioned task set and reproducible evaluation runner | Compare success rate, latency, and cost with a baseline |
-| 6. Service | API, persistence, cancellation, and concurrency limits | Explain state ownership and request isolation |
-| 7. Portfolio release | CI, installation instructions, demo, and design notes | Defend architecture and report measured limitations |
+This table is the active ordering; later checkpoint notes below are historical records. Stages are feature milestones rather than fixed calendar promises. Each stage is split into complete, reviewable behaviors in tasks/todo.md. Finish a usable CLI release before optional service work.
 
-Detailed tasks for Stage 1 are tracked in `tasks/todo.md`. Break down later stages after reviewing the preceding checkpoint.
+| Order | Stage | Deliverables | Learning focus | Acceptance evidence | Priority |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Run observability | Per-run usage summary; optional JSONL trace files | Aggregation, unknown data, lifecycle ownership | Summary matches response events; missing usage stays distinguishable; traces correlate across turns | Next |
+| 2 | Failure recovery | Provider failure events; classified model retries with backoff and cancellation | Transient versus permanent failure, retry budgets, side effects | Temporary failures recover within limits; permanent failures do not retry; tools are never repeated by model-request retries | Core |
+| 3 | Controlled tool execution | Allow/deny policy before dispatch; CLI confirmation; bounded Bash capture | Policy hooks, input boundaries, resource ownership | Denied tools cause no side effects and retain result pairing; large output remains bounded during capture | Core |
+| 4 | Context management | Size accounting; explicit compaction with preserved recent tool exchanges | Context limits, memory versus transcript, summary drift | Long sessions fit configured limits; compaction failure preserves history; summaries do not split pending tool exchanges | Core |
+| 5 | First usable CLI release | Packaging, CI, installation walkthrough, demos, design notes | Reproducibility, distribution, honest project claims | Fresh installation works; offline checks run in CI; two concrete workflows have reproducible demonstrations | Core milestone |
+| 6 | Async and streaming | Async model interface; cancellable requests; streamed text and tool-call assembly | asyncio ownership, partial responses, backpressure | Cancellation cleans owned tasks; incomplete tool arguments never execute; final history remains valid | Advanced |
+| 7 | MCP and reusable instructions | MCP tool adapter and connection lifecycle; explicit instruction loading | External tool contracts, discovery, trust boundaries | One MCP server completes a real tool round trip; name conflicts and disconnections fail predictably; instruction precedence is documented | Advanced |
+| 8 | Delegated agents | Bounded child-agent tool with isolated state and propagated cancellation | Task delegation, parent/child budgets, coordination | A delegation uses isolated history; child work is counted against parent limits; cancellation stops owned child work | Advanced |
+| 9 | Optional service interface | Run API, streamed events, session ownership and concurrency limits | Request isolation, persistence, admission control | Concurrent requests cannot mix histories or events; disconnect behavior and access control are explicit | Optional |
+| 10 | Reproducible evaluation | Versioned cases, graders, baseline and latency/usage reporting | Experimental design, regression evidence | Repeated measurements support documented claims across multiple task domains | Paused; resume only on learner request |
+
+Dependencies: stages 1-4 support the first release. Async ownership precedes streaming and long-lived MCP connections. Delegation depends on reliable cancellation and execution limits. Service work depends on async execution and explicit ownership. Evaluation remains paused regardless of progress in other stages.
+
+The learner implements core behavior; the mentor supplies complete boilerplate files, writes/runs tests, and maintains English documentation. Each exercise states all files and helpers upfront. Do not introduce a UI, distributed queue, vector database, or framework merely to fill the roadmap; add them only when a concrete product behavior needs them.
 
 ## Risks and Mitigations
 
@@ -112,3 +121,14 @@ Every successful model.generate return emits a model_response event after increm
 Pre-dispatch cancellation and model exceptions emit no response event. Incomplete responses still emit a response event. Response callbacks may request cancellation; assistant history and correlated pending-tool feedback are preserved, and incomplete-response classification retains precedence. CLI JSON serialization automatically includes the new event. AgentRun and version-1 session storage are unchanged.
 
 All 206 offline tests pass, including usage mapping and immutability, timing boundaries, per-response counters, callback cancellation, exception behavior, incomplete-response priority, and CLI null serialization. No provider API requests were made. Product implementation remains learner-written; tests and documentation are maintained by the mentor.
+
+
+## Per-Run Usage Aggregation
+
+RunUsage is a strict immutable Pydantic model. Token fields sum only reported provider usage for the current run; reported_calls and missing_calls make coverage explicit. A reported zero counts as available usage, while absent usage increases only missing_calls. Accumulation is independent of event observers and resets on each run rather than inheriting previous-session totals.
+
+Every normal termination path, including pre-start cancellation, returns a usage snapshot. RunFinishedEvent carries that same snapshot. The CLI prints reported token totals and reported-call coverage, converts nested RunUsage to a JSON object for finished events, and displays unavailable for legacy records with usage=None.
+
+Version-1 sessions optionally store usage. Missing or null usage loads as None; new statistics round-trip through the shared model. Present usage must have reported_calls + missing_calls equal to model_calls. Invalid snapshots are rejected before replacing an existing session file.
+
+All 218 offline tests pass, covering strict fields, immutable accumulation, normal and cancelled exits, observer-free statistics, session restart/reset, legacy files, count validation, and CLI serialization. No provider requests were made. Tests and documentation are mentor-maintained; product code remains learner-written.
