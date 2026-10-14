@@ -114,6 +114,8 @@ When the final allowed model response requests tools within the remaining tool b
 | Event | Timing and payload |
 | --- | --- |
 | `ModelRequestEvent` | Before a model request; `step=model_calls + 1` |
+| `ModelResponseEvent` | After a successful adapter return; matching run/step, adapter elapsed time, and per-response token usage |
+| `ModelFailedEvent` | After an adapter exception; matching run/step, adapter elapsed time, safe description, category, retryability, and optional HTTP status |
 | `ToolStartedEvent` | Before dispatch; current step, call ID, and tool name |
 | `ToolFinishedEvent` | After the result is appended to history; matching identifiers and result success flag |
 | `RunFinishedEvent` | Before a normal return; model-call count and termination reason copied from `AgentRun` |
@@ -306,3 +308,27 @@ All 218 offline tests pass, covering strict fields, immutable accumulation, norm
 CLI `--trace-file` is optional for run and chat. `events_sink` is passed through interactive turns and invoked before stderr event output. The callback is tested against None rather than truthiness. main() owns the writer through ExitStack across the entire command, and its existing finally closes the model. The trace opens before model construction. A resolved trace/session path collision is rejected before either file is opened. Resetting a conversation does not reset its trace.
 
 All 236 offline tests pass. Checks cover append boundaries, immediate visibility, null/usage serialization, Unicode, invalid-number rejection, storage errors, event equality with stderr, restart append, chat reset, falsey callbacks, open failure before model creation, resolved-path conflicts, sink failure with signal restoration, EOF/idle interruption, real local SIGINT cancellation, and model initialization/execution failures. Failed model calls leave a request event without fabricated response or finish events. No model API calls were made. The writer is single-process and does not repair partial records or provide fsync durability.
+
+## Model Failure Events
+
+P3 adds a frozen `ModelFailedEvent` with `run_id`, `step`, `elapsed_seconds`, `category`, `retryable`, `message`, optional `status_code`, and fixed `kind="model_failed"`. The runtime catches `Exception` only around `model.generate()`, measures the failed call before invoking the observer, emits a correlated failed event, and propagates the exception. A failed request does not return an `AgentRun`, increment response/usage counters, append a history message, or emit a response or run-finished event. Keyboard interrupts and callback failures retain their existing propagation behavior. Successful incomplete responses still follow `model_response` and `model_incomplete`.
+
+`providers/base.py` owns `ModelError` and `ModelErrorCategory`. The adapter maps timeout, connection, rate-limit, server, authentication, permission, invalid-request, invalid-response, and unknown failures to fixed English descriptions. SDK exceptions remain available through exception chaining rather than serialized request/response bodies. Unexpected exceptions from `generate()` produce an unknown event with a fixed safe description and propagate unchanged. `retryable` indicates a future retry candidate; P3 performs no retries, and SDK retries remain disabled. A retry candidate does not imply that the provider did not process or bill the failed request.
+
+| SDK failure or HTTP status | Category | Retry candidate |
+| --- | --- | --- |
+| `APITimeoutError` or HTTP 408 | `timeout` | Yes |
+| Other `APIConnectionError` | `connection_error` | Yes |
+| HTTP 429 | `rate_limit` | Yes |
+| HTTP 500-599 | `server_error` | Yes |
+| HTTP 401 | `authentication_error` | No |
+| HTTP 403 | `permission_denied` | No |
+| Other HTTP 400-499, including 409 | `invalid_request` | No |
+| `APIResponseValidationError` or empty completion choices | `invalid_response` | No |
+| Other SDK API errors or unhandled status codes | `unknown` | No |
+
+Timeout classification precedes connection classification because the SDK timeout exception inherits from its connection exception. Status and response-validation exceptions retain their HTTP status; exceptions without one use `None`. Empty input remains a caller `ValueError`. Only SDK `APIError` instances are normalized by the adapter; other exceptions propagate. Runtime rethrow uses bare `raise` to preserve the original traceback.
+
+CLI `main()` handles `ModelError` through its existing error-output and exit-code-1 path. The existing serializer writes failed events to stderr and optional JSONL traces. Failed chat turns preserve completed session files and close owned resources. P2's request-only failure trace behavior above describes the prior checkpoint.
+
+All 259 offline tests pass. Coverage includes SDK normalization through the adapter's `generate()` entry point, HTTP classification boundaries, fixed descriptions, preserved exception causes and tracebacks, failed-event timing and identifiers, no retry or repeated tool execution, unchanged previous history, callback and cancellation boundaries, incomplete responses, immutable serialization, CLI error output and resource cleanup, and completed-session preservation. No model API requests were made. No failure event or trace guarantees delivery if its observer or storage operation itself fails.

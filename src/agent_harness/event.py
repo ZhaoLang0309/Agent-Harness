@@ -4,6 +4,7 @@ from typing import Literal
 
 from agent_harness.schema import TerminationReason
 from agent_harness.usage import RunUsage
+from agent_harness.providers.base import ModelErrorCategory
 
 @dataclass(frozen=True)
 class ModelRequestEvent:
@@ -24,6 +25,20 @@ class ModelResponseEvent:
     total_tokens: int | None = None
     kind: Literal["model_response"] = field(
         default="model_response",
+        init=False
+    )
+
+@dataclass(frozen=True)
+class ModelFailedEvent:
+    run_id: str
+    step: int
+    elapsed_seconds: float
+    category: ModelErrorCategory
+    retryable: bool
+    message: str
+    status_code: int | None = None
+    kind: Literal["model_failed"] = field(
+        default="model_failed",
         init=False
     )
 
@@ -65,6 +80,7 @@ class RunFinishedEvent:
 type AgentEvent = (
     ModelRequestEvent
     | ModelResponseEvent
+    | ModelFailedEvent
     | ToolStartedEvent
     | ToolFinishedEvent
     | RunFinishedEvent

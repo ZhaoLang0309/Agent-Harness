@@ -20,7 +20,7 @@ from agent_harness.tool_registry import ToolRegistry
 from agent_harness.config import RunLimits
 from agent_harness.validation import parse_json_object, require_nonblank_string
 from agent_harness.error import WorkspaceConflictError
-from agent_harness.providers.base import ChatModel
+from agent_harness.providers.base import ChatModel, ModelError
 from agent_harness.tool_registry import ToolContext
 from agent_harness.schema import ToolResult, TerminationReason
 from agent_harness.usage import RunUsage
@@ -28,6 +28,7 @@ from agent_harness.event import (
     AgentEventHandler, 
     ModelRequestEvent,
     ModelResponseEvent,
+    ModelFailedEvent,
     ToolStartedEvent,
     ToolFinishedEvent,
     RunFinishedEvent
@@ -215,6 +216,33 @@ def _model_response_event(
         total_tokens=total_tokens
     )
 
+def _model_failed_event(
+        error: Exception,
+        *,
+        run_id: str,
+        step: int,
+        elapsed_seconds: float
+) -> ModelFailedEvent:
+    if isinstance(error, ModelError):
+        return ModelFailedEvent(
+            run_id=run_id,
+            step=step,
+            elapsed_seconds=elapsed_seconds,
+            category=error.category,
+            retryable=error.retryable,
+            message=str(error),
+            status_code=error.status_code
+        )
+    return ModelFailedEvent(
+        run_id=run_id,
+        step=step,
+        elapsed_seconds=elapsed_seconds,
+        category="unknown",
+        retryable=False,
+        message="Model request failed unexpectedly.",
+        status_code=None
+    )
+
 def _assistant_message_to_history(
         message: ChatCompletionMessage,
 ) -> ChatCompletionAssistantMessageParam:
@@ -390,7 +418,18 @@ def run_agent(
                 usage=usage
             )
         start_time = time.perf_counter()
-        response = model.generate(messages=messages, tools=tools)
+        try:
+            response = model.generate(messages=messages, tools=tools)
+        except Exception as error:
+            elapsed_time = time.perf_counter() - start_time
+            if on_event is not None:
+                on_event(_model_failed_event(
+                    error=error, 
+                    run_id=run_id, 
+                    step=model_calls+1, 
+                    elapsed_seconds=elapsed_time
+                ))
+            raise
         elapsed_time = time.perf_counter() - start_time
         model_calls += 1
         usage=_accumulate_usage(usage=usage, response=response)

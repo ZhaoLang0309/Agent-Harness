@@ -11,6 +11,7 @@ from openai.types.chat import ChatCompletion
 
 from agent_harness import cli
 from agent_harness.config import RunLimits
+from agent_harness.providers.base import ModelError
 from agent_harness.tool_registry import ToolContext, ToolRegistry
 from agent_harness.trace import JsonlTraceWriter
 
@@ -151,9 +152,48 @@ class CLITraceTests(unittest.TestCase):
         self.model.generate.side_effect = OSError("Provider unavailable")
         self.assertEqual(cli.main(self.argv()), 1)
         records = [json.loads(line) for line in self.path.read_text().splitlines()]
-        self.assertEqual([record["kind"] for record in records], ["model_request"])
+        self.assertEqual([record["kind"] for record in records], ["model_request", "model_failed"])
         self.assertTrue(self.writers[0]._stream.closed)
         self.model.close.assert_called_once()
+
+    def test_classified_failure_matches_stderr_and_restores_resources(self):
+        previous = signal.getsignal(signal.SIGINT)
+        self.model.generate.side_effect = ModelError(
+            "Model request was rate limited.", category="rate_limit", retryable=True, status_code=429,
+        )
+        self.assertEqual(cli.main(self.argv()), 1)
+        records = [json.loads(line) for line in self.path.read_text().splitlines()]
+        console = [json.loads(line) for line in self.stderr.getvalue().splitlines() if line.startswith("{")]
+        self.assertEqual(records, console)
+        self.assertEqual([record["kind"] for record in records], ["model_request", "model_failed"])
+        self.assertEqual(records[-1]["category"], "rate_limit")
+        self.assertIs(records[-1]["retryable"], True)
+        self.assertEqual(records[-1]["status_code"], 429)
+        self.assertIn("Error: Model request was rate limited.", self.stderr.getvalue())
+        self.assertEqual(self.stdout.getvalue(), "")
+        self.model.generate.assert_called_once()
+        self.model.close.assert_called_once()
+        self.assertTrue(self.writers[0]._stream.closed)
+        self.assertIs(signal.getsignal(signal.SIGINT), previous)
+
+    def test_failed_chat_turn_preserves_completed_session_file(self):
+        session = self.workspace / "session.json"
+        argv = self.argv(chat=True) + ["--session-file", str(session)]
+        with patch("builtins.input", side_effect=["First", "/exit"]):
+            self.assertEqual(cli.main(argv), 0)
+        before = session.read_bytes()
+        self.model.generate.side_effect = ModelError(
+            "Model request timed out.", category="timeout", retryable=True,
+        )
+        self.model.generate.reset_mock()
+        with patch("builtins.input", return_value="Second"):
+            self.assertEqual(cli.main(argv), 1)
+        self.assertEqual(session.read_bytes(), before)
+        self.model.generate.assert_called_once()
+        records = [json.loads(line) for line in self.path.read_text().splitlines()]
+        self.assertEqual([record["kind"] for record in records[-2:]], ["model_request", "model_failed"])
+        self.assertIsNone(records[-1]["status_code"])
+        self.assertTrue(self.writers[-1]._stream.closed)
 
     def test_model_construction_failure_still_closes_trace(self):
         self.create_model.side_effect = OSError("Client initialization failed")

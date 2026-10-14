@@ -326,7 +326,7 @@ All slices require focused mentor-written tests, the full offline suite, and doc
 | --- | --- | --- | --- | --- |
 | P1 (complete) | Report per-run usage | Count reported and unreported usage separately; reset per turn; persist compatible session metadata and show matching CLI/event summaries | Current tracing | agent_loop.py, event.py, session_schema.py, session.py, cli.py; provide any new schema file separately |
 | P2 (complete) | Save structured traces | Optional JSONL destination; retain run/call IDs; handle file closure and write failures explicitly | P1 | trace.py, cli.py |
-| P3 | Surface model failures | Record failed request attempts and provider error categories; preserve valid history; retain existing CLI error handling | P2 | providers/base.py, providers/deepseek.py, event.py, agent_loop.py |
+| P3 (complete) | Surface model failures | Record failed request attempts and provider error categories; preserve valid history; retain existing CLI error handling | P2 | providers/base.py, providers/deepseek.py, event.py, agent_loop.py, cli.py |
 | P4 | Retry transient model requests | Bounded retries with cancellable backoff; distinguish attempts from successful responses; never retry tool side effects | P3 | retry.py, config.py, agent_loop.py, providers/deepseek.py, cli.py |
 | P5a | Enforce tool permission policy | Decide before handler side effects; deny with correlated feedback; policy is outside prompts and event observers | P4 | permissions.py, tool_registry.py, agent_loop.py |
 | P5b | Confirm tool actions in CLI | Display concrete validated actions; explicit allow/deny; document noninteractive behavior and cancellation | P5a | permissions.py, cli.py |
@@ -350,7 +350,19 @@ All slices require focused mentor-written tests, the full offline suite, and doc
 - [ ] After P9-P10: async cancellation, streaming histories and MCP lifecycle work together.
 - [ ] After P11: delegation adds measurable capability without bypassing parent limits.
 
-P1 and P2 are complete with 236 passing offline tests. Next assignment: P3, explicit model failure events and error classification. Evaluation remains paused.
+P1 and P2 are complete at commit 4c64c8e. P3 is complete with 259 passing offline tests. Next assignment: P4, bounded retries for transient model requests; implementation has not started. Evaluation remains paused.
+
+### P3 Review (2026-10-14)
+
+The mentor added 23 offline tests and updated two earlier failure-event expectations to the new contract. All 259 offline tests pass, including table-driven HTTP classification, with no skipped tests. An in-memory mutation that changed timeout retryability was detected by its regression test without modifying product files. Model requests are mocked; no provider API requests were made. Product code remains learner-owned.
+
+- [x] Define `_classify_api_error(error)` at module scope and pass the caught SDK exception from `generate()`.
+- [x] Use string categories and boolean retryability, including the unknown fallback.
+- [x] Use fixed English descriptions for connection, response-validation, timeout, empty-choice, and HTTP failures.
+- [x] Use bare `raise` in the runtime exception handler to preserve the original traceback without an extra runtime frame.
+- [x] Pass provider/runtime/CLI regression tests and the full offline suite.
+
+Passing checks cover failed-event timing and correlation, safe unknown-error events, no automatic retry, exactly-once prior tool execution, unchanged previous history, cancellation boundaries, callback failure propagation, incomplete-response behavior, immutable event serialization, CLI stderr/JSONL equality, resource cleanup, and preservation of completed session files after failed turns.
 
 
 ## Per-Run Usage Aggregation

@@ -15,7 +15,7 @@ from agent_harness.agent_loop import run_agent, AgentRun
 from agent_harness.config import RunLimits
 from agent_harness.validation import require_nonblank_string, require_positive_integer
 from agent_harness.event import AgentEvent, AgentEventHandler
-from agent_harness.providers.base import ChatModel
+from agent_harness.providers.base import ChatModel, ModelError
 from agent_harness.providers.deepseek import DeepSeekModel
 from agent_harness.tool_registry import ToolContext, discover_tools, registry, ToolRegistry
 from agent_harness.session import load_session, save_session
@@ -334,7 +334,7 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
         return 130
-    except(APIError, OSError, ValueError) as error:
+    except(APIError, OSError, ValueError, ModelError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 

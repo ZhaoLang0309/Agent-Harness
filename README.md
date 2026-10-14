@@ -162,6 +162,12 @@ Local process tests verify normal stdout/stderr and nonzero exits, cancellation 
 
 Each model call that returns a response emits model_response, with the same run_id and step as its request. elapsed_seconds measures the model adapter call and excludes lifecycle callbacks. prompt_tokens, completion_tokens, and total_tokens report provider usage for that response; absent usage appears as null rather than zero. These events also cover incomplete responses and responses followed by cancellation. Failed model calls emit no response event. CLI tracing displays these fields automatically. Per-response events are not stored in session history; per-run usage is saved separately as described below.
 
+## Model Failure Tracing
+
+When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID and step, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. No retries are performed in this release, and SDK retries remain disabled.
+
+The exception propagates after the event. Failed requests do not fabricate responses, finished events, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 259 offline tests pass; no provider API requests were made during verification.
+
 
 ## Per-Run Token Usage
 

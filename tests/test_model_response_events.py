@@ -124,7 +124,7 @@ class ModelResponseEventTests(unittest.TestCase):
         self.model.generate.side_effect = RuntimeError("Provider unavailable")
         with self.assertRaisesRegex(RuntimeError, "Provider unavailable"):
             self.execute()
-        self.assertEqual([event.kind for event in self.events], ["model_request"])
+        self.assertEqual([event.kind for event in self.events], ["model_request", "model_failed"])
 
     def test_response_callback_cancellation_preserves_response_and_skips_tools(self):
         for tools in [False, True]:
