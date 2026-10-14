@@ -168,3 +168,18 @@ Each model call that returns a response emits model_response, with the same run_
 Each new run aggregates provider-reported prompt, completion, and total tokens, with reported_calls and missing_calls tracking coverage. CLI summaries label these values as reported tokens and show usage coverage, for example 1/2 when only one of two responses reports usage. Reported zeros remain valid measurements. Totals reset per turn and remain available on incomplete or cancelled results, including a zero-call cancellation.
 
 Finished events include the usage object. Version-1 sessions save it and validate that coverage counts match model_calls. Legacy files with absent or null usage still load and display token usage as unavailable; their next turn starts fresh statistics. These totals are neither token estimates nor monetary cost calculations.
+
+## JSONL Trace Files
+
+Both commands accept `--trace-file PATH`, for example:
+
+```bash
+uv run python -m agent_harness.cli run "Inspect README.md." --trace-file trace.jsonl
+uv run python -m agent_harness.cli chat --trace-file trace.jsonl --session-file session.json
+```
+
+Events are appended as UTF-8 JSON lines and flushed after each event, while stderr tracing remains enabled. A chat invocation shares one writer across turns; `/reset` leaves the trace intact. Later invocations append to prior records. Nonempty existing files must end with a newline; parent directories are not created automatically. Trace and session paths that resolve to the same path are rejected before files are opened.
+
+The CLI owns and closes the writer through ExitStack, including EOF, cancellation, initialization errors, and model errors. Storage failures stop execution and retain the existing error exit code 1. They do not retry tools or fabricate a finished event. The file contains events only, without answers, prompts, notices, or summaries. Each event has the same serialized fields as stderr tracing, including nested usage and null values.
+
+This writer supports one writing process. It does not validate earlier records, repair partial writes, synchronize competing writers, or guarantee durable storage through fsync. Resolved-path comparison does not detect distinct hard links to the same file.

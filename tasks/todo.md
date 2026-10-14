@@ -325,7 +325,7 @@ All slices require focused mentor-written tests, the full offline suite, and doc
 | ID | Complete behavior | Acceptance criteria | Dependencies | Likely product files/modules |
 | --- | --- | --- | --- | --- |
 | P1 (complete) | Report per-run usage | Count reported and unreported usage separately; reset per turn; persist compatible session metadata and show matching CLI/event summaries | Current tracing | agent_loop.py, event.py, session_schema.py, session.py, cli.py; provide any new schema file separately |
-| P2 | Save structured traces | Optional JSONL destination; retain run/call IDs; handle file closure and write failures explicitly | P1 | trace.py, cli.py |
+| P2 (complete) | Save structured traces | Optional JSONL destination; retain run/call IDs; handle file closure and write failures explicitly | P1 | trace.py, cli.py |
 | P3 | Surface model failures | Record failed request attempts and provider error categories; preserve valid history; retain existing CLI error handling | P2 | providers/base.py, providers/deepseek.py, event.py, agent_loop.py |
 | P4 | Retry transient model requests | Bounded retries with cancellable backoff; distinguish attempts from successful responses; never retry tool side effects | P3 | retry.py, config.py, agent_loop.py, providers/deepseek.py, cli.py |
 | P5a | Enforce tool permission policy | Decide before handler side effects; deny with correlated feedback; policy is outside prompts and event observers | P4 | permissions.py, tool_registry.py, agent_loop.py |
@@ -350,7 +350,7 @@ All slices require focused mentor-written tests, the full offline suite, and doc
 - [ ] After P9-P10: async cancellation, streaming histories and MCP lifecycle work together.
 - [ ] After P11: delegation adds measurable capability without bypassing parent limits.
 
-P1 is complete with 218 passing offline tests. Next assignment: P2, optional JSONL trace persistence. Evaluation remains paused.
+P1 and P2 are complete with 236 passing offline tests. Next assignment: P3, explicit model failure events and error classification. Evaluation remains paused.
 
 
 ## Per-Run Usage Aggregation

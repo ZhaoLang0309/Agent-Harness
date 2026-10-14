@@ -24,7 +24,7 @@ A reusable Python agent runtime with configurable prompts, pluggable tools, and 
 
 As of 2026-10-13, the reusable synchronous runtime supports validated tool dispatch, configurable prompts and registries, step/tool budgets, complete-turn history trimming, version-1 session persistence, run/chat CLI commands, lifecycle events, cooperative cancellation, POSIX Bash process-group cleanup, and per-response latency/token tracing. All 218 offline tests pass, including local subprocess lifecycle tests and per-run usage aggregation. The learner also supplied live provider smoke checks for file inspection/editing, session recall/reset, and CLI interruption. These do not establish general task success rates or production isolation.
 
-The model-response tracing checkpoint is committed as 0655f9a. Per-run usage aggregation is implemented and verified; its changes are not yet committed. Missing provider usage remains unknown rather than zero. Evaluation remains explicitly paused. This plan extends the same ongoing project and preserves existing unfinished task records.
+The model-response tracing checkpoint is committed as 0655f9a, and per-run usage aggregation as 789567e. Optional JSONL trace persistence is implemented and verified by 236 passing offline tests; its changes are not yet committed. Missing provider usage remains unknown rather than zero. Evaluation remains explicitly paused. This plan extends the same ongoing project and preserves existing unfinished task records.
 
 ## Architecture Decisions
 

@@ -298,3 +298,11 @@ Every normal termination path, including pre-start cancellation, returns a usage
 Version-1 sessions optionally store usage. Missing or null usage loads as None; new statistics round-trip through the shared model. Present usage must have reported_calls + missing_calls equal to model_calls. Invalid snapshots are rejected before replacing an existing session file.
 
 All 218 offline tests pass, covering strict fields, immutable accumulation, normal and cancelled exits, observer-free statistics, session restart/reset, legacy files, count validation, and CLI serialization. No provider requests were made. Tests and documentation are mentor-maintained; product code remains learner-written.
+
+## JSONL Trace Persistence
+
+`trace.serialize_agent_event(event)` is the shared serialization boundary for stderr and file output. It converts dataclasses and nested RunUsage into JSON with Unicode preserved and nonfinite numbers rejected. `JsonlTraceWriter(path)` checks the final newline of a nonempty existing file, opens UTF-8 append mode, writes one serialized event per line, and flushes after each write. close() is repeatable; storage errors propagate.
+
+CLI `--trace-file` is optional for run and chat. `events_sink` is passed through interactive turns and invoked before stderr event output. The callback is tested against None rather than truthiness. main() owns the writer through ExitStack across the entire command, and its existing finally closes the model. The trace opens before model construction. A resolved trace/session path collision is rejected before either file is opened. Resetting a conversation does not reset its trace.
+
+All 236 offline tests pass. Checks cover append boundaries, immediate visibility, null/usage serialization, Unicode, invalid-number rejection, storage errors, event equality with stderr, restart append, chat reset, falsey callbacks, open failure before model creation, resolved-path conflicts, sink failure with signal restoration, EOF/idle interruption, real local SIGINT cancellation, and model initialization/execution failures. Failed model calls leave a request event without fabricated response or finish events. No model API calls were made. The writer is single-process and does not repair partial records or provide fsync durability.

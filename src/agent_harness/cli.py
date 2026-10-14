@@ -2,6 +2,7 @@ import argparse
 import json
 import sys
 import signal
+from contextlib import ExitStack
 from threading import Event
 from types import FrameType
 from dataclasses import asdict
@@ -13,11 +14,12 @@ from openai import APIError
 from agent_harness.agent_loop import run_agent, AgentRun
 from agent_harness.config import RunLimits
 from agent_harness.validation import require_nonblank_string, require_positive_integer
-from agent_harness.event import AgentEvent
+from agent_harness.event import AgentEvent, AgentEventHandler
 from agent_harness.providers.base import ChatModel
 from agent_harness.providers.deepseek import DeepSeekModel
 from agent_harness.tool_registry import ToolContext, discover_tools, registry, ToolRegistry
 from agent_harness.session import load_session, save_session
+from agent_harness.trace import serialize_agent_event, JsonlTraceWriter
 
 SYSTEM_PROMPT = (
     "You are a helpful assistant. "
@@ -40,15 +42,9 @@ def _format_run_summary(result: AgentRun) -> str:
         )
 
 def print_event(event: AgentEvent) -> None:
-    payload = asdict(event)
-    if event.kind == "run_finished" and event.usage is not None:
-        payload["usage"] = event.usage.model_dump(mode="json")
+    line = serialize_agent_event(event=event)
     print(
-        json.dumps(
-            payload,
-            ensure_ascii=False,
-            allow_nan=False
-        ),
+        line,
         file=sys.stderr,
         flush=True
     )
@@ -116,6 +112,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Expose only the named tools. Supply no names to disable tools."
     )
 
+    common_parser.add_argument(
+        "--trace-file",
+        type=Path,
+        default=None,
+        help="Append lifecycle events to a JSONL file."
+    )
+
     subparsers = parser.add_subparsers(
         dest="command",
         required=True
@@ -162,6 +165,7 @@ def run_interactive(
         tool_registry: ToolRegistry,
         limits: RunLimits,
         session_path: Path | None = None,
+        events_sink: AgentEventHandler | None = None
 ) -> int:
     previous_run: AgentRun | None = None
     if session_path:
@@ -196,7 +200,8 @@ def run_interactive(
             system_prompt=system_prompt,
             tool_registry=tool_registry,
             limits=limits,
-            previous_run=previous_run
+            previous_run=previous_run,
+            events_sink=events_sink
         )
         if result.answer is not None:
             print(result.answer)
@@ -216,7 +221,8 @@ def run_cli_turn(
         system_prompt: str,
         tool_registry: ToolRegistry,
         limits: RunLimits,
-        previous_run: AgentRun | None = None
+        previous_run: AgentRun | None = None,
+        events_sink: AgentEventHandler | None = None
 ) -> AgentRun:
     interrupted_requested = False
     notice_prinited = False
@@ -247,6 +253,8 @@ def run_cli_turn(
                 file=sys.stderr,
                 flush=True
             )
+        if events_sink is not None:
+            events_sink(event)
         print_event(event)
     signal.signal(signal.SIGINT, handle_interrupt)
     try:
@@ -276,38 +284,53 @@ def main(argv: list[str] | None = None) -> int:
             max_history_turns=args.max_history_turns,
         )
         context = ToolContext(workspace=args.workspace.expanduser())
-        model = DeepSeekModel()
 
-        try:
-            discover_tools()
-            selected_registry = (
-                registry
-                if args.tools is None
-                else registry.select(args.tools)
-            )
-            if args.command == "chat":
-                return run_interactive(
+        if (
+            args.command == "chat"
+            and args.trace_file is not None
+            and args.session_file is not None
+            and args.trace_file.expanduser().resolve() == args.session_file.expanduser().resolve()
+        ):
+            raise ValueError("Trace file and session file must use different paths.")
+        writer: JsonlTraceWriter | None = None
+        with ExitStack() as stack:
+            if args.trace_file:
+                writer = JsonlTraceWriter(args.trace_file.expanduser())
+                stack.callback(writer.close)
+
+            model = DeepSeekModel()
+            try:
+                discover_tools()
+                selected_registry = (
+                    registry
+                    if args.tools is None
+                    else registry.select(args.tools)
+                )
+                if args.command == "chat":
+                    return run_interactive(
+                        model=model,
+                        context=context,
+                        system_prompt=args.system_prompt,
+                        tool_registry=selected_registry,
+                        limits=limits,
+                        session_path=(
+                            args.session_file.expanduser()
+                            if args.session_file is not None
+                            else None
+                        ),
+                        events_sink=writer
+                    )
+                result = run_cli_turn(
+                    user_input=args.prompt,
                     model=model,
                     context=context,
                     system_prompt=args.system_prompt,
                     tool_registry=selected_registry,
                     limits=limits,
-                    session_path=(
-                        args.session_file.expanduser()
-                        if args.session_file is not None
-                        else None
-                    ),
+                    events_sink=writer
                 )
-            result = run_cli_turn(
-                user_input=args.prompt,
-                model=model,
-                context=context,
-                system_prompt=args.system_prompt,
-                tool_registry=selected_registry,
-                limits=limits,
-            )
-        finally:
-            model.close()
+            finally:
+                model.close()
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
         return 130

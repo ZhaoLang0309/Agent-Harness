@@ -60,6 +60,7 @@ class CLIRuntimeTests(unittest.TestCase):
         self.args = argparse.Namespace(
             command="run", prompt="Inspect README.md", system_prompt=cli.SYSTEM_PROMPT,
             workspace=self.workspace, max_steps=2, max_tool_calls=3, tools=None, max_history_turns=None,
+            trace_file=None,
         )
         self.enterContext(patch.object(cli, "parse_args", return_value=self.args))
         self.load_env = self.enterContext(patch.object(cli, "load_dotenv"))
@@ -82,6 +83,7 @@ class CLIRuntimeTests(unittest.TestCase):
             user_input=self.args.prompt, model=self.model,
             context=cli.ToolContext(workspace=self.workspace),
             system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry,
+            events_sink=None,
         )
 
     def test_incomplete_run_returns_exit_code_two(self) -> None:
