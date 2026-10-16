@@ -60,7 +60,7 @@ class CLIRuntimeTests(unittest.TestCase):
         self.args = argparse.Namespace(
             command="run", prompt="Inspect README.md", system_prompt=cli.SYSTEM_PROMPT,
             workspace=self.workspace, max_steps=2, max_tool_calls=3, tools=None, max_history_turns=None,
-            trace_file=None,
+            trace_file=None, approval_mode="allow",
             max_model_retries=0, retry_base_delay=0.5, retry_max_delay=8.0,
         )
         self.enterContext(patch.object(cli, "parse_args", return_value=self.args))
@@ -84,7 +84,7 @@ class CLIRuntimeTests(unittest.TestCase):
             user_input=self.args.prompt, model=self.model,
             context=cli.ToolContext(workspace=self.workspace),
             system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry,
-            events_sink=None,
+            events_sink=None, approval_mode="allow",
         )
 
     def test_incomplete_run_returns_exit_code_two(self) -> None:
@@ -160,7 +160,7 @@ class CLITraceIntegrationTests(unittest.TestCase):
             (Path(directory) / "README.md").write_text("# Test Workspace\n", encoding="utf-8")
             with patch.object(cli, "load_dotenv"), patch.object(cli, "DeepSeekModel", return_value=model):
                 with redirect_stdout(stdout), redirect_stderr(stderr):
-                    code = cli.main(["run", "Inspect README.md", "--workspace", directory, "--max-steps", "2"])
+                    code = cli.main(["run", "Inspect README.md", "--workspace", directory, "--max-steps", "2", "--approval-mode", "allow"])
         self.assertEqual(code, 0)
         self.assertEqual(stdout.getvalue(), "# Test Workspace\n")
         lines = stderr.getvalue().splitlines()

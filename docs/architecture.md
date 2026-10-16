@@ -1,6 +1,6 @@
 # Runtime Architecture
 
-The synchronous runtime is organized by ownership rather than by feature milestone. The post-P4 refactor established these boundaries while preserving CLI/session contracts. P5a adds caller-owned permission decisions at the dispatch boundary; CLI confirmation, async execution, and evaluation remain separate work.
+The synchronous runtime is organized by ownership rather than by feature milestone. The post-P4 refactor established these boundaries while preserving CLI/session contracts. Caller-owned permission decisions sit at the dispatch boundary; P5b supplies a console policy from the CLI. Async execution and evaluation remain separate work.
 
 ## Reading Order
 
@@ -15,6 +15,7 @@ Start with these files in VS Code:
 | 5 | `src/agent_harness/history.py` | Copy/trim completed conversation history and serialize assistant messages without executing anything. |
 | 6 | `src/agent_harness/cli.py` | Assemble clients, tools, trace storage and sessions; bridge SIGINT; display command results. |
 | 7 | `src/agent_harness/cli_args.py` | Define argument parsing and defaults without constructing resources. |
+| 8 | `src/agent_harness/cli_permission.py` | Own console approval modes, escaped request display, and cancellable POSIX input. |
 
 `usage.py` provides immutable usage snapshots and their accumulation. `retry.py` provides the validated retry policy and cancellable waiting. `permissions.py` defines permission requests, immutable decisions, and callable policy types. Provider transport remains in `providers/`, while tool registration and handlers remain in `tool_registry.py` and `tools/`.
 
@@ -28,7 +29,9 @@ The loop records response counters and usage before emitting the response event,
 
 Each dispatched tool records its started event, appends feedback, then emits its finished event. Cancellation preserves already executed observations and adds matching failure feedback for pending calls. The final allowed model step still executes an admissible tool batch before ending with `max_steps_exceeded`.
 
-Between argument validation and handler execution, dispatch evaluates an optional per-run permission policy using a copied argument snapshot and the run's cancellation signal. Denial returns `tool_denied` feedback without invoking the handler. It still counts as a dispatch attempt; the started event does not guarantee handler execution. Policy failures propagate outside handler error conversion. The loop supplies the policy without modifying registry state, model retry behavior, or session storage. The CLI currently supplies no policy; interactive confirmation is P5b.
+Between argument validation and handler execution, dispatch evaluates an optional per-run permission policy using a copied argument snapshot and the run's cancellation signal. Denial returns `tool_denied` feedback without invoking the handler. It still counts as a dispatch attempt; the started event does not guarantee handler execution. Policy failures propagate outside handler error conversion. The loop supplies the policy without modifying registry state, model retry behavior, or session storage.
+
+The CLI propagates approval mode from argument parsing through chat and single-turn assembly. `run_cli_turn()` creates a fresh `ConsolePermissionPolicy` with the same per-turn cancellation event supplied by dispatch. Default ask requires stdin and stderr terminals and displays the full validated request on stderr. Explicit allow/deny bypass terminal access. The policy owns presentation and approval input; the runtime continues to own budgets, denial feedback, and cancellation outcomes. POSIX input polls at 0.1-second intervals and reads one byte at a time to avoid consuming the next chat line. EOF sets the event in normal execution; the SIGINT handler still only sets its closure flag on the first interrupt. Prompt text never enters the event sink or JSONL trace.
 
 `RunState.finish()` constructs the `AgentRun` and matching finished event from the same fields. `RunState.cancel()` first appends skipped-tool feedback and uses that shared finish path. These methods replace repeated bundles of history, counters, run ID, usage, and observer arguments in every exit branch.
 
@@ -49,6 +52,6 @@ The refactor is separate from P5 feature work. The project-local `.codex/config.
 
 ## Verification
 
-All 311 offline tests pass, including 23 permission tests. Existing behavioral assertions remain in place; tests of removed private finish/cancel helpers exercise the corresponding `RunState` methods and retain history, counter, usage, and event checks. No tests are skipped or deleted.
+All 345 offline tests pass, including 23 runtime permission tests and 34 CLI approval tests. Existing execution tests explicitly opt into allow where they require handlers to run. Approval checks include real local PTY input, first/second SIGINT delivery, EOF, I/O errors, trace separation, chat history, fresh turn state, and model retries. Existing behavioral assertions remain in place; tests of removed private finish/cancel helpers exercise the corresponding `RunState` methods and retain history, counter, usage, and event checks. No tests are skipped or deleted.
 
 During the post-P4 refactor, an additional comparison with its committed baseline covered 11 scenarios: direct completion, a tool round trip, step exhaustion, incomplete response, cancellation before dispatch and at request/response/tool checkpoints, retry recovery, retry exhaustion, and an unexpected model exception. Outcomes, histories, event payloads/order, usage, and request counts matched after normalizing run IDs and elapsed time. This is focused historical equivalence evidence, not a claim about all possible inputs or provider reliability. No provider API requests were made.

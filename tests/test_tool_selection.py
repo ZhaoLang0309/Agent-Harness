@@ -126,7 +126,7 @@ class CLIToolSelectionTests(unittest.TestCase):
             return next(responses)
 
         self.model.generate.side_effect = generate
-        self.assertEqual(cli.main(["run", "Task", "--workspace", self.directory, "--tools", "read"]), 0)
+        self.assertEqual(cli.main(["run", "Task", "--workspace", self.directory, "--approval-mode", "allow", "--tools", "read"]), 0)
         for request in requests:
             self.assertEqual([tool["function"]["name"] for tool in request["tools"]], ["read"])
         observations = [json.loads(message["content"]) for message in requests[1]["messages"] if message["role"] == "tool"]

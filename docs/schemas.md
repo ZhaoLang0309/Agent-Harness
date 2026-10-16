@@ -82,7 +82,7 @@ An invalid call ID raises `ValueError` because the host cannot construct a corre
 
 ## Tool Permission Policy
 
-`run_agent()` and `execute_tool_call()` accept optional `permission_policy: ToolPermissionPolicy | None`. `None` retains the existing behavior. A supplied callable is checked with `is None`, so a callable with falsey boolean behavior is still invoked. Policy is per run and is not stored in RunLimits, the registry, or session files. CLI confirmation is not part of P5a.
+`run_agent()` and `execute_tool_call()` accept optional `permission_policy: ToolPermissionPolicy | None`. `None` retains the existing library behavior. A supplied callable is checked with `is None`, so a callable with falsey boolean behavior is still invoked. Policy is per run and is not stored in RunLimits, the registry, or session files. The CLI supplies the console policy described below.
 
 `ToolPermissionRequest` is a frozen dataclass containing `call_id`, registered `name`, `arguments: dict[str, JSONValue]`, resolved `workspace: Path`, and optional `cancel_event`. The dispatcher uses a deep copy of `validated_arguments.model_dump(mode="json")`, including defaults. The request dictionary can be mutated by a policy, but those changes do not affect the handler's validated argument object. Frozen fields do not imply a deeply immutable dictionary. No handler reference is exposed to the policy.
 
@@ -94,7 +94,28 @@ Policy invocation is outside the handler's exception conversion block. Policy `V
 
 `tool_calls` counts dispatcher attempts, so denied calls consume one attempt and retain `ToolStartedEvent` / `ToolFinishedEvent(success=False)`. Started means dispatch began, not that a handler executed. Existing cancellation checkpoints finish the run and pair skipped calls after cancellation during policy evaluation. Model-request retries do not re-evaluate prior tool policies or repeat their handlers. Session version 1, lifecycle event fields, and termination reasons are unchanged.
 
-All 311 offline tests pass, including 23 permission tests for model strictness/immutability, allow/deny behavior and reasons, independent nested snapshots, falsey callbacks, validation ordering, malformed returns, exception boundaries, cancellation, budgets, mixed batches, per-run isolation, previous-history preservation, and model retries. No provider API requests were made.
+P5a passed 311 offline tests, including 23 permission tests for model strictness/immutability, allow/deny behavior and reasons, independent nested snapshots, falsey callbacks, validation ordering, malformed returns, exception boundaries, cancellation, budgets, mixed batches, per-run isolation, previous-history preservation, and model retries. No provider API requests were made.
+
+## CLI Tool Approval
+
+Both commands accept `--approval-mode {ask,allow,deny}`, defaulting to ask. `run_cli_turn()` constructs a fresh `ConsolePermissionPolicy` per turn. Its decisions use these exact reasons:
+
+| Condition | Allowed | Reason |
+| --- | --- | --- |
+| Cancellation before policy evaluation or during confirmation | No | `Tool approval cancelled.` |
+| Explicit allow mode | Yes | `Allowed by CLI approval mode.` |
+| Explicit deny mode | No | `Denied by CLI approval mode.` |
+| Ask without both stdin and stderr terminals | No | `Tool approval requires an interactive terminal.` |
+| Ask answer stripped and lowercased is y or yes | Yes | `Approved by user.` |
+| Any other answer, including blank | No | `Denied by user.` |
+
+Explicit modes never read or display approval input. Noninteractive ask never consumes stdin or opens another terminal. Redirecting stdout alone does not prevent confirmation. Ask displays call ID, registered name, resolved workspace, and complete validated arguments including defaults, using sorted, indented ASCII JSON with nonfinite numbers rejected. Control characters are escaped. The prompt is flushed to stderr and ends with `Allow this tool call? [y/N]: `. No answers are remembered; each call gets one decision without reprompting. This policy applies to read tools too.
+
+`_read_approval_line()` uses POSIX `select.select()` with a 0.1-second timeout and `os.read(fd, 1)`. Cancellation is checked before descriptor access, each wait, and after readiness. Bytes stop at newline and decode as UTF-8 with replacement. Reading single bytes avoids prefetching a following chat line. EOF discards partial input, sets an available cancellation event outside the signal handler, and returns None. A cancelled result uses the runtime's existing cancelled feedback and outcome. First SIGINT is observed through the existing signal-backed event; second SIGINT propagates `KeyboardInterrupt`. Input/descriptor/output errors propagate rather than becoming user denials; main handles supported errors with exit 1 and closes resources. The input implementation targets POSIX terminals.
+
+Cancelled run exits 130. Cancelled chat retains previous completed history/session and returns to input; EOF at that prompt exits 0. Each later turn gets fresh policy and cancellation state. Denials remain normal tool observations and may lead to successful model completion or existing limit outcomes. Approval prompts do not enter lifecycle events, session metadata, or the JSONL trace. Session version 1 and event contracts are unchanged.
+
+P5b passes all 345 offline tests with none skipped. Its 34 added checks cover formatting, modes, refusal without input consumption, answer matching, cancellation races, EOF, errors, real PTY reads and typeahead, SIGINT, trace separation, fresh chat state, session preservation, and no repeated approval during model retries. No provider API requests were made.
 
 ## Run Outcome and Loop
 

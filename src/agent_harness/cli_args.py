@@ -36,6 +36,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     common_parser = argparse.ArgumentParser(add_help=False)
 
     common_parser.add_argument(
+        "--approval-mode",
+        choices=["ask", "allow", "deny"],
+        default="ask",
+    )
+
+    common_parser.add_argument(
         "--max-model-retries",
         type=int,
         default=defaults.retry.max_retries,

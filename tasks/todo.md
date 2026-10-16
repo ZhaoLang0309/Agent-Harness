@@ -2,7 +2,7 @@
 
 Updated: 2026-10-16. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 311 offline tests pass with none skipped. P5a is accepted. Next: P5b, CLI confirmation. Evaluation remains paused.
+Current verification: 345 offline tests pass with none skipped. P5b is accepted. Next: P6, bounded Bash output. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -66,10 +66,10 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
     Dependency: P4. Scope: permissions.py, dispatch.py, and optional per-run policy injection through run_agent().
     Validation: 311 offline tests pass. The mentor added 23 tests and adapted one dispatcher fixture. Checks cover immutable decisions, policy reasons, snapshot isolation, invalid-call bypass, falsey policies, invalid returns, exception propagation, cancellation, budget consumption, mixed batches, run isolation, and no repeated policy/tool calls during model retries. English contracts and architecture notes are updated. No provider API requests were made.
 
-- [ ] **P5b — CLI confirmation (next).** Show the concrete validated action and obtain an explicit allow/deny decision.
+- [x] **P5b — CLI confirmation.** Show the concrete validated action and obtain an explicit allow/deny decision.
 
-    Dependency: P5a. Likely scope: permissions integration and CLI.
-    Validation: Interactive, noninteractive, and cancellation behavior are documented and tested.
+    Dependency: P5a. Scope: cli_permission.py, cli_args.py, and CLI policy assembly per turn.
+    Validation: 345 offline tests pass, including 34 new CLI approval tests. Default ask requires stdin and stderr terminals; explicit allow/deny never reads confirmation input. Checks cover safe full request display, validated defaults, separate per-call decisions, POSIX byte reads and preserved typeahead, EOF, first/second SIGINT, input errors, trace separation, completed-session preservation, fresh turn state, and no repeated approval during model retries. Two legacy execution fixtures now explicitly select allow; the mocked CLI argument fixture includes the new mode. Contracts and architecture are updated. No provider API requests were made.
 
 - [ ] **P6 — Bounded Bash output.** Drain stdout/stderr while retaining only bounded output during execution.
 

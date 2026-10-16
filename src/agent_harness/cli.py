@@ -21,6 +21,7 @@ from agent_harness.run_state import AgentRun
 from agent_harness.session import load_session, save_session
 from agent_harness.tool_registry import ToolContext, ToolRegistry, discover_tools, registry
 from agent_harness.trace import JsonlTraceWriter, serialize_agent_event
+from agent_harness.cli_permission import ApprovalMode, ConsolePermissionPolicy
 
 
 def _format_run_summary(result: AgentRun) -> str:
@@ -63,7 +64,8 @@ def run_interactive(
     tool_registry: ToolRegistry,
     limits: RunLimits,
     session_path: Path | None = None,
-    events_sink: AgentEventHandler | None = None
+    events_sink: AgentEventHandler | None = None,
+    approval_mode: ApprovalMode = "ask"
 ) -> int:
     previous_run: AgentRun | None = None
     if session_path:
@@ -99,7 +101,8 @@ def run_interactive(
             tool_registry=tool_registry,
             limits=limits,
             previous_run=previous_run,
-            events_sink=events_sink
+            events_sink=events_sink,
+            approval_mode=approval_mode
         )
         _print_result(result)
 
@@ -117,7 +120,8 @@ def run_cli_turn(
     tool_registry: ToolRegistry,
     limits: RunLimits,
     previous_run: AgentRun | None = None,
-    events_sink: AgentEventHandler | None = None
+    events_sink: AgentEventHandler | None = None,
+    approval_mode: ApprovalMode = "ask"
 ) -> AgentRun:
     interrupt_requested = False
     notice_printed = False
@@ -162,7 +166,8 @@ def run_cli_turn(
             limits=limits,
             on_event=observe,
             previous_run=previous_run,
-            cancel_event=cancel_event
+            cancel_event=cancel_event,
+            permission_policy=ConsolePermissionPolicy(mode=approval_mode)
         )
     finally:
         signal.signal(signal.SIGINT, previous_handler)
@@ -213,6 +218,7 @@ def main(argv: list[str] | None = None) -> int:
                         args.session_file.expanduser() if args.session_file is not None else None
                     ),
                     events_sink=writer,
+                    approval_mode=args.approval_mode
                 )
             result = run_cli_turn(
                 user_input=args.prompt,
@@ -222,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
                 tool_registry=selected_registry,
                 limits=limits,
                 events_sink=writer,
+                approval_mode=args.approval_mode
             )
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
