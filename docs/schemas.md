@@ -10,6 +10,7 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | `providers/base.py` | `ChatModel` | Structural model interface with a `generate()` method |
 | `schema.py` | `JSONValue`, `ToolOutput`, `ToolError`, `ToolSuccess`, `ToolFailure`, `ToolResult` | Serializable outputs and result payloads |
 | `tool_registry.py` | `ToolHandler`, `ToolContext`, `ToolDefinition` | Tool execution and registration interfaces |
+| `permissions.py` | `ToolPermissionRequest`, `PermissionDecision`, `ToolPermissionPolicy` | Validated action snapshot and caller-owned permission decisions |
 | `run_state.py` | `AgentRun`, `RunState` | Host run outcome and per-run bookkeeping; `AgentRun` remains importable from `agent_loop.py` |
 | `session_schema.py` | `SessionPayload`, `SessionRun`, `SessionMessage` | Validated storage envelope and text/function message structures |
 
@@ -60,7 +61,7 @@ The call ID belongs to the outer message and is not repeated in the result paylo
 
 Tool argument models live beside their handlers in `tools/bash.py`, `tools/read.py`, and `tools/edit.py`. Arguments arrive as a JSON string and must decode to an object. The dispatcher validates that object using the registered argument model before invoking a handler with `(context, validated_arguments)`. Parameter defaults, required fields, and constraints come from the same model that generates the tool JSON Schema. Python signature binding is no longer part of input validation.
 
-Callers supply `tool_registry` to the dispatcher. Discovery of built-in tools happens in the CLI before the run; the loop does not discover tools or access the global registry. The dispatcher uses the shared registry and executes a selected handler exactly once.
+Callers supply `tool_registry` to the dispatcher. Discovery of built-in tools happens in the CLI before the run; the loop does not discover tools or access the global registry. The dispatcher uses the shared registry and executes a permitted handler once; denied or invalid calls do not execute it.
 
 ## Error Policy
 
@@ -74,9 +75,26 @@ Expected errors become serialized failure payloads so the model can respond to t
 | `file_changed` | `WorkspaceConflictError`: the file differs from the original snapshot |
 | `file_not_found` | `FileNotFoundError` during execution |
 | `permission_denied` | `PermissionError` during execution |
+| `tool_denied` | Caller-supplied permission policy denies a validated action; message is the policy reason |
 | `execution_failed` | Other filesystem/OS errors or text decoding errors |
 
 An invalid call ID raises `ValueError` because the host cannot construct a correlated response. Unexpected programming errors propagate instead of being converted into generic tool failures. Current handlers use `ValueError` for validation; the dispatcher therefore classifies handler `ValueError` as `invalid_arguments`. This convention is not a general way to distinguish every programming error from an input error.
+
+## Tool Permission Policy
+
+`run_agent()` and `execute_tool_call()` accept optional `permission_policy: ToolPermissionPolicy | None`. `None` retains the existing behavior. A supplied callable is checked with `is None`, so a callable with falsey boolean behavior is still invoked. Policy is per run and is not stored in RunLimits, the registry, or session files. CLI confirmation is not part of P5a.
+
+`ToolPermissionRequest` is a frozen dataclass containing `call_id`, registered `name`, `arguments: dict[str, JSONValue]`, resolved `workspace: Path`, and optional `cancel_event`. The dispatcher uses a deep copy of `validated_arguments.model_dump(mode="json")`, including defaults. The request dictionary can be mutated by a policy, but those changes do not affect the handler's validated argument object. Frozen fields do not imply a deeply immutable dictionary. No handler reference is exposed to the policy.
+
+`PermissionDecision` is a strict frozen Pydantic model that forbids extra fields and requires boolean `allowed` and a nonblank string `reason`. Both allowed and denied decisions include a reason. Returning any other type raises `TypeError("Permission policy must return PermissionDecision.")`.
+
+The dispatcher validates the call ID/name, parses JSON, resolves the registered tool, and validates arguments before invoking `_permission_feedback()`. Unknown tools, invalid input, and whole-batch budget rejection never reach the policy. With a supplied policy, cancellation is checked before calling it and after validating its result. Cancellation returns correlated `cancelled` tool feedback; an invalid policy result still raises even if cancellation was also requested. Allowed decisions reach the handler; denied decisions return `tool_denied` with `decision.reason` and the original call ID. The model receives that observation and may continue normally.
+
+Policy invocation is outside the handler's exception conversion block. Policy `ValueError`, `PermissionError`, `OSError`, other exceptions, and keyboard interrupts propagate. Only errors from an allowed handler use existing tool execution error codes. The policy is not an event observer, a prompt instruction, or a sandbox.
+
+`tool_calls` counts dispatcher attempts, so denied calls consume one attempt and retain `ToolStartedEvent` / `ToolFinishedEvent(success=False)`. Started means dispatch began, not that a handler executed. Existing cancellation checkpoints finish the run and pair skipped calls after cancellation during policy evaluation. Model-request retries do not re-evaluate prior tool policies or repeat their handlers. Session version 1, lifecycle event fields, and termination reasons are unchanged.
+
+All 311 offline tests pass, including 23 permission tests for model strictness/immutability, allow/deny behavior and reasons, independent nested snapshots, falsey callbacks, validation ordering, malformed returns, exception boundaries, cancellation, budgets, mixed batches, per-run isolation, previous-history preservation, and model retries. No provider API requests were made.
 
 ## Run Outcome and Loop
 
@@ -332,7 +350,7 @@ Timeout classification precedes connection classification because the SDK timeou
 
 CLI `main()` handles `ModelError` through its existing error-output and exit-code-1 path. The existing serializer writes failed events to stderr and optional JSONL traces. Failed chat turns preserve completed session files and close owned resources. P2's request-only failure trace behavior above describes the prior checkpoint.
 
-All 288 offline tests pass. Coverage includes SDK normalization through the adapter's `generate()` entry point, HTTP classification boundaries, fixed descriptions, preserved exception causes and tracebacks, failed-event timing and identifiers, bounded retries without repeated tool execution, unchanged previous history, callback and cancellation boundaries, incomplete responses, immutable serialization, CLI error output and resource cleanup, and completed-session preservation. No model API requests were made. No failure event or trace guarantees delivery if its observer or storage operation itself fails.
+All 311 offline tests pass. Coverage includes SDK normalization through the adapter's `generate()` entry point, HTTP classification boundaries, fixed descriptions, preserved exception causes and tracebacks, failed-event timing and identifiers, bounded retries without repeated tool execution, unchanged previous history, callback and cancellation boundaries, incomplete responses, immutable serialization, CLI error output and resource cleanup, and completed-session preservation. No model API requests were made. No failure event or trace guarantees delivery if its observer or storage operation itself fails.
 
 ## Model Retry Policy
 

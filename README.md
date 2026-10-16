@@ -42,12 +42,19 @@ Use `--workspace PATH` to select a directory. `--max-steps` limits model calls (
 - Shared workspace-file validation and atomic UTF-8 editing with preserved newline bytes and permission bits.
 - Shared JSON value and tool-result payload types.
 - Tool-call dispatcher with JSON parsing, strict parameter models, and expected-error feedback.
+- Caller-supplied per-run tool permission policy, evaluated after validation and before handler execution.
 
-The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, and opt-in model retries. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 288 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, and session compatibility.
+The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, and tool permission callbacks. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 311 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, permissions, and session compatibility.
 
 Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
-The Bash tool executes local commands. A working directory is not a sandbox. Bash cancellation and timeouts terminate its POSIX process group. Bounded capture memory and runtime permission controls are future work.
+The Bash tool executes local commands. A working directory is not a sandbox. Bash cancellation and timeouts terminate its POSIX process group. Runtime callers can supply a permission policy; the CLI currently supplies none. CLI confirmation, bounded capture memory, and stronger execution isolation remain future work.
+
+## Tool Permission Policy
+
+Python callers may pass `permission_policy` to `run_agent()` or `execute_tool_call()`. The synchronous callable receives a `ToolPermissionRequest` containing the call ID, registered name, workspace, cancellation event, and an independent JSON snapshot of validated arguments with defaults. It returns an immutable `PermissionDecision(allowed=..., reason=...)`. Omission preserves existing execution behavior; no CLI confirmation or permission flags are added in P5a.
+
+A denial skips the handler and returns correlated `tool_denied` feedback containing the policy's reason. It consumes one dispatcher attempt and emits a failed tool-finished event, then the model can continue. Whole-batch budget rejection happens before any policy call. Unknown tools and invalid arguments do not reach the policy. Policy exceptions and invalid return types propagate rather than becoming tool execution errors. Cancellation is checked before and after a supplied policy; OS permission errors from an allowed handler retain the separate `permission_denied` code. See [Tool Permission Policy](docs/schemas.md#tool-permission-policy) for the contract.
 
 ## Test
 
@@ -66,6 +73,7 @@ uv run python -m unittest discover -s tests -v
 - `src/agent_harness/run_state.py`: run outcomes, per-run bookkeeping, and shared finish/cancel paths.
 - `src/agent_harness/model_call.py`: model attempt events, retries, and adapter timing.
 - `src/agent_harness/dispatch.py`: tool-call validation, execution, and correlated feedback.
+- `src/agent_harness/permissions.py`: permission request, immutable decision, and policy callback contract.
 - `src/agent_harness/history.py`: copied conversation context and assistant-message conversion.
 - `src/agent_harness/cli.py`: command execution, JSON event display, interrupts, and resource lifecycle.
 - `src/agent_harness/cli_args.py`: command-line argument parsing and defaults.
@@ -174,7 +182,7 @@ Each model call that returns a response emits model_response, with the same run_
 
 When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID, step and attempt, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. Runtime retries are opt-in; SDK retries remain disabled.
 
-Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 288 offline tests pass; no provider API requests were made during verification.
+Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 311 offline tests pass; no provider API requests were made during verification.
 
 ## Model Request Retries
 

@@ -2,7 +2,7 @@
 
 Updated: 2026-10-16. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 288 offline tests pass with none skipped. P4 is committed as 96e0803; the post-P4 architecture refactor and task-document reorganization are accepted. Next: P5a. Evaluation remains paused.
+Current verification: 311 offline tests pass with none skipped. P5a is accepted. Next: P5b, CLI confirmation. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -61,12 +61,12 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 
 ## 5. Controlled Tool Execution
 
-- [ ] **P5a — Tool permission policy (next).** A caller-owned policy allows or denies a validated action before handler side effects, independently of prompts and event observers.
+- [x] **P5a — Tool permission policy.** A caller-owned policy allows or denies a validated action before handler side effects, independently of prompts and event observers.
 
-    Dependency: P4. Likely scope: permissions module, dispatch, and the interfaces needed to supply the policy.
-    Validation: Allowed handlers execute once; denied handlers never execute; feedback retains the tool call ID; focused and full offline checks pass; contracts are updated.
+    Dependency: P4. Scope: permissions.py, dispatch.py, and optional per-run policy injection through run_agent().
+    Validation: 311 offline tests pass. The mentor added 23 tests and adapted one dispatcher fixture. Checks cover immutable decisions, policy reasons, snapshot isolation, invalid-call bypass, falsey policies, invalid returns, exception propagation, cancellation, budget consumption, mixed batches, run isolation, and no repeated policy/tool calls during model retries. English contracts and architecture notes are updated. No provider API requests were made.
 
-- [ ] **P5b — CLI confirmation.** Show the concrete validated action and obtain an explicit allow/deny decision.
+- [ ] **P5b — CLI confirmation (next).** Show the concrete validated action and obtain an explicit allow/deny decision.
 
     Dependency: P5a. Likely scope: permissions integration and CLI.
     Validation: Interactive, noninteractive, and cancellation behavior are documented and tested.

@@ -2,14 +2,16 @@
 
 import json
 from subprocess import TimeoutExpired
+from copy import deepcopy
 
 from openai.types.chat import ChatCompletionToolMessageParam
 from pydantic import ValidationError
 
 from agent_harness.error import WorkspaceConflictError
 from agent_harness.schema import ToolResult
-from agent_harness.tool_registry import ToolContext, ToolRegistry
+from agent_harness.tool_registry import ToolContext, ToolRegistry, ToolArguments
 from agent_harness.validation import parse_json_object, require_nonblank_string
+from agent_harness.permissions import ToolPermissionPolicy, ToolPermissionRequest, PermissionDecision
 
 
 def _tool_message(
@@ -43,6 +45,45 @@ def tool_error(
         }
     )
 
+def _permission_feedback(
+        *,
+        call_id: str,
+        name: str,
+        arguments: ToolArguments,
+        context: ToolContext,
+        permission_policy: ToolPermissionPolicy | None
+) -> ChatCompletionToolMessageParam | None:
+    if permission_policy is None:
+        return None
+    if context.cancel_event is not None and context.cancel_event.is_set():
+        return tool_error(
+            call_id=call_id,
+            code="cancelled",
+            message="Agent run cancelled before this tool call."
+        )
+    arguments_dict = deepcopy(arguments.model_dump(mode="json"))
+    decision =  permission_policy(ToolPermissionRequest(
+        call_id=call_id,
+        name=name,
+        arguments=arguments_dict,
+        workspace=context.workspace,
+        cancel_event=context.cancel_event
+    ))
+    if not isinstance(decision, PermissionDecision):
+        raise TypeError("Permission policy must return PermissionDecision.")
+    if context.cancel_event is not None and context.cancel_event.is_set():
+        return tool_error(
+            call_id=call_id,
+            code="cancelled",
+            message="Agent run cancelled before this tool call."
+        )
+    if not decision.allowed:
+        return tool_error(
+            call_id=call_id,
+            code="tool_denied",
+            message=decision.reason
+        )
+    return None
 
 def execute_tool_call(
     *,
@@ -50,7 +91,8 @@ def execute_tool_call(
     name: str,
     arguments_json: str,
     context: ToolContext,
-    tool_registry: ToolRegistry
+    tool_registry: ToolRegistry,
+    permission_policy: ToolPermissionPolicy | None = None
 ) -> ChatCompletionToolMessageParam:
     call_id = require_nonblank_string(call_id, name="call_id")
 
@@ -71,7 +113,6 @@ def execute_tool_call(
             code="invalid_arguments",
             message=f"Invalid JSON: {error.msg}.",
         )
-
     except ValidationError as error:
         return tool_error(
             call_id=call_id,
@@ -96,6 +137,16 @@ def execute_tool_call(
             code="invalid_arguments",
             message=str(error),
         )
+
+    feedback = _permission_feedback(
+        call_id=call_id,
+        name=name,
+        arguments=validated_arguments,
+        context=context,
+        permission_policy=permission_policy
+    )
+    if feedback is not None:
+        return feedback
 
     try:
         output = tool.handler(context, validated_arguments)

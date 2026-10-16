@@ -13,6 +13,7 @@ from agent_harness.providers.base import ChatModel
 from agent_harness.run_state import AgentRun, RunState
 from agent_harness.tool_registry import ToolContext, ToolRegistry
 from agent_harness.validation import require_nonblank_string
+from agent_harness.permissions import ToolPermissionPolicy
 
 
 def run_agent(
@@ -26,6 +27,7 @@ def run_agent(
     on_event: AgentEventHandler | None = None,
     previous_run: AgentRun | None = None,
     cancel_event: Event | None = None,
+    permission_policy: ToolPermissionPolicy | None = None
 ) -> AgentRun:
     execution_context = replace(context, cancel_event=cancel_event)
     system_prompt = require_nonblank_string(system_prompt, name="system_prompt")
@@ -120,6 +122,7 @@ def run_agent(
                 arguments_json=call.function.arguments,
                 context=execution_context,
                 tool_registry=tool_registry,
+                permission_policy=permission_policy
             )
             state.messages.append(tool_message)
             if on_event is not None:
