@@ -56,7 +56,7 @@ class ModelResponseEventTests(unittest.TestCase):
                 response = completion(usage=usage)
                 before = response.model_dump()
                 event = _model_response_event(
-                    response, run_id="run_a", step=2, elapsed_seconds=0.25,
+                    response, run_id="run_a", step=2, elapsed_seconds=0.25, attempt=1,
                 )
                 self.assertEqual((event.prompt_tokens, event.completion_tokens, event.total_tokens), expected)
                 self.assertEqual((event.run_id, event.step, event.elapsed_seconds), ("run_a", 2, 0.25))
@@ -164,7 +164,7 @@ class ModelResponseEventTests(unittest.TestCase):
     def test_cli_serializes_missing_usage_as_null(self):
         stderr = io.StringIO()
         with redirect_stderr(stderr):
-            print_event(_model_response_event(completion(), run_id="run_a", step=1, elapsed_seconds=0.25))
+            print_event(_model_response_event(completion(), run_id="run_a", step=1, elapsed_seconds=0.25, attempt=1))
         payload = json.loads(stderr.getvalue())
         self.assertEqual(payload["kind"], "model_response")
         self.assertIsNone(payload["total_tokens"])

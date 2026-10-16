@@ -327,7 +327,7 @@ All slices require focused mentor-written tests, the full offline suite, and doc
 | P1 (complete) | Report per-run usage | Count reported and unreported usage separately; reset per turn; persist compatible session metadata and show matching CLI/event summaries | Current tracing | agent_loop.py, event.py, session_schema.py, session.py, cli.py; provide any new schema file separately |
 | P2 (complete) | Save structured traces | Optional JSONL destination; retain run/call IDs; handle file closure and write failures explicitly | P1 | trace.py, cli.py |
 | P3 (complete) | Surface model failures | Record failed request attempts and provider error categories; preserve valid history; retain existing CLI error handling | P2 | providers/base.py, providers/deepseek.py, event.py, agent_loop.py, cli.py |
-| P4 | Retry transient model requests | Bounded retries with cancellable backoff; distinguish attempts from successful responses; never retry tool side effects | P3 | retry.py, config.py, agent_loop.py, providers/deepseek.py, cli.py |
+| P4 (complete) | Retry transient model requests | Bounded retries with cancellable backoff; distinguish attempts from successful responses; never retry tool side effects | P3 | retry.py, config.py, event.py, agent_loop.py, cli.py |
 | P5a | Enforce tool permission policy | Decide before handler side effects; deny with correlated feedback; policy is outside prompts and event observers | P4 | permissions.py, tool_registry.py, agent_loop.py |
 | P5b | Confirm tool actions in CLI | Display concrete validated actions; explicit allow/deny; document noninteractive behavior and cancellation | P5a | permissions.py, cli.py |
 | P6 | Bound Bash output during capture | Drain both streams; cap retained output while command runs; preserve cancellation, timeout, and truncation metadata | P5b | tools/bash.py; add process I/O helper only if needed |
@@ -344,13 +344,28 @@ All slices require focused mentor-written tests, the full offline suite, and doc
 
 ### Release checkpoints
 
-- [ ] After P1-P4: response/attempt counters, failures, retries, cancellation and session compatibility agree.
+- [x] After P1-P4: response/attempt counters, failures, retries, cancellation and session compatibility agree.
 - [ ] After P5-P7: permission decisions and output/context limits hold in the CLI workflow.
 - [ ] After P8: a fresh environment can install and demonstrate the CLI product.
 - [ ] After P9-P10: async cancellation, streaming histories and MCP lifecycle work together.
 - [ ] After P11: delegation adds measurable capability without bypassing parent limits.
 
-P1 and P2 are complete at commit 4c64c8e. P3 is complete with 259 passing offline tests. Next assignment: P4, bounded retries for transient model requests; implementation has not started. Evaluation remains paused.
+P1 and P2 are complete at commit 4c64c8e. P3 is complete at dc36e71. P4 is complete with 288 passing offline tests. Next assignment: P5a, tool permission policy before dispatch. Evaluation remains paused.
+
+### P4 Review (2026-10-16)
+
+The mentor added 29 offline tests for retry configuration, bounded waits, model-request retries, cancellation, CLI traces, and signal cleanup. Existing fixture and serialization expectations now include retry configuration and attempt fields. All 288 offline tests pass with none skipped. An in-memory attempt-boundary mutation was detected by the zero-retry regression test without changing product files. No provider API requests were made. Product code remains learner-owned.
+
+Verified behavior includes strict nested policy validation, capped exponential delay, zero-delay operation, monotonic bounded waits, signal-backed cancellation, actual local SIGINT handling, terminal-error propagation, retry exhaustion, per-step attempt resets, unchanged retry histories, exactly-once prior tool execution, response-only usage, incomplete-response handling, and matching CLI stderr/JSONL traces. Default retries remain zero, and SDK retries remain disabled.
+
+- [x] Keep the public `run_agent()` signature compatible and read policy from `limits.retry`.
+- [x] Include the initial attempt when `max_retries=0` and allow exactly `max_retries + 1` attempts.
+- [x] Continue after successful backoff, return `None` after cancelled backoff, and use bare `raise` for terminal failures.
+- [x] Let the helper own request events and use `step=model_calls + 1`.
+- [x] Handle a helper `None` result directly through `_cancel_run()`.
+- [x] Keep only `model.generate()` inside the protected try block.
+- [x] Annotate helper `tools` as the SDK tool declaration list.
+- [x] Pass the retry tests and full offline suite and update behavior documentation.
 
 ### P3 Review (2026-10-14)
 

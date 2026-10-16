@@ -61,6 +61,7 @@ class CLIRuntimeTests(unittest.TestCase):
             command="run", prompt="Inspect README.md", system_prompt=cli.SYSTEM_PROMPT,
             workspace=self.workspace, max_steps=2, max_tool_calls=3, tools=None, max_history_turns=None,
             trace_file=None,
+            max_model_retries=0, retry_base_delay=0.5, retry_max_delay=8.0,
         )
         self.enterContext(patch.object(cli, "parse_args", return_value=self.args))
         self.load_env = self.enterContext(patch.object(cli, "load_dotenv"))

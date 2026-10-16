@@ -20,6 +20,7 @@ from agent_harness.providers.deepseek import DeepSeekModel
 from agent_harness.tool_registry import ToolContext, discover_tools, registry, ToolRegistry
 from agent_harness.session import load_session, save_session
 from agent_harness.trace import serialize_agent_event, JsonlTraceWriter
+from agent_harness.retry import RetryPolicy
 
 SYSTEM_PROMPT = (
     "You are a helpful assistant. "
@@ -69,6 +70,27 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
 
     common_parser = argparse.ArgumentParser(add_help=False)
+
+    common_parser.add_argument(
+        "--max-model-retries",
+        type=int,
+        default=defaults.retry.max_retries,
+        help="Maximum times to retry calling model."
+    )
+
+    common_parser.add_argument(
+        "--retry-base-delay",
+        type=float,
+        default=defaults.retry.base_delay_seconds,
+        help="Base delay seconds between model retries."
+    )
+
+    common_parser.add_argument(
+        "--retry-max-delay",
+        type=float,
+        default=defaults.retry.max_delay_seconds,
+        help="Maximum delay seconds between model retries."
+    )
 
     common_parser.add_argument(
         "--max-history-turns",
@@ -282,6 +304,11 @@ def main(argv: list[str] | None = None) -> int:
             max_steps=args.max_steps,
             max_tool_calls=args.max_tool_calls,
             max_history_turns=args.max_history_turns,
+            retry=RetryPolicy(
+                max_retries=args.max_model_retries,
+                base_delay_seconds=args.retry_base_delay,
+                max_delay_seconds=args.retry_max_delay
+            )
         )
         context = ToolContext(workspace=args.workspace.expanduser())
 

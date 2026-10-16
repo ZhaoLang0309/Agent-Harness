@@ -275,7 +275,7 @@ class EventTests(unittest.TestCase):
             print_event(ModelRequestEvent(run_id="run_001", step=1))
         self.assertEqual(stdout.getvalue(), "")
         self.assertEqual(json.loads(stderr.getvalue()), {
-            "kind": "model_request", "run_id": "run_001", "step": 1,
+            "kind": "model_request", "run_id": "run_001", "step": 1, "attempt": 1,
         })
         self.assertEqual(len(stderr.getvalue().splitlines()), 1)
 

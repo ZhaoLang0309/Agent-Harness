@@ -164,9 +164,23 @@ Each model call that returns a response emits model_response, with the same run_
 
 ## Model Failure Tracing
 
-When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID and step, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. No retries are performed in this release, and SDK retries remain disabled.
+When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID, step and attempt, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. Runtime retries are opt-in; SDK retries remain disabled.
 
-The exception propagates after the event. Failed requests do not fabricate responses, finished events, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 259 offline tests pass; no provider API requests were made during verification.
+Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 288 offline tests pass; no provider API requests were made during verification.
+
+## Model Request Retries
+
+Both commands accept `--max-model-retries` (default 0, range 0-10), `--retry-base-delay` (default 0.5 seconds), and `--retry-max-delay` (default 8 seconds). For example:
+
+```bash
+uv run python -m agent_harness.cli run "Inspect README.md." --max-model-retries 2 --retry-base-delay 0.5 --retry-max-delay 4
+```
+
+A retry limit of 2 allows at most three requests per step. Only retryable `ModelError` instances are retried. Delays double from the base to the configured cap without jitter; delays must be finite and nonnegative, with the cap at least as large as the base. Zero delays are supported. Invalid policies are rejected before constructing the model client.
+
+Model request, response, and failure events include `attempt`, starting at 1 for each step. `model_retry` records the failed attempt and planned delay; cancellation may prevent the next request. The step budget and `model_calls` count successful adapter returns, including incomplete responses. Failed attempts do not consume a step or increase usage coverage counts. Each new step receives its own retry budget.
+
+Backoff polls cancellation at intervals of at most 0.1 seconds. The first Ctrl+C during backoff cancels the run without another model call; a second interrupt retains the existing immediate-interruption behavior. Response latency excludes backoff and earlier failed attempts. Synchronous requests still cannot be cooperatively interrupted while running. Retries do not establish that a failed request was unprocessed or unbilled by the provider. Retry-After handling and jitter are not implemented.
 
 
 ## Per-Run Token Usage

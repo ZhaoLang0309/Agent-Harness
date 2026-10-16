@@ -200,6 +200,6 @@ class ModelFailureTests(unittest.TestCase):
         self.assertEqual(json.loads(serialize_agent_event(event)), {
             "kind": "model_failed", "run_id": "run", "step": 1,
             "elapsed_seconds": 0.25, "category": "timeout", "retryable": True,
-            "message": "Model request timed out.", "status_code": None,
+            "message": "Model request timed out.", "status_code": None, "attempt": 1,
         })
 

@@ -14,6 +14,7 @@ class ModelRequestEvent:
         default="model_request",
         init=False
     )
+    attempt: int = 1
 
 @dataclass(frozen=True)
 class ModelResponseEvent:
@@ -27,6 +28,7 @@ class ModelResponseEvent:
         default="model_response",
         init=False
     )
+    attempt: int = 1
 
 @dataclass(frozen=True)
 class ModelFailedEvent:
@@ -39,6 +41,18 @@ class ModelFailedEvent:
     status_code: int | None = None
     kind: Literal["model_failed"] = field(
         default="model_failed",
+        init=False
+    )
+    attempt: int = 1
+
+@dataclass(frozen=True)
+class ModelRetryEvent:
+    run_id: str
+    step: int
+    attempt: int
+    delay_seconds: float
+    kind: Literal["model_retry"] = field(
+        default="model_retry",
         init=False
     )
 
@@ -81,6 +95,7 @@ type AgentEvent = (
     ModelRequestEvent
     | ModelResponseEvent
     | ModelFailedEvent
+    |ModelRetryEvent
     | ToolStartedEvent
     | ToolFinishedEvent
     | RunFinishedEvent

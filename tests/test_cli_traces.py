@@ -200,3 +200,88 @@ class CLITraceTests(unittest.TestCase):
         self.assertEqual(cli.main(self.argv()), 1)
         self.assertEqual(self.path.read_bytes(), b"")
         self.assertTrue(self.writers[0]._stream.closed)
+
+    def retry_argv(self, retries=2):
+        return self.argv() + ["--max-model-retries", str(retries),
+                              "--retry-base-delay", "0", "--retry-max-delay", "0"]
+
+    def test_retry_trace_correlates_attempts_and_success_usage(self):
+        self.model.generate.side_effect = [
+            ModelError("Timeout", category="timeout", retryable=True), completion(),
+        ]
+        self.assertEqual(cli.main(self.retry_argv()), 0)
+        records = [json.loads(line) for line in self.path.read_text().splitlines()]
+        console = [json.loads(line) for line in self.stderr.getvalue().splitlines() if line.startswith("{")]
+        self.assertEqual(records, console)
+        self.assertEqual([record["kind"] for record in records], [
+            "model_request", "model_failed", "model_retry", "model_request", "model_response", "run_finished",
+        ])
+        self.assertEqual([(record["step"], record["attempt"]) for record in records[:-1]],
+                         [(1, 1), (1, 1), (1, 1), (1, 2), (1, 2)])
+        self.assertEqual(records[-1]["model_calls"], 1)
+        self.assertEqual(records[-1]["usage"]["missing_calls"], 1)
+        self.assertEqual(self.stdout.getvalue(), "Done\n")
+        self.assertEqual(self.model.generate.call_count, 2)
+        self.model.close.assert_called_once()
+        self.assertTrue(self.writers[0]._stream.closed)
+
+    def test_exhausted_retries_exit_one_and_restore_resources(self):
+        previous = signal.getsignal(signal.SIGINT)
+        self.model.generate.side_effect = [
+            ModelError("Timeout", category="timeout", retryable=True),
+            ModelError("Last timeout", category="timeout", retryable=True),
+        ]
+        self.assertEqual(cli.main(self.retry_argv(retries=1)), 1)
+        self.assertEqual(self.model.generate.call_count, 2)
+        records = [json.loads(line) for line in self.path.read_text().splitlines()]
+        self.assertEqual(records[-1]["kind"], "model_failed")
+        self.assertEqual(records[-1]["attempt"], 2)
+        self.assertIn("Error: Last timeout", self.stderr.getvalue())
+        self.assertEqual(self.stdout.getvalue(), "")
+        self.model.close.assert_called_once()
+        self.assertTrue(self.writers[0]._stream.closed)
+        self.assertIs(signal.getsignal(signal.SIGINT), previous)
+
+    def test_invalid_retry_configuration_prevents_model_creation(self):
+        cases = [
+            ["--max-model-retries", "-1"], ["--max-model-retries", "11"],
+            ["--retry-base-delay", "nan"], ["--retry-max-delay", "inf"],
+            ["--retry-base-delay", "-1"], ["--retry-max-delay", "-1"],
+            ["--retry-base-delay", "2", "--retry-max-delay", "1"],
+        ]
+        for options in cases:
+            with self.subTest(options=options):
+                self.assertEqual(cli.main(self.argv() + options), 1)
+        self.create_model.assert_not_called()
+        self.assertFalse(self.path.exists())
+
+    def test_sigint_during_backoff_cancels_without_next_request(self):
+        previous = signal.getsignal(signal.SIGINT)
+        self.model.generate.side_effect = ModelError("Timeout", category="timeout", retryable=True)
+        def wait(**kwargs):
+            signal.raise_signal(signal.SIGINT)
+            return not kwargs["cancel_event"].is_set()
+        with patch("agent_harness.agent_loop.wait_for_retry", side_effect=wait):
+            self.assertEqual(cli.main(self.retry_argv()), 130)
+        self.model.generate.assert_called_once()
+        records = [json.loads(line) for line in self.path.read_text().splitlines()]
+        self.assertEqual(records[-1]["kind"], "run_finished")
+        self.assertEqual(records[-1]["termination_reason"], "cancelled")
+        self.assertEqual(records[-1]["model_calls"], 0)
+        self.assertEqual(records[-1]["usage"]["missing_calls"], 0)
+        self.assertIs(signal.getsignal(signal.SIGINT), previous)
+        self.assertTrue(self.writers[0]._stream.closed)
+
+    def test_second_sigint_during_backoff_interrupts_and_restores_handler(self):
+        previous = signal.getsignal(signal.SIGINT)
+        self.model.generate.side_effect = ModelError("Timeout", category="timeout", retryable=True)
+        def wait(**kwargs):
+            signal.raise_signal(signal.SIGINT)
+            signal.raise_signal(signal.SIGINT)
+            self.fail("Second SIGINT should raise KeyboardInterrupt")
+        with patch("agent_harness.agent_loop.wait_for_retry", side_effect=wait):
+            self.assertEqual(cli.main(self.retry_argv()), 130)
+        self.model.generate.assert_called_once()
+        self.model.close.assert_called_once()
+        self.assertIs(signal.getsignal(signal.SIGINT), previous)
+        self.assertTrue(self.writers[0]._stream.closed)

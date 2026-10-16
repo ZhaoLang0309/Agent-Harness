@@ -12,6 +12,7 @@ from openai.types.chat import (
     ChatCompletion,
     ChatCompletionMessage,
     ChatCompletionMessageParam,
+    ChatCompletionToolParam,
     ChatCompletionToolMessageParam,
     ChatCompletionAssistantMessageParam,
 )
@@ -24,11 +25,13 @@ from agent_harness.providers.base import ChatModel, ModelError
 from agent_harness.tool_registry import ToolContext
 from agent_harness.schema import ToolResult, TerminationReason
 from agent_harness.usage import RunUsage
+from agent_harness.retry import RetryPolicy, retry_delay_seconds, wait_for_retry
 from agent_harness.event import (
     AgentEventHandler, 
     ModelRequestEvent,
     ModelResponseEvent,
     ModelFailedEvent,
+    ModelRetryEvent,
     ToolStartedEvent,
     ToolFinishedEvent,
     RunFinishedEvent
@@ -199,7 +202,8 @@ def _model_response_event(
         *,
         run_id: str,
         step: int,
-        elapsed_seconds: float
+        elapsed_seconds: float,
+        attempt: int
 ) -> ModelResponseEvent:
     if response.usage is not None:
         prompt_tokens = response.usage.prompt_tokens
@@ -213,7 +217,8 @@ def _model_response_event(
         elapsed_seconds=elapsed_seconds,
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_tokens,
-        total_tokens=total_tokens
+        total_tokens=total_tokens,
+        attempt=attempt
     )
 
 def _model_failed_event(
@@ -221,7 +226,8 @@ def _model_failed_event(
         *,
         run_id: str,
         step: int,
-        elapsed_seconds: float
+        elapsed_seconds: float,
+        attempt: int
 ) -> ModelFailedEvent:
     if isinstance(error, ModelError):
         return ModelFailedEvent(
@@ -231,7 +237,8 @@ def _model_failed_event(
             category=error.category,
             retryable=error.retryable,
             message=str(error),
-            status_code=error.status_code
+            status_code=error.status_code,
+            attempt=attempt
         )
     return ModelFailedEvent(
         run_id=run_id,
@@ -240,7 +247,8 @@ def _model_failed_event(
         category="unknown",
         retryable=False,
         message="Model request failed unexpectedly.",
-        status_code=None
+        status_code=None,
+        attempt=attempt
     )
 
 def _assistant_message_to_history(
@@ -362,6 +370,59 @@ def _cancel_run(
         on_event=on_event
     )
 
+def _generate_with_retries(
+        *,
+        model: ChatModel,
+        messages: list[ChatCompletionMessageParam],
+        tools: list[ChatCompletionToolParam],
+        run_id: str,
+        step: int,
+        retry_policy: RetryPolicy,
+        on_event: AgentEventHandler | None = None,
+        cancel_event: Event | None = None
+) -> tuple[ChatCompletion, float, int] | None:
+    for attempt in range(1, retry_policy.max_retries + 2):
+        if cancel_event is not None and cancel_event.is_set():
+            return None
+        if on_event is not None:
+            on_event(ModelRequestEvent(run_id=run_id, step=step, attempt=attempt))
+        if cancel_event is not None and cancel_event.is_set():
+            return None
+        start_time = time.perf_counter()
+        try:
+            response = model.generate(messages=messages, tools=tools)
+        except Exception as error:
+            elapsed_time = time.perf_counter() - start_time
+            if on_event is not None:
+                on_event(_model_failed_event(
+                    error=error, 
+                    run_id=run_id, 
+                    step=step, 
+                    elapsed_seconds=elapsed_time,
+                    attempt=attempt
+                ))
+            if (
+                isinstance(error, ModelError)
+                and error.retryable is True
+                and attempt <= retry_policy.max_retries
+            ):
+                if cancel_event is not None and cancel_event.is_set():
+                    return None
+                delay = retry_delay_seconds(retry_number=attempt, policy=retry_policy)
+                if on_event is not None:
+                    on_event(ModelRetryEvent(
+                        run_id=run_id,
+                        step=step,
+                        attempt=attempt,
+                        delay_seconds=delay
+                    ))
+                if wait_for_retry(delay_seconds=delay, cancel_event=cancel_event):
+                    continue
+                else:
+                    return None
+            raise
+        return response, time.perf_counter() - start_time, attempt
+
 def run_agent(
         *,
         user_input: str,
@@ -395,7 +456,17 @@ def run_agent(
     model_calls = 0
 
     for _ in range(limits.max_steps):
-        if cancel_event is not None and cancel_event.is_set():
+        result = _generate_with_retries(
+            model=model,
+            messages=messages,
+            tools=tools,
+            run_id=run_id,
+            step=model_calls+1,
+            retry_policy=limits.retry,
+            on_event=on_event,
+            cancel_event=cancel_event
+        )
+        if result is None:
             return _cancel_run(
                 messages=messages,
                 model_calls=model_calls,
@@ -405,32 +476,7 @@ def run_agent(
                 pending_call_ids=[],
                 usage=usage
             )
-        if on_event is not None:
-            on_event(ModelRequestEvent(run_id=run_id, step=model_calls+1))
-        if cancel_event is not None and cancel_event.is_set():
-            return _cancel_run(
-                messages=messages,
-                model_calls=model_calls,
-                tool_calls=tool_calls,
-                run_id=run_id,
-                on_event=on_event,
-                pending_call_ids=[],
-                usage=usage
-            )
-        start_time = time.perf_counter()
-        try:
-            response = model.generate(messages=messages, tools=tools)
-        except Exception as error:
-            elapsed_time = time.perf_counter() - start_time
-            if on_event is not None:
-                on_event(_model_failed_event(
-                    error=error, 
-                    run_id=run_id, 
-                    step=model_calls+1, 
-                    elapsed_seconds=elapsed_time
-                ))
-            raise
-        elapsed_time = time.perf_counter() - start_time
+        response, elapsed_time, attempt = result
         model_calls += 1
         usage=_accumulate_usage(usage=usage, response=response)
         if on_event is not None:
@@ -438,7 +484,8 @@ def run_agent(
                 response=response,
                 run_id=run_id,
                 step=model_calls,
-                elapsed_seconds=elapsed_time
+                elapsed_seconds=elapsed_time,
+                attempt=attempt
             ))
         choice = response.choices[0]
         assistant_message = choice.message
