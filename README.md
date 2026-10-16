@@ -43,7 +43,9 @@ Use `--workspace PATH` to select a directory. `--max-steps` limits model calls (
 - Shared JSON value and tool-result payload types.
 - Tool-call dispatcher with JSON parsing, strict parameter models, and expected-error feedback.
 
-The dispatcher and synchronous agent loop are implemented in `agent_loop.py`. Offline fake-model checks cover tool round trips, multiple calls, expected-error feedback, incomplete responses, and model-call limits. The caller supplies the system prompt and tool registry. Tool declarations are generated once per run from that registry; dispatch uses the same instance. The CLI discovers and assembles the built-in tools. The loop uses a `ChatModel` protocol instead of a concrete provider type. Four persistent offline tests now cover direct completion, tool execution on the last allowed step, a full tool round trip with request-history snapshots, and refusing to execute truncated tool calls. The CLI is implemented and covered by offline tests for argument parsing, output, exit codes, and client cleanup. There are 185 tests in total, including event ordering and a CLI integration test with a fake model and a real temporary-file read. Offline tests also cover workspace boundaries, edit matching, deletion, no-op edits, atomic-write failures, and agent dispatch to edit. Tool execution budgets are tested independently of model-step limits, including whole-batch rejection and counting failed dispatch attempts. All 185 offline tests pass. The CLI summary and run-finished event include both model-call and tool-call counts. Distinct file-error codes and scripted-model conflict recovery are also tested; real-model recovery reliability remains unmeasured. Broader loop coverage remains pending; a first live CLI run has been verified from learner-provided output: README heading inspection completed with the expected heading and path after two model calls. The CLI now exposes model-request, tool-started, tool-finished, and run-finished events. A learner-provided live trace on 2026-10-10 verified one successful `read` call on step 1, a second model request, and normal completion, with matching run and call IDs. The answer reported the expected README heading and path. A learner-reported live edit smoke check also completed read/edit/read and changed a disposable file from draft to ready. The earlier addition example and test suite are not present in the current source tree.
+The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, and opt-in model retries. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 288 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, and session compatibility.
+
+Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
 The Bash tool executes local commands. A working directory is not a sandbox. Bash cancellation and timeouts terminate its POSIX process group. Bounded capture memory and runtime permission controls are future work.
 
@@ -60,8 +62,13 @@ uv run python -m unittest discover -s tests -v
 - `src/agent_harness/validation.py`: shared positive-integer and nonblank-string constraints.
 - `src/agent_harness/config.py`: strict, immutable run limits with reusable positive-integer constraints.
 - `src/agent_harness/schema.py`: JSON values and success/failure payloads.
-- `src/agent_harness/agent_loop.py`: tool-call execution, message conversion, and the bounded host loop.
-- `src/agent_harness/cli.py`: command-line entry point, JSON event display, and model-client lifecycle.
+- `src/agent_harness/agent_loop.py`: the bounded host loop and model/tool orchestration.
+- `src/agent_harness/run_state.py`: run outcomes, per-run bookkeeping, and shared finish/cancel paths.
+- `src/agent_harness/model_call.py`: model attempt events, retries, and adapter timing.
+- `src/agent_harness/dispatch.py`: tool-call validation, execution, and correlated feedback.
+- `src/agent_harness/history.py`: copied conversation context and assistant-message conversion.
+- `src/agent_harness/cli.py`: command execution, JSON event display, interrupts, and resource lifecycle.
+- `src/agent_harness/cli_args.py`: command-line argument parsing and defaults.
 - `src/agent_harness/session_schema.py`: strict session envelopes and discriminated message models.
 - `src/agent_harness/event.py`: immutable lifecycle events and callback contract.
 - `src/agent_harness/providers/deepseek.py`: model transport and connection example.
@@ -70,6 +77,7 @@ uv run python -m unittest discover -s tests -v
 - `src/agent_harness/workspace.py`: shared existing-file validation and atomic text writing.
 - `src/agent_harness/tools/`: built-in Bash, file-reading, and exact-text editing tools.
 - `docs/schemas.md`: contract semantics and public reference.
+- `docs/architecture.md`: module responsibilities, runtime flow, and a VS Code reading order.
 - `tasks/plan.md`: product and learning roadmap.
 - `tasks/todo.md`: current exercises and checkpoints.
 

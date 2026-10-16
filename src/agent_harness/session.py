@@ -7,7 +7,7 @@ from typing import cast
 
 from openai.types.chat import ChatCompletionMessageParam
 
-from agent_harness.agent_loop import AgentRun
+from agent_harness.run_state import AgentRun
 from agent_harness.usage import RunUsage
 from agent_harness.session_schema import (
     AssistantMessage,

@@ -261,7 +261,7 @@ class CLITraceTests(unittest.TestCase):
         def wait(**kwargs):
             signal.raise_signal(signal.SIGINT)
             return not kwargs["cancel_event"].is_set()
-        with patch("agent_harness.agent_loop.wait_for_retry", side_effect=wait):
+        with patch("agent_harness.model_call.wait_for_retry", side_effect=wait):
             self.assertEqual(cli.main(self.retry_argv()), 130)
         self.model.generate.assert_called_once()
         records = [json.loads(line) for line in self.path.read_text().splitlines()]
@@ -279,7 +279,7 @@ class CLITraceTests(unittest.TestCase):
             signal.raise_signal(signal.SIGINT)
             signal.raise_signal(signal.SIGINT)
             self.fail("Second SIGINT should raise KeyboardInterrupt")
-        with patch("agent_harness.agent_loop.wait_for_retry", side_effect=wait):
+        with patch("agent_harness.model_call.wait_for_retry", side_effect=wait):
             self.assertEqual(cli.main(self.retry_argv()), 130)
         self.model.generate.assert_called_once()
         self.model.close.assert_called_once()

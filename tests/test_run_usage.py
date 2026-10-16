@@ -10,13 +10,14 @@ from unittest.mock import Mock
 from openai.types.chat import ChatCompletion
 from pydantic import ValidationError
 
-from agent_harness.agent_loop import AgentRun, _accumulate_usage, _cancel_run, run_agent
+from agent_harness.agent_loop import AgentRun, run_agent
+from agent_harness.run_state import RunState
 from agent_harness.cli import _format_run_summary, print_event
 from agent_harness.config import RunLimits
 from agent_harness.event import RunFinishedEvent
 from agent_harness.session import load_session, save_session
 from agent_harness.tool_registry import ToolContext, ToolRegistry
-from agent_harness.usage import RunUsage
+from agent_harness.usage import RunUsage, accumulate_usage
 
 
 def response(*, usage=None, calls=0, incomplete=False):
@@ -78,7 +79,7 @@ class RunUsageTests(unittest.TestCase):
             completion = response(usage=data)
             before = completion.model_dump()
             original = usage.model_dump()
-            updated = _accumulate_usage(usage, completion)
+            updated = accumulate_usage(usage, completion)
             self.assertEqual(usage.model_dump(), original)
             self.assertEqual(completion.model_dump(), before)
             self.assertIsNot(updated, usage)
@@ -146,10 +147,10 @@ class RunUsageTests(unittest.TestCase):
 
     def test_cancel_helper_carries_given_usage(self):
         usage = RunUsage(**REPORTED, reported_calls=1)
-        run = _cancel_run(
+        run = RunState(
             messages=[], model_calls=1, tool_calls=0, run_id="run_a",
-            on_event=self.events.append, pending_call_ids=[], usage=usage,
-        )
+            on_event=self.events.append, usage=usage,
+        ).cancel()
         self.assert_usage(run, usage)
 
     def test_usage_resets_after_session_restore(self):

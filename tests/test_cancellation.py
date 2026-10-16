@@ -7,7 +7,8 @@ from unittest.mock import Mock
 
 from openai.types.chat import ChatCompletion
 
-from agent_harness.agent_loop import _cancel_run, run_agent
+from agent_harness.agent_loop import run_agent
+from agent_harness.run_state import RunState
 from agent_harness.config import RunLimits
 from agent_harness.event import RunFinishedEvent, ToolFinishedEvent
 from agent_harness.tool_registry import ToolArguments, ToolContext, ToolRegistry
@@ -172,11 +173,12 @@ class CancellationTests(unittest.TestCase):
 
     def test_cancel_helper_appends_feedback_and_preserves_existing_counts(self) -> None:
         messages = [{"role": "user", "content": "Task"}]
-        result = _cancel_run(messages=messages, model_calls=2, tool_calls=1,
-                             run_id="run_1", on_event=self.events.append, pending_call_ids=["b", "c"])
+        state = RunState(messages=messages, model_calls=2, tool_calls=1,
+                         run_id="run_1", on_event=self.events.append)
+        result = state.cancel(["b", "c"])
         self.assertIs(result.messages, messages)
         self.assertEqual((result.model_calls, result.tool_calls), (2, 1))
         self.assertEqual([message["tool_call_id"] for message in messages[1:]], ["b", "c"])
         self.assertEqual(self.events, [RunFinishedEvent(
-            run_id="run_1", model_calls=2, tool_calls=1, termination_reason="cancelled",
+            run_id="run_1", model_calls=2, tool_calls=1, termination_reason="cancelled", usage=state.usage,
         )])

@@ -7,7 +7,8 @@ from unittest.mock import Mock, patch
 
 from openai.types.chat import ChatCompletion
 
-from agent_harness.agent_loop import _generate_with_retries, run_agent
+from agent_harness.agent_loop import run_agent
+from agent_harness.model_call import generate_with_retries
 from agent_harness.config import RunLimits
 from agent_harness.providers.base import ModelError
 from agent_harness.retry import RetryPolicy
@@ -38,10 +39,10 @@ class GenerateRetryTests(unittest.TestCase):
         self.model.generate.return_value = response()
         self.events = []
         self.cancel = Event()
-        self.wait = self.enterContext(patch("agent_harness.agent_loop.wait_for_retry", return_value=True))
+        self.wait = self.enterContext(patch("agent_harness.model_call.wait_for_retry", return_value=True))
 
     def execute(self, *, retries=2, observer=None):
-        return _generate_with_retries(
+        return generate_with_retries(
             model=self.model, messages=[{"role": "user", "content": "Observe."}], tools=[],
             run_id="run", step=1, retry_policy=RetryPolicy(max_retries=retries),
             on_event=self.events.append if observer is None else observer, cancel_event=self.cancel,
@@ -148,14 +149,14 @@ class GenerateRetryTests(unittest.TestCase):
 
     def test_timing_covers_only_successful_generate(self):
         self.model.generate.side_effect = [temporary_error(), response()]
-        with patch("agent_harness.agent_loop.time.perf_counter", side_effect=[10, 11, 20, 20.25]):
+        with patch("agent_harness.model_call.time.perf_counter", side_effect=[10, 11, 20, 20.25]):
             result = self.execute()
         self.assertEqual(result[1], 0.25)
         self.assertEqual(self.events[1].elapsed_seconds, 1)
 
     def test_elapsed_time_failure_is_not_reported_as_generate_failure(self):
         error = RuntimeError("Clock failed")
-        with patch("agent_harness.agent_loop.time.perf_counter", side_effect=[10, error, 11]):
+        with patch("agent_harness.model_call.time.perf_counter", side_effect=[10, error, 11]):
             with self.assertRaises(RuntimeError) as caught:
                 self.execute()
         self.assertIs(caught.exception, error)
@@ -169,7 +170,7 @@ class RuntimeRetryTests(unittest.TestCase):
         self.events = []
         self.cancel = Event()
         self.registry = ToolRegistry()
-        self.wait = self.enterContext(patch("agent_harness.agent_loop.wait_for_retry", return_value=True))
+        self.wait = self.enterContext(patch("agent_harness.model_call.wait_for_retry", return_value=True))
 
     def execute(self, *, retries=2, steps=2, observer=None):
         return run_agent(

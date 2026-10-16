@@ -9,7 +9,8 @@ from unittest.mock import Mock, patch
 from openai.types.chat import ChatCompletion
 
 from agent_harness.config import RunLimits
-from agent_harness.agent_loop import AgentRun, _finish_run, run_agent
+from agent_harness.agent_loop import AgentRun, run_agent
+from agent_harness.run_state import RunState
 from agent_harness.cli import print_event
 from agent_harness.event import (
     AgentEvent, ModelRequestEvent, ToolStartedEvent, ToolFinishedEvent, RunFinishedEvent,
@@ -84,21 +85,27 @@ class EventTests(unittest.TestCase):
                     messages=[{"role": "user", "content": "Inspect files."}],
                 )
                 events: list[AgentEvent] = []
-                returned = _finish_run(
-                    result=result, run_id="run_001", on_event=events.append,
+                state = RunState(
+                    messages=result.messages, model_calls=2,
+                    run_id="run_001", on_event=events.append,
                 )
-                self.assertIs(returned, result)
+                returned = state.finish(reason, answer=result.answer)
+                self.assertIs(returned.messages, result.messages)
+                self.assertEqual(returned.answer, result.answer)
+                self.assertEqual(returned.termination_reason, result.termination_reason)
                 self.assertEqual(events, [RunFinishedEvent(
-                    run_id="run_001", model_calls=2, termination_reason=reason,
+                    run_id="run_001", model_calls=2, termination_reason=reason, usage=state.usage,
                 )])
                 self.assertEqual(result.messages, [
                     {"role": "user", "content": "Inspect files."},
                 ])
 
-    def test_finish_helper_without_callback_preserves_identity(self) -> None:
-        result = AgentRun("Done", "completed", 1, [])
-        returned = _finish_run(result=result, run_id="run_001", on_event=None)
-        self.assertIs(returned, result)
+    def test_finish_without_callback_preserves_history_and_usage(self) -> None:
+        state = RunState(messages=[], model_calls=1, run_id="run_001")
+        returned = state.finish("completed", answer="Done")
+        self.assertIs(returned.messages, state.messages)
+        self.assertIs(returned.usage, state.usage)
+        self.assertEqual(returned.answer, "Done")
 
     def test_started_events_precede_each_tool_execution(self) -> None:
         response = ChatCompletion(

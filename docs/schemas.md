@@ -10,12 +10,12 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | `providers/base.py` | `ChatModel` | Structural model interface with a `generate()` method |
 | `schema.py` | `JSONValue`, `ToolOutput`, `ToolError`, `ToolSuccess`, `ToolFailure`, `ToolResult` | Serializable outputs and result payloads |
 | `tool_registry.py` | `ToolHandler`, `ToolContext`, `ToolDefinition` | Tool execution and registration interfaces |
-| `agent_loop.py` | `AgentRun` | Host run outcome |
+| `run_state.py` | `AgentRun`, `RunState` | Host run outcome and per-run bookkeeping; `AgentRun` remains importable from `agent_loop.py` |
 | `session_schema.py` | `SessionPayload`, `SessionRun`, `SessionMessage` | Validated storage envelope and text/function message structures |
 
 These annotations do not validate values at runtime. The dispatcher and individual handlers perform runtime checks.
 
-The loop accepts `ChatModel` instead of the concrete DeepSeek adapter. Implementations need a compatible `generate()` method, not inheritance from the protocol. The interface still uses OpenAI SDK message and response types; it decouples provider implementations without introducing a provider-neutral message format. Offline execution with a fake model has been checked; static protocol conformance has not yet been checked by a type checker.
+The loop accepts `ChatModel` instead of the concrete DeepSeek adapter. Implementations need a compatible `generate()` method, not inheritance from the protocol. The interface still uses OpenAI SDK message and response types; it decouples provider implementations without introducing a provider-neutral message format. Offline execution with a fake model has been checked; static protocol conformance has not yet been checked by a type checker. See [Runtime Architecture](architecture.md) for module ownership and execution order after the P4 refactor.
 
 `schema.py` remains independent of execution modules. `ToolOutput` lives there because it is a data-only alias. `ToolHandler` describes a callable interface and belongs with the tool execution context. A future precise callable type may reference `ToolContext`; importing that context into `schema.py` would create a circular dependency because the registry already imports shared types from the schema.
 
@@ -340,7 +340,7 @@ All 288 offline tests pass. Coverage includes SDK normalization through the adap
 
 `retry_delay_seconds()` doubles the base for each extra retry and caps the delay. `wait_for_retry()` uses a monotonic deadline and sleeps in slices of at most 0.1 seconds, polling `cancel_event.is_set()` so the CLI's signal-backed flag is observed. It returns false on cancellation and true after the delay, including zero delay, without clearing the event. It does not catch `KeyboardInterrupt`.
 
-`_generate_with_retries()` owns request, failure, and retry events. A step permits at most `max_retries + 1` attempts, numbered from 1. Retry eligibility requires a `ModelError`, `retryable is True`, and remaining budget. Otherwise the current exception is rethrown with bare `raise`, even if the failure callback also requested cancellation. Eligible retries check cancellation after the failed event, during backoff, and before the next request. Callback and waiting errors propagate without being classified as model failures.
+`model_call.generate_with_retries()` owns request, failure, and retry events. A step permits at most `max_retries + 1` attempts, numbered from 1. Retry eligibility requires a `ModelError`, `retryable is True`, and remaining budget. Otherwise the current exception is rethrown with bare `raise`, even if the failure callback also requested cancellation. Eligible retries check cancellation after the failed event, during backoff, and before the next request. Callback and waiting errors propagate without being classified as model failures.
 
 The helper returns a response, that attempt's adapter elapsed time, and attempt number on success; it returns `None` on cooperative cancellation. `run_agent()` turns that cancellation into its existing outcome, or increments response counters and usage before emitting the successful response event. Each step resets retry state. Histories and tool declarations are reused within a step, and tool execution stays outside the retry loop. Failed attempts consume neither the logical step budget nor response usage coverage. Session version 1 and `AgentRun` remain unchanged. Model request/response/failure events add a defaulted `attempt=1`; `ModelRetryEvent` carries `run_id`, `step`, the failed `attempt`, `delay_seconds`, and fixed `kind="model_retry"`. This event describes a plan and does not guarantee another dispatch.
 

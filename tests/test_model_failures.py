@@ -62,7 +62,7 @@ class ModelFailureTests(unittest.TestCase):
             return next(ticks)
         ticks = iter([10.0, 10.25])
         self.model.generate.side_effect = generate
-        with patch("agent_harness.agent_loop.time.perf_counter", side_effect=clock):
+        with patch("agent_harness.model_call.time.perf_counter", side_effect=clock):
             with self.assertRaises(ModelError) as caught:
                 self.execute(observer=observe)
         self.assertIs(caught.exception, self.error)

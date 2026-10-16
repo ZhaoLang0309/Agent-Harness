@@ -1,0 +1,144 @@
+"""CLI arguments and defaults, independent of clients and command execution."""
+
+import argparse
+from pathlib import Path
+
+from agent_harness.config import RunLimits
+from agent_harness.validation import require_nonblank_string, require_positive_integer
+
+
+SYSTEM_PROMPT = (
+    "You are a helpful assistant. "
+    "Use the available tools when needed to complete the user's request."
+)
+
+
+def positive_integer(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(
+            "Must be a positive integer."
+        ) from error
+
+    try:
+        return require_positive_integer(number, name="Value")
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("Must be a positive integer.") from error
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    defaults = RunLimits()
+    parser = argparse.ArgumentParser(
+        description="Run an AI agent in a local workspace"
+    )
+
+    common_parser = argparse.ArgumentParser(add_help=False)
+
+    common_parser.add_argument(
+        "--max-model-retries",
+        type=int,
+        default=defaults.retry.max_retries,
+        help="Maximum times to retry calling model."
+    )
+
+    common_parser.add_argument(
+        "--retry-base-delay",
+        type=float,
+        default=defaults.retry.base_delay_seconds,
+        help="Base delay seconds between model retries."
+    )
+
+    common_parser.add_argument(
+        "--retry-max-delay",
+        type=float,
+        default=defaults.retry.max_delay_seconds,
+        help="Maximum delay seconds between model retries."
+    )
+
+    common_parser.add_argument(
+        "--max-history-turns",
+        type=positive_integer,
+        default=defaults.max_history_turns,
+        help="Maximum conversation turns in context, including the current turn."
+    )
+
+    common_parser.add_argument(
+        "--system-prompt",
+        type=str,
+        default=SYSTEM_PROMPT
+    )
+
+    common_parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=Path.cwd(),
+        help="Workspace directory. Default to the current directory."
+    )
+
+    common_parser.add_argument(
+        "--max-steps",
+        type=positive_integer,
+        default=defaults.max_steps,
+        help=f"Maximum model calls. Default to {defaults.max_steps}."
+    )
+
+    common_parser.add_argument(
+        "--max-tool-calls",
+        type=positive_integer,
+        default=defaults.max_tool_calls,
+        help=f"Maximum tool calls. Default to {defaults.max_tool_calls}."
+    )
+
+    common_parser.add_argument(
+        "--tools",
+        nargs="*",
+        default=None,
+        metavar="NAME",
+        help="Expose only the named tools. Supply no names to disable tools."
+    )
+
+    common_parser.add_argument(
+        "--trace-file",
+        type=Path,
+        default=None,
+        help="Append lifecycle events to a JSONL file."
+    )
+
+    subparsers = parser.add_subparsers(
+        dest="command",
+        required=True
+    )
+
+    run_parser = subparsers.add_parser(
+        "run",
+        parents=[common_parser]
+    )
+
+    chat_parser = subparsers.add_parser(
+        "chat",
+        parents=[common_parser]
+    )
+
+    run_parser.add_argument(
+        "prompt",
+        type=str
+    )
+
+    chat_parser.add_argument(
+        "--session-file",
+        type=Path,
+        default=None,
+        help="Load and save an interactive session."
+    )
+
+    args = parser.parse_args(argv)
+    try:
+        args.system_prompt = require_nonblank_string(args.system_prompt, name="System prompt")
+        if args.command == "run":
+            args.prompt = require_nonblank_string(args.prompt, name="Prompt")
+    except ValueError as error:
+        parser.error(str(error))
+
+
+    return args

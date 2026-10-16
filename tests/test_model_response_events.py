@@ -9,7 +9,8 @@ from unittest.mock import Mock, patch
 
 from openai.types.chat import ChatCompletion
 
-from agent_harness.agent_loop import _model_response_event, run_agent
+from agent_harness.agent_loop import run_agent
+from agent_harness.model_call import model_response_event
 from agent_harness.cli import print_event
 from agent_harness.config import RunLimits
 from agent_harness.event import ModelResponseEvent
@@ -55,7 +56,7 @@ class ModelResponseEventTests(unittest.TestCase):
             with self.subTest(usage=usage):
                 response = completion(usage=usage)
                 before = response.model_dump()
-                event = _model_response_event(
+                event = model_response_event(
                     response, run_id="run_a", step=2, elapsed_seconds=0.25, attempt=1,
                 )
                 self.assertEqual((event.prompt_tokens, event.completion_tokens, event.total_tokens), expected)
@@ -84,7 +85,7 @@ class ModelResponseEventTests(unittest.TestCase):
 
         ticks = iter([("start", 10), ("end", 10.25)])
         self.model.generate.side_effect = generate
-        with patch("agent_harness.agent_loop.time.perf_counter", side_effect=clock):
+        with patch("agent_harness.model_call.time.perf_counter", side_effect=clock):
             result = self.execute(observe)
         self.assertEqual(result.model_calls, 1)
         response = self.events[1]
@@ -113,7 +114,7 @@ class ModelResponseEventTests(unittest.TestCase):
             if event.kind == "model_request":
                 self.cancel.set()
 
-        with patch("agent_harness.agent_loop.time.perf_counter") as clock:
+        with patch("agent_harness.model_call.time.perf_counter") as clock:
             result = self.execute(observe)
         self.assertEqual(result.model_calls, 0)
         self.assertFalse(any(isinstance(event, ModelResponseEvent) for event in self.events))
@@ -164,7 +165,7 @@ class ModelResponseEventTests(unittest.TestCase):
     def test_cli_serializes_missing_usage_as_null(self):
         stderr = io.StringIO()
         with redirect_stderr(stderr):
-            print_event(_model_response_event(completion(), run_id="run_a", step=1, elapsed_seconds=0.25, attempt=1))
+            print_event(model_response_event(completion(), run_id="run_a", step=1, elapsed_seconds=0.25, attempt=1))
         payload = json.loads(stderr.getvalue())
         self.assertEqual(payload["kind"], "model_response")
         self.assertIsNone(payload["total_tokens"])
