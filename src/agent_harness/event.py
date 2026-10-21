@@ -91,14 +91,27 @@ class RunFinishedEvent:
     tool_calls: int = 0
     usage: RunUsage | None = None
 
+@dataclass(frozen=True)
+class ContextEstimatedEvent:
+    run_id: str
+    step: int
+    estimated_input_tokens: int
+    method: str
+    max_input_tokens: int | None
+    kind: Literal["context_estimated"] = field(
+        default="context_estimated",
+        init=False
+    )
+
 type AgentEvent = (
     ModelRequestEvent
     | ModelResponseEvent
     | ModelFailedEvent
-    |ModelRetryEvent
+    | ModelRetryEvent
     | ToolStartedEvent
     | ToolFinishedEvent
     | RunFinishedEvent
+    | ContextEstimatedEvent
 )
 
 type AgentEventHandler = Callable[[AgentEvent], None]

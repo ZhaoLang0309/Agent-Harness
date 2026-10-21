@@ -46,8 +46,9 @@ Use `--workspace PATH` to select a directory. `--approval-mode ask` is the defau
 - Tool-call dispatcher with JSON parsing, strict parameter models, and expected-error feedback.
 - Caller-supplied per-run tool permission policy, evaluated after validation and before handler execution.
 - Bounded Bash output capture while continuously draining stdout and stderr.
+- Injectable context estimates and optional input-budget checks before each model step.
 
-The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and CLI confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 383 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, and session compatibility.
+The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, CLI confirmation, and optional context input budgets. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 416 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting, and session compatibility.
 
 Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
@@ -72,6 +73,8 @@ uv run python -m unittest discover -s tests -v
 ## Read
 
 - `src/agent_harness/validation.py`: shared field constraints, strict/frozen model policies, and raw boundary validators.
+- `src/agent_harness/context.py`: context estimate snapshots, injectable estimators, and input-budget comparison.
+- `src/agent_harness/context_serialization.py`: deterministic UTF-8 JSON sizing for the baseline estimate.
 - `src/agent_harness/config.py`: strict, immutable run limits with reusable positive-integer constraints.
 - `src/agent_harness/schema.py`: JSON values and success/failure payloads.
 - `src/agent_harness/agent_loop.py`: the bounded host loop and model/tool orchestration.
@@ -155,7 +158,7 @@ This retains at most two completed turns before each new input. Tool requests an
 
 ## Python Runtime Configuration
 
-The Python entry points `run_agent()` and `run_interactive()` require a `limits=RunLimits(...)` argument instead of separate limit keywords. `RunLimits()` supplies the defaults. Strict validation rejects coercion, nonpositive limits, and unknown fields. CLI option names remain unchanged; the CLI constructs one limits object before creating a model client and reuses it across interactive turns. Session storage and events retain their existing formats.
+The Python entry points `run_agent()` and `run_interactive()` require a `limits=RunLimits(...)` argument instead of separate limit keywords. `RunLimits()` supplies the defaults. Strict validation rejects coercion, nonpositive limits, and unknown fields. The CLI constructs one limits object before creating a model client and reuses it across interactive turns. Session version 1 is retained. Optional context accounting adds an event only when enabled through the Python runtime; CLI context flags remain future work.
 
 ```python
 from agent_harness.config import RunLimits
@@ -170,6 +173,16 @@ Tool parameter models live beside their handlers. Registration takes `arguments_
 Raw prompt, call-ID, tool-name, and workspace-path boundaries reuse the same nonblank-string constraint through a cached Pydantic `TypeAdapter`. Values are validated without stripping their content. Interactive blank-line skipping and command recognition remain input-control behavior.
 
 The Python runtime accepts `cancel_event: threading.Event | None` for cooperative cancellation. It returns `cancelled`, preserves executed observations, and records matching failure feedback for skipped tools. Each run passes its event to a separate `ToolContext` without changing the caller's context. Bash observes this event while waiting; synchronous model calls and tools that do not observe it still finish before runtime checkpoints handle cancellation. The CLI bridges Ctrl+C to cooperative cancellation during each turn and restores the previous handler afterward.
+
+## Context Input Budgets
+
+Python callers can set `RunLimits(max_input_tokens=8000)` to check an estimated input budget before every logical model step. The runtime measures the actual prepared history after turn trimming and includes selected tool declarations. Tool results are remeasured before the next request; retries within the same step share one estimate. An estimate equal to the budget is allowed; a larger estimate returns `context_limit_exceeded` without sending that request. Current observations and counters are retained, and the previous completed session remains unchanged.
+
+`run_agent(context_estimator=...)` accepts an object implementing `estimate(*, messages, tools) -> ContextEstimate`. The snapshot requires `estimated_input_tokens` and `method`, using the shared strict/frozen validation policy. Estimators receive deep-copied inputs; invalid returns and estimator errors propagate before model dispatch. An explicit estimator without a budget enables observation only. With neither estimator nor budget, accounting is disabled and existing event order is retained.
+
+When a budget is supplied without an estimator, `JsonHeuristicEstimator` measures a deterministic UTF-8 JSON representation and divides its byte size by four, rounding up. Its method is `json-utf8-div4-v1`. This is approximate, may undercount, and does not guarantee provider acceptance. Callers can inject model-specific estimators. The input budget does not reserve output tokens or represent a provider's full context window.
+
+The `context_estimated` event reports the upcoming request step, estimate, method, and optional budget. It contains no prompt or tool contents. Cancellation is checked before/after estimation and after the event callback; cancellation takes precedence over limit rejection. Estimated tokens never fill or accumulate provider usage. P7a supplies Python runtime accounting; automatic compaction and CLI context configuration are P7b work. See [Context Accounting](docs/schemas.md#context-accounting-and-input-budgets) for the full contract.
 
 ## CLI Cancellation
 
@@ -192,7 +205,7 @@ Each model call that returns a response emits model_response, with the same run_
 
 When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID, step and attempt, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. Runtime retries are opt-in; SDK retries remain disabled.
 
-Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 383 offline tests pass; no provider API requests were made during verification.
+Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 416 offline tests pass; no provider API requests were made during verification.
 
 ## Model Request Retries
 

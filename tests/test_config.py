@@ -16,16 +16,18 @@ class RunLimitsTests(unittest.TestCase):
     def test_defaults_and_custom_limits(self) -> None:
         self.assertEqual(RunLimits().model_dump(), {
             "max_steps": 10, "max_tool_calls": 20, "max_history_turns": None,
+            "max_input_tokens": None,
             "retry": {"max_retries": 0, "base_delay_seconds": 0.5, "max_delay_seconds": 8.0},
         })
         limits = RunLimits(max_steps=2, max_tool_calls=3, max_history_turns=1)
         self.assertEqual(limits.model_dump(), {
             "max_steps": 2, "max_tool_calls": 3, "max_history_turns": 1,
+            "max_input_tokens": None,
             "retry": {"max_retries": 0, "base_delay_seconds": 0.5, "max_delay_seconds": 8.0},
         })
 
     def test_all_integer_fields_reject_coercion_and_nonpositive_values(self) -> None:
-        for name in ["max_steps", "max_tool_calls", "max_history_turns"]:
+        for name in ["max_steps", "max_tool_calls", "max_history_turns", "max_input_tokens"]:
             for value in [True, False, "3", 3.0, 1.5, 0, -1, [], {}]:
                 with self.subTest(name=name, value=value), self.assertRaises(ValidationError):
                     RunLimits(**{name: value})

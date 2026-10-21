@@ -11,6 +11,7 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | `schema.py` | `JSONValue`, `ToolOutput`, `ToolError`, `ToolSuccess`, `ToolFailure`, `ToolResult` | Serializable outputs and result payloads |
 | `tool_registry.py` | `ToolHandler`, `ToolContext`, `ToolDefinition` | Tool execution and registration interfaces |
 | `permissions.py` | `ToolPermissionRequest`, `PermissionDecision`, `ToolPermissionPolicy` | Validated action snapshot and caller-owned permission decisions |
+| `context.py` | `ContextEstimate`, `ContextEstimator`, `JsonHeuristicEstimator` | Strict input-estimate snapshots, estimator interface, and baseline heuristic |
 | `run_state.py` | `AgentRun`, `RunState` | Host run outcome and per-run bookkeeping; `AgentRun` remains importable from `agent_loop.py` |
 | `session_schema.py` | `SessionPayload`, `SessionRun`, `SessionMessage` | Validated storage envelope and text/function message structures |
 
@@ -124,7 +125,7 @@ P5b passes all 345 offline tests with none skipped. Its 34 added checks cover fo
 | Field | Type | Intended meaning |
 | --- | --- | --- |
 | `answer` | `str | None` | Final answer, or `None` when no final answer was produced |
-| `termination_reason` | `TerminationReason` | Completion, model-step exhaustion, incomplete response, or tool-budget rejection |
+| `termination_reason` | `TerminationReason` | Completion, cancellation, model-step exhaustion, incomplete response, tool-budget rejection, or context-limit rejection |
 | `model_calls` | `int` | Number of model calls made during the run |
 | `messages` | `list[ChatCompletionMessageParam]` | Ordered provider-compatible history |
 | `tool_calls` | `int` | Dispatcher attempts, including expected failures; defaults to 0 |
@@ -152,6 +153,7 @@ When the final allowed model response requests tools within the remaining tool b
 
 | Event | Timing and payload |
 | --- | --- |
+| `ContextEstimatedEvent` | When accounting is enabled, before a logical model step; upcoming step number, estimated input tokens, method, and optional input budget |
 | `ModelRequestEvent` | Before a model request; `step=model_calls + 1`, per-step `attempt` starting at 1 |
 | `ModelResponseEvent` | After a successful adapter return; matching run/step/attempt, adapter elapsed time, and per-response token usage |
 | `ModelFailedEvent` | After an adapter exception; matching run/step/attempt, adapter elapsed time, safe description, category, retryability, and optional HTTP status |
@@ -263,6 +265,29 @@ All 134 offline tests pass. Tests cover fresh conversations, limits of one or se
 `run_agent()` and `run_interactive()` require a validated `limits: RunLimits` object. The previous standalone limit keywords have been removed. Internal history preparation still receives the individual history limit. The CLI retains integer text parsing and argparse errors, derives defaults from the model, and constructs the run configuration before workspace/client initialization. Validation errors are handled by the existing `ValueError` path. This change does not alter message, result, event, or session-file schemas.
 
 All 141 offline tests pass, covering strict integer validation, immutable configuration, unknown fields, pre-client validation, and reuse of one configuration across turns, alongside existing budget, history, and persistence behavior. Runtime APIs assume supplied configuration objects were constructed through normal validation.
+
+## Context Accounting and Input Budgets
+
+The Python runtime accepts `context_estimator: ContextEstimator | None`. `RunLimits.max_input_tokens: PositiveInteger | None` defaults to None and supplies an optional per-request input budget. The value is not a cumulative run budget or a provider context-window declaration, and it does not reserve or enforce output tokens. P7a does not expose CLI flags or automatically remove, truncate, or summarize messages.
+
+| Input budget | Explicit estimator | Behavior |
+| --- | --- | --- |
+| None | None | Accounting disabled; no extra context events |
+| None | Supplied | Estimate and observe without limit rejection |
+| Supplied | None | Use JsonHeuristicEstimator and check the limit |
+| Supplied | Supplied | Use the caller's estimator and check the limit |
+
+`ContextEstimate(FrozenModel)` requires `estimated_input_tokens: NonnegativeInteger` and `method: NonblankString`. Both fields are required; coercion, extra fields, and field reassignment are rejected. `ContextEstimator.estimate(*, messages, tools)` must return that model. `estimate_context()` passes independent deep copies of the complete prepared messages and selected tool declarations. A non-model return raises `TypeError("Context estimator must return ContextEstimate.")`; estimator errors propagate. A falsey estimator object remains supplied. Primitive constraints come from validation.py rather than being redefined in context.py.
+
+The baseline serializes a JSON object containing messages and tools, with sorted keys, compact separators, ensure_ascii=False, and nonfinite values rejected. It measures UTF-8 bytes and divides by four, rounding up, using method `json-utf8-div4-v1`. This is an estimator representation, not provider wire serialization. The heuristic is not calibrated to a particular provider/model and is not guaranteed to equal or upper-bound actual token counts. Callers can inject model-specific estimates; a passed local budget check does not guarantee provider acceptance.
+
+Before each logical model step, the loop checks cancellation, obtains an estimate if enabled, checks cancellation again, emits ContextEstimatedEvent, checks callback-requested cancellation, and compares against the input budget. Only a value strictly greater than the budget returns `context_limit_exceeded`; equality is allowed. Cancellation takes precedence over limit rejection. Cancellation during estimation produces no estimate event; invalid returns and estimator exceptions still propagate rather than being treated as cancellation.
+
+The event uses kind `context_estimated` and includes run_id, upcoming step=`model_calls + 1`, estimated_input_tokens, method, and max_input_tokens (possibly null). It carries no prompt, tool arguments, or observations. Retries within a logical step share one estimate and event. Tool feedback causes a new estimate at the next step; no unused request is measured after the final allowed step. Estimator/estimate-observer failures do not produce model_failed, enter model retries, or send a request. Existing default event order is preserved when accounting is disabled.
+
+Limit rejection returns through RunState.finish with answer=None and a normal run_finished event, preserving current messages, paired tool observations, counters, and provider usage. It emits no model_request for the rejected step and does not repeat or roll back tools. The previous completed run is unchanged. The rejected result cannot be saved or continued as a completed session. AgentRun and session version 1 gain no fields. Estimated tokens never populate provider usage, including missing usage reports.
+
+P7a passes all 416 offline tests with none skipped on 2026-10-21, including 33 context checks. Coverage includes strict snapshots/configuration, deterministic byte measurement, estimator isolation and errors, inclusive budgets, enablement modes, per-step checks, event correlation, retry reuse, cancellation ordering, history trimming, selected tools, completed-session preservation, and JSONL/usage separation. No provider API requests were made.
 
 ## Shared Validation Contracts
 

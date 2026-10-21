@@ -17,6 +17,8 @@ Start with these files in VS Code:
 | 7 | `src/agent_harness/cli_args.py` | Define argument parsing and defaults without constructing resources. |
 | 8 | `src/agent_harness/cli_permission.py` | Own console approval modes, escaped request display, and cancellable POSIX input. |
 | 9 | `src/agent_harness/process_output.py` | Incrementally decode bounded text and drain both subprocess pipes without retaining excess output. |
+| 10 | `src/agent_harness/context.py` | Own strict estimate snapshots, the estimator interface, baseline estimation, snapshot isolation, and limit comparison. |
+| 11 | `src/agent_harness/context_serialization.py` | Measure deterministic UTF-8 JSON input for the baseline estimate. |
 
 `usage.py` provides immutable usage snapshots and their accumulation. `retry.py` provides the validated retry policy and cancellable waiting. `permissions.py` defines permission requests, immutable decisions, and callable policy types. Provider transport remains in `providers/`, while tool registration and handlers remain in `tool_registry.py` and `tools/`.
 
@@ -27,6 +29,8 @@ Start with these files in VS Code:
 ## One Run
 
 `run_agent()` copies the caller's tool context and obtains history from `history.prepare_messages()`. A `RunState` belongs to that invocation only. Configuration, the registry, cancellation, and the model remain caller-supplied.
+
+When a context estimator or input budget is supplied, the loop measures prepared history and selected tool declarations before each logical model step. context.py gives estimators deep-copied inputs and requires a strict ContextEstimate; the loop owns cancellation checkpoints, the context_estimated event, and the decision to finish with context_limit_exceeded. The event identifies the upcoming request step. Model-request retries remain below this boundary and reuse one measurement; tool feedback is measured at the next step. Estimated input is separate from provider usage and does not enter session metadata. Disabled accounting retains the existing execution/event path. The initial JSON-byte heuristic is approximate; callers can inject a model-specific estimator. Compaction and CLI configuration remain P7b work.
 
 For each step, `model_call.generate_with_retries()` returns a response with its attempt number and adapter elapsed time, returns `None` on cooperative cancellation, or propagates a terminal exception. Tools execute only after a successful model response and stay outside the retry loop.
 
@@ -57,6 +61,6 @@ The refactor is separate from P5 feature work. The project-local `.codex/config.
 
 ## Verification
 
-All 383 offline tests pass, including 12 shared-validation checks, 23 runtime permission tests, 34 CLI approval tests, 17 output-capture/collector tests, and 11 real Bash process tests. The validation cleanup preserves tool declarations, model defaults/output snapshots, strictness, frozen/default policies, and provider extras. P6 added 26 tests and adapted existing Bash mocks to collector-driven polling. Checks retain incremental decoding and EOF, exact character limits, bounded Python allocations, large dual-stream output, cancellation/timeouts, process-group escalation, pipe closure, and original-exception propagation. Real subprocess checks need no emergency watchdog intervention. Existing execution tests explicitly opt into allow where they require handlers to run. Approval checks retain real local PTY input, SIGINT, trace separation, chat history, and retry coverage. No tests are skipped or deleted.
+All 416 offline tests pass, including 33 context checks, 12 shared-validation checks, 23 runtime permission tests, 34 CLI approval tests, 17 output-capture/collector tests, and 11 real Bash process tests. Context checks verify per-step measurement, matching upcoming step numbers, inclusive budgets, estimator isolation/errors, cancellation precedence, retry reuse, session preservation, and separation from provider usage. Existing configuration snapshots now include max_input_tokens=None. The validation cleanup's strictness, frozen/default policies, and provider extras remain covered. P6's decoding, bounded allocations, continuous-output cancellation/timeouts, process-group escalation, and exception propagation remain passing. Real subprocess checks need no emergency watchdog intervention. No tests are skipped or deleted.
 
 During the post-P4 refactor, an additional comparison with its committed baseline covered 11 scenarios: direct completion, a tool round trip, step exhaustion, incomplete response, cancellation before dispatch and at request/response/tool checkpoints, retry recovery, retry exhaustion, and an unexpected model exception. Outcomes, histories, event payloads/order, usage, and request counts matched after normalizing run IDs and elapsed time. This is focused historical equivalence evidence, not a claim about all possible inputs or provider reliability. No provider API requests were made.

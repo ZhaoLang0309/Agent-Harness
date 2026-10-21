@@ -2,7 +2,7 @@
 
 Updated: 2026-10-21. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 383 offline tests pass with none skipped. Shared validation cleanup is accepted after P6. Next: P7a, context accounting. Evaluation remains paused.
+Current verification: 416 offline tests pass with none skipped. P7a is accepted. Next: P7b, safe compaction and CLI context configuration. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -83,12 +83,12 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
     Dependency: P6. Scope: validation.py, schema.py, and existing model/validator consumers. Domain-specific bounds and protocol checks remain local.
     Validation: 383 offline tests pass on 2026-10-21, including 12 new shared-validation checks. Tool declarations and model default/output snapshots match the pre-cleanup baseline. Existing error categories, session compatibility, provider extras, mutability/default policies, and callback contracts are preserved. P7a draft files are unchanged. See [Shared Types and Validation](../docs/validation.md). No provider API requests were made.
 
-- [ ] **P7a — Context accounting.** Add explicit provider-dependent size accounting and limits.
+- [x] **P7a — Context accounting.** Measure input through an injectable estimator and enforce optional per-request input budgets.
 
-    Dependencies: P1, P6, shared validation foundation. Likely scope: context module and run configuration; reuse validation.py for primitive constraints and snapshot models.
-    Validation: Estimates remain distinguishable from provider-reported usage.
+    Dependencies: P1, P6, shared validation foundation. Scope: context.py, context_serialization.py, config.py, schema.py, event.py, and agent_loop.py. ContextEstimate reuses shared FrozenModel and primitive constraints. Python runtime configuration is available; CLI options and automatic compaction belong to P7b.
+    Validation: 416 offline tests pass on 2026-10-21, including 33 new context tests; existing configuration snapshots include the new optional field. Checks cover strict estimates, UTF-8 serialization, deep-copy boundaries, invalid returns/errors, all enablement modes, inclusive budget boundaries, per-step remeasurement after tools, matching event step numbers, retry reuse, cancellation precedence, trimmed history/selected tools, preserved sessions, JSONL output, and separation from provider usage. The learner corrected the loop placement and event step issues. The initial JSON-byte heuristic is explicitly approximate; model-specific estimators can be injected. No provider API requests were made.
 
-- [ ] **P7b — Safe compaction.** Preserve system instructions and recent complete tool exchanges while compacting context.
+- [ ] **P7b — Safe compaction.** Preserve system instructions and recent complete tool exchanges while compacting context, and expose context configuration through the CLI.
 
     Dependency: P7a. Likely scope: context, history, runtime, session storage, and CLI.
     Validation: Compaction failure retains history; pending tool exchanges are not split; permission and output/context limits hold through CLI workflows.

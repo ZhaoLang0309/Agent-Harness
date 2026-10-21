@@ -28,7 +28,7 @@ Add domain-specific bounds with `Field` in the domain model. The retry count's u
 | `FrozenModel` from `validation.py` | Yes | Forbidden | Yes | Forbidden |
 | `ToolArguments` from `tool_registry.py` | Yes | Forbidden | Yes | Allowed |
 
-Use `FrozenModel` for immutable decisions, configuration, and measurement snapshots such as the planned P7a estimate. Its configuration already supplies strict validation, forbidden extras, validated defaults, and frozen fields; subclasses do not need to repeat that `ConfigDict`.
+Use `FrozenModel` for immutable decisions, configuration, and measurement snapshots such as `ContextEstimate`. Its configuration already supplies strict validation, forbidden extras, validated defaults, and frozen fields; subclasses do not need to repeat that `ConfigDict`.
 
 Use `ToolArguments` for registered tool input, since registration intentionally requires that domain-specific base. It extends `StrictModel` and enables default validation without freezing the result.
 
@@ -54,10 +54,10 @@ The JSON parser requires a string containing an object and preserves nested scal
 
 Import `JSONValue`, `JSONObject`, `ToolOutput`, `ToolResult`, and `TerminationReason` from `schema.py`. `JSONObject` names a string-keyed JSON dictionary; `ToolOutput` gives that shape its handler-result meaning. `TypedDict`, type aliases, and ordinary dataclass annotations describe types but do not perform runtime validation by themselves.
 
-Keep event unions in `event.py`, permission callbacks in `permissions.py`, model interfaces/error categories in `providers/base.py`, and CLI approval modes in `cli_permission.py`. The planned context estimator protocol belongs in `context.py`. Avoid a global module that imports and reexports all domain types.
+Keep event unions in `event.py`, permission callbacks in `permissions.py`, model interfaces/error categories in `providers/base.py`, and CLI approval modes in `cli_permission.py`. `ContextEstimator` and `ContextEstimate` belong in `context.py`. Avoid a global module that imports and reexports all domain types.
 
 Checks that encode domain contracts remain explicit. For example, a policy must actually return a `PermissionDecision` instance; parsing a returned dictionary would weaken that callback contract. Tool registration still checks for a `ToolArguments` subclass, session code still checks message ordering and paired IDs, and workspace code still checks path containment. Those checks cannot be replaced by a primitive field alias.
 
 ## Verification
 
-The shared-validation cleanup passes 383 offline tests, including 12 focused checks for reusable constraints, model policies, alias identity, default validation, provider extras, and nested snapshots. Tool declarations and public model defaults/output snapshots match their pre-cleanup baseline. Existing session, CLI, tool-error, permission, retry, and output-capture tests remain passing. The learner's unfinished P7a files were left unchanged. No provider API requests were made.
+At the shared-validation checkpoint, 383 offline tests passed, including 12 focused checks for reusable constraints, model policies, alias identity, default validation, provider extras, and nested snapshots. Tool declarations and public model defaults/output snapshots matched their pre-cleanup baseline; unfinished P7a files were left unchanged at that checkpoint. P7a now reuses these definitions and passes the full 416-test suite with none skipped. Existing session, CLI, tool-error, permission, retry, and output-capture checks remain passing. No provider API requests were made.
