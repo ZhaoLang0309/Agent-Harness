@@ -4,6 +4,8 @@ type JSONValue = (
     None | bool | int | float | str | list[JSONValue] | dict[str, JSONValue]
 )
 
+type JSONObject = dict[str, JSONValue]
+
 class ToolError(TypedDict):
     code: str
     message: str
@@ -16,7 +18,7 @@ class ToolFailure(TypedDict):
     success: Literal[False]
     error: ToolError
 
-type ToolOutput = dict[str, JSONValue]
+type ToolOutput = JSONObject
 type ToolResult = ToolSuccess | ToolFailure
 
 type TerminationReason = Literal[

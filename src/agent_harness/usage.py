@@ -1,23 +1,9 @@
-from typing import Annotated
-
-from pydantic import BaseModel, ConfigDict, Field
 from openai.types.chat import ChatCompletion
 
-
-type NonnegativeInteger = Annotated[
-    int,
-    Field(strict=True, ge=0),
-]
+from agent_harness.validation import FrozenModel, NonnegativeInteger
 
 
-class RunUsage(BaseModel):
-    model_config = ConfigDict(
-        strict=True,
-        extra="forbid",
-        frozen=True,
-        validate_default=True,
-    )
-
+class RunUsage(FrozenModel):
     prompt_tokens: NonnegativeInteger = 0
     completion_tokens: NonnegativeInteger = 0
     total_tokens: NonnegativeInteger = 0

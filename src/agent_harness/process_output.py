@@ -5,14 +5,13 @@ import subprocess
 import selectors
 import time
 
+from agent_harness.validation import require_nonnegative_integer
+
 READ_CHUNK_BYTES = 65_536
 
 class BoundedTextCapture:
     def __init__(self, *, max_chars: int):
-        if isinstance(max_chars, bool) or not isinstance(max_chars, int) or max_chars < 0:
-            raise ValueError("max_chars must be a non-negative integer")
-
-        self._max_chars = max_chars
+        self._max_chars = require_nonnegative_integer(max_chars, name="max_chars")
         self._chunks: list[str] = []
         self._retained_len = 0
         self._truncated = False

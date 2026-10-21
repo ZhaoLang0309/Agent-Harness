@@ -2,7 +2,7 @@
 
 Updated: 2026-10-21. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 371 offline tests pass with none skipped. P6 is accepted. Next: P7a, context accounting. Evaluation remains paused.
+Current verification: 383 offline tests pass with none skipped. Shared validation cleanup is accepted after P6. Next: P7a, context accounting. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -78,9 +78,14 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 
 ## 6. Context Management
 
+- [x] **Shared validation foundation.** Centralize reusable field constraints, strict/frozen model policies, JSON object types, and raw boundary adapters before continuing P7a.
+
+    Dependency: P6. Scope: validation.py, schema.py, and existing model/validator consumers. Domain-specific bounds and protocol checks remain local.
+    Validation: 383 offline tests pass on 2026-10-21, including 12 new shared-validation checks. Tool declarations and model default/output snapshots match the pre-cleanup baseline. Existing error categories, session compatibility, provider extras, mutability/default policies, and callback contracts are preserved. P7a draft files are unchanged. See [Shared Types and Validation](../docs/validation.md). No provider API requests were made.
+
 - [ ] **P7a — Context accounting.** Add explicit provider-dependent size accounting and limits.
 
-    Dependencies: P1, P6. Likely scope: context module and run configuration.
+    Dependencies: P1, P6, shared validation foundation. Likely scope: context module and run configuration; reuse validation.py for primitive constraints and snapshot models.
     Validation: Estimates remain distinguishable from provider-reported usage.
 
 - [ ] **P7b — Safe compaction.** Preserve system instructions and recent complete tool exchanges while compacting context.

@@ -47,7 +47,7 @@ Use `--workspace PATH` to select a directory. `--approval-mode ask` is the defau
 - Caller-supplied per-run tool permission policy, evaluated after validation and before handler execution.
 - Bounded Bash output capture while continuously draining stdout and stderr.
 
-The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and CLI confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 371 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, and session compatibility.
+The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and CLI confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 383 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, and session compatibility.
 
 Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
@@ -71,7 +71,7 @@ uv run python -m unittest discover -s tests -v
 
 ## Read
 
-- `src/agent_harness/validation.py`: shared positive-integer and nonblank-string constraints.
+- `src/agent_harness/validation.py`: shared field constraints, strict/frozen model policies, and raw boundary validators.
 - `src/agent_harness/config.py`: strict, immutable run limits with reusable positive-integer constraints.
 - `src/agent_harness/schema.py`: JSON values and success/failure payloads.
 - `src/agent_harness/agent_loop.py`: the bounded host loop and model/tool orchestration.
@@ -93,6 +93,7 @@ uv run python -m unittest discover -s tests -v
 - `src/agent_harness/tools/`: built-in Bash, file-reading, and exact-text editing tools.
 - `docs/schemas.md`: contract semantics and public reference.
 - `docs/architecture.md`: module responsibilities, runtime flow, and a VS Code reading order.
+- `docs/validation.md`: reusable types, model policies, raw validators, and import guidance for new features.
 - `tasks/plan.md`: product and learning roadmap.
 - `tasks/todo.md`: current exercises and checkpoints.
 
@@ -191,7 +192,7 @@ Each model call that returns a response emits model_response, with the same run_
 
 When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID, step and attempt, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. Runtime retries are opt-in; SDK retries remain disabled.
 
-Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 371 offline tests pass; no provider API requests were made during verification.
+Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 383 offline tests pass; no provider API requests were made during verification.
 
 ## Model Request Retries
 

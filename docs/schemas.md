@@ -264,6 +264,12 @@ All 134 offline tests pass. Tests cover fresh conversations, limits of one or se
 
 All 141 offline tests pass, covering strict integer validation, immutable configuration, unknown fields, pre-client validation, and reuse of one configuration across turns, alongside existing budget, history, and persistence behavior. Runtime APIs assume supplied configuration objects were constructed through normal validation.
 
+## Shared Validation Contracts
+
+`validation.py` is the canonical definition site for `PositiveInteger`, `NonnegativeInteger`, `NonnegativeFiniteSeconds`, `NonemptyString`, and `NonblankString`. Reusable constraints apply the same rules in model fields and cached raw-value adapters. `NonemptyString` permits whitespace; `NonblankString` rejects whitespace-only input and preserves accepted values. Integer constraints reject booleans and coercion. Finite seconds preserve the existing acceptance of integer durations as floats.
+
+`StrictModel` supplies strict fields and forbidden extras. `FrozenModel` adds frozen fields and default validation for run limits, usage snapshots, retry policies, and permission decisions. Tool arguments remain mutable with validated defaults; session message models retain their local extra-provider-field allowance. Feature ranges, cross-field relationships, callback result types, and protocol state checks remain local. `schema.py` adds the shared `JSONObject` alias without changing tool-result serialization. The validation cleanup passes 383 offline tests; generated tool declarations and public model default/output snapshots match the baseline. See [Shared Types and Validation](validation.md) for imports and error behavior.
+
 ## Pydantic Session Structure
 
 `session_schema.py` uses strict models for the version-1 envelope, completed-run fields, and nested messages. `SessionMessage` is a discriminated union selected by `role`. Reusable nonblank-string constraints validate system content and function-call IDs without trimming their values. Model calls reuse the positive-integer constraint; tool-call counts allow zero. The version remains an integer equal to 1, with booleans rejected.

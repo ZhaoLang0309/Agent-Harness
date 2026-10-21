@@ -1,25 +1,19 @@
 import time
 from threading import Event
-from typing import Annotated, Self
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+from typing import Self
+from pydantic import Field, model_validator
 
-from agent_harness.validation import require_positive_integer
+from agent_harness.validation import (
+    FrozenModel,
+    NonnegativeFiniteSeconds,
+    NonnegativeInteger,
+    require_positive_integer,
+    validate_nonnegative_finite_seconds,
+)
 
-type NonnegativeFiniteSeconds = Annotated[
-    float,
-    Field(strict=True, ge=0, allow_inf_nan=False)
-]
 
-_SECONDS = TypeAdapter(NonnegativeFiniteSeconds)
-
-class RetryPolicy(BaseModel):
-    model_config = ConfigDict(
-        strict=True,
-        extra="forbid",
-        frozen=True,
-        validate_default=True
-    )
-    max_retries: Annotated[int, Field(strict=True, ge=0, le=10)] = 0
+class RetryPolicy(FrozenModel):
+    max_retries: NonnegativeInteger = Field(default=0, le=10)
     base_delay_seconds: NonnegativeFiniteSeconds = 0.5
     max_delay_seconds: NonnegativeFiniteSeconds = 8.0
 
@@ -53,7 +47,7 @@ def wait_for_retry(
         delay_seconds: float,
         cancel_event: Event | None
 ) -> bool:
-    delay_seconds = _SECONDS.validate_python(delay_seconds)
+    delay_seconds = validate_nonnegative_finite_seconds(delay_seconds)
     if cancel_event is not None and cancel_event.is_set():
         return False
     deadline = time.monotonic() + delay_seconds

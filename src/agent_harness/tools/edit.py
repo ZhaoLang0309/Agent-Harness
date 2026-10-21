@@ -2,13 +2,13 @@ from pydantic import Field
 
 from agent_harness.schema import ToolOutput
 from agent_harness.tool_registry import ToolArguments, ToolContext, registry
-from agent_harness.validation import NonblankString
+from agent_harness.validation import NonblankString, NonemptyString
 from agent_harness.workspace import resolve_workspace_file, write_atomic_text
 
 
 class EditArguments(ToolArguments):
     path: NonblankString = Field(description="File path relative to the workspace.")
-    old_text: str = Field(min_length=1, description="Exact non-empty text to replace.")
+    old_text: NonemptyString = Field(description="Exact non-empty text to replace.")
     new_text: str = Field(description="Replacement text. May be empty.")
 
 

@@ -7,20 +7,18 @@ from pathlib import Path
 from typing import cast
 
 from openai.types.chat import ChatCompletionToolParam
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 
-from agent_harness.schema import JSONValue, ToolOutput
-from agent_harness.validation import require_nonblank_string
+from agent_harness.schema import JSONObject, ToolOutput
+from agent_harness.validation import StrictModel, require_nonblank_string
 
 type ToolHandler = Callable[..., ToolOutput]
 
 
-class ToolArguments(BaseModel):
+class ToolArguments(StrictModel):
     """Base contract for validated tool inputs."""
 
     model_config = ConfigDict(
-        strict=True,
-        extra="forbid",
         validate_default=True,
     )
 
@@ -46,8 +44,8 @@ class ToolDefinition:
     handler: ToolHandler
 
     @property
-    def parameters(self) -> dict[str, JSONValue]:
-        return cast(dict[str, JSONValue], self.arguments_model.model_json_schema())
+    def parameters(self) -> JSONObject:
+        return cast(JSONObject, self.arguments_model.model_json_schema())
 
     def to_api_tool(self) -> ChatCompletionToolParam:
         return {

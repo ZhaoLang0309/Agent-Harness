@@ -1,27 +1,20 @@
 from dataclasses import dataclass
-from pydantic import BaseModel, ConfigDict
 from pathlib import Path
 from threading import Event
 from collections.abc import Callable
 
-from agent_harness.schema import JSONValue
-from agent_harness.validation import NonblankString
+from agent_harness.schema import JSONObject
+from agent_harness.validation import FrozenModel, NonblankString
 
 @dataclass(frozen=True)
 class ToolPermissionRequest:
     call_id: str
     name: str
-    arguments: dict[str, JSONValue]
+    arguments: JSONObject
     workspace: Path
     cancel_event: Event | None = None
 
-class PermissionDecision(BaseModel):
-    model_config = ConfigDict(
-        strict=True,
-        extra="forbid",
-        frozen=True,
-        validate_default=True,
-    )
+class PermissionDecision(FrozenModel):
     allowed: bool
     reason: NonblankString
 

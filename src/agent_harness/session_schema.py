@@ -1,18 +1,14 @@
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
-from agent_harness.validation import NonblankString, PositiveInteger
+from agent_harness.validation import NonblankString, NonnegativeInteger, PositiveInteger, StrictModel
 from agent_harness.usage import RunUsage
 
 
-class _StoredModel(BaseModel):
-    model_config = ConfigDict(strict=True, extra="forbid")
-
-
-class _MessageModel(BaseModel):
+class _MessageModel(StrictModel):
     # Preserve optional provider fields without expanding the supported protocol.
-    model_config = ConfigDict(strict=True, extra="allow")
+    model_config = ConfigDict(extra="allow")
 
 
 class FunctionBody(_MessageModel):
@@ -60,11 +56,11 @@ SessionMessage = Annotated[
 ]
 
 
-class SessionRun(_StoredModel):
+class SessionRun(StrictModel):
     answer: str
     termination_reason: Literal["completed"]
     model_calls: PositiveInteger
-    tool_calls: Annotated[int, Field(ge=0)]
+    tool_calls: NonnegativeInteger
     messages: Annotated[list[SessionMessage], Field(min_length=3)]
     usage: RunUsage | None = None
 
@@ -82,6 +78,6 @@ class SessionRun(_StoredModel):
         return self
 
 
-class SessionPayload(_StoredModel):
+class SessionPayload(StrictModel):
     version: Annotated[int, Field(ge=1, le=1)]
     run: SessionRun
