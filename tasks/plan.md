@@ -16,8 +16,8 @@ Finish a usable CLI release before optional service work. Add abstractions, infr
 
 1. Assign one complete, observable behavior at a time. Explain its mechanism and tradeoffs.
 2. State the involved files, helper functions, interfaces, and acceptance criteria before implementation. Present concrete engineering tasks directly in the chat.
-3. The learner writes core product code. The mentor reviews it, writes and runs offline tests, and maintains English documentation.
-4. Use progressive hints for core behavior. When reference code is requested, provide a complete file in a chat code block; do not create temporary reference files.
+3. The learner designs and writes Agent core behavior, including context decisions, tool orchestration, execution state, and recovery policies. The mentor reviews it, writes and runs offline tests, and maintains English documentation.
+4. Use concrete assignments and progressive hints for Agent core exercises. For general engineering infrastructure, the mentor provides complete reference files in chat code blocks and the learner manually transcribes them. Do not write that product code into the workspace unless explicitly requested, or create temporary reference files.
 5. The mentor may directly implement changes when the learner explicitly requests it, including refactors.
 6. Do not call real model APIs automatically. Live provider checks are learner-run unless separately authorized.
 7. Do not create Git commits without an explicit request. Preserve the project-local .codex/config.toml unless the learner requests a change.

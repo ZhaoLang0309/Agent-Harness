@@ -1,8 +1,8 @@
 # Agent Harness Task Checklist
 
-Updated: 2026-10-16. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
+Updated: 2026-10-21. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 345 offline tests pass with none skipped. P5b is accepted. Next: P6, bounded Bash output. Evaluation remains paused.
+Current verification: 371 offline tests pass with none skipped. P6 is accepted. Next: P7a, context accounting. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -71,10 +71,10 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
     Dependency: P5a. Scope: cli_permission.py, cli_args.py, and CLI policy assembly per turn.
     Validation: 345 offline tests pass, including 34 new CLI approval tests. Default ask requires stdin and stderr terminals; explicit allow/deny never reads confirmation input. Checks cover safe full request display, validated defaults, separate per-call decisions, POSIX byte reads and preserved typeahead, EOF, first/second SIGINT, input errors, trace separation, completed-session preservation, fresh turn state, and no repeated approval during model retries. Two legacy execution fixtures now explicitly select allow; the mocked CLI argument fixture includes the new mode. Contracts and architecture are updated. No provider API requests were made.
 
-- [ ] **P6 — Bounded Bash output.** Drain stdout/stderr while retaining only bounded output during execution.
+- [x] **P6 — Bounded Bash output.** Drain stdout/stderr while retaining only bounded output during execution.
 
-    Dependency: P5b. Likely scope: Bash runner; add a process I/O helper only if needed.
-    Validation: Large output stays bounded while timeout, cancellation, and truncation metadata remain correct.
+    Dependency: P5b. Scope: process_output.py and tools/bash.py. The learner transcribed the engineering reference and corrected four reviewed issues; the mentor added tests and updated documentation.
+    Validation: 371 offline tests pass on 2026-10-21, 26 more than the P5b checkpoint. Checks cover independent 20,000-character prefixes, UTF-8/newline decoding across chunks and EOF, selector/pipe closure, bounded allocation, large simultaneous output, continuous-output cancellation/timeouts, SIGKILL escalation, initialization/read failures, and original-exception propagation. The 11 real-subprocess tests finish without emergency watchdog intervention. Existing mocked fixtures now exercise the collector instead of communicate(). No provider API requests were made.
 
 ## 6. Context Management
 

@@ -12,6 +12,7 @@ from agent_harness.tool_registry import (
     registry
 )
 from agent_harness.validation import NonblankString
+from agent_harness.process_output import ProcessOutputCollector
 
 
 MAX_OUTPUT_CHARS = 20_000
@@ -23,20 +24,35 @@ class BashArguments(ToolArguments):
     command: NonblankString = Field(description="The Bash command to execute.")
     timeout_seconds: int = Field(default=30, ge=1, le=120, description="Execution timeout in seconds.")
 
-def _stop_process_group(process: subprocess.Popen[str]) -> tuple[str, str]:
+def _signal_process_group(process: subprocess.Popen[bytes], sig: int) -> None:
     try:
-        os.killpg(process.pid, signal.SIGTERM)
+        os.killpg(process.pid, sig)
     except ProcessLookupError:
         pass
 
-    try:
-        return process.communicate(timeout=TERMINATION_GRACE_SECONDS)
-    except subprocess.TimeoutExpired:
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        return process.communicate()
+def _stop_process_group(
+    process: subprocess.Popen[bytes],
+    *,
+    output: ProcessOutputCollector
+) -> None:
+    _signal_process_group(process=process, sig=signal.SIGTERM)
+    deadline = time.monotonic() + TERMINATION_GRACE_SECONDS
+
+    while process.poll() is None or not output.finished:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            _signal_process_group(process=process, sig=signal.SIGKILL)
+            break
+        output.drain_once(timeout=min(POLL_INTERVAL_SECONDS, remaining))
+
+    while process.poll() is None or not output.finished:
+        output.drain_once(timeout=POLL_INTERVAL_SECONDS)
+
+    process.wait()
+
+def _force_stop_process_group(process: subprocess.Popen[bytes]) -> None:
+    _signal_process_group(process=process, sig=signal.SIGKILL)
+    process.wait()
 
 @registry.register(
     name="bash",
@@ -59,18 +75,19 @@ def bash(
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+        bufsize=0,
         start_new_session=True
     )
 
     reason = "completed"
-    stdout = ""
-    stderr = ""
+    output: ProcessOutputCollector | None = None
 
     try:
         deadline = time.monotonic() + arguments.timeout_seconds
+        output = ProcessOutputCollector(
+            process=process,
+            max_chars=MAX_OUTPUT_CHARS
+        )
         while True:
             if context.cancel_event and context.cancel_event.is_set():
                 reason = "cancelled"
@@ -79,20 +96,34 @@ def bash(
             if remaining <= 0:
                 reason = "timeout"
                 break
-            try:
-                stdout, stderr = process.communicate(
-                    timeout=min(POLL_INTERVAL_SECONDS, remaining)
-                )
+            if process.poll() is not None and output.finished:
                 break
-            except subprocess.TimeoutExpired:
-                continue
+            output.drain_once(timeout=min(POLL_INTERVAL_SECONDS, remaining))
+        if reason == "completed":
+            process.wait()
+        else:
+            _stop_process_group(process=process, output=output)
 
     except BaseException:
-        _stop_process_group(process)
+        try:
+            if output is None:
+                _force_stop_process_group(process=process)
+            else:
+                _stop_process_group(process=process, output=output)
+        except BaseException:
+            _force_stop_process_group(process=process)
         raise
 
-    if reason != "completed":
-        stdout, stderr = _stop_process_group(process=process)
+    finally:
+        if output is not None:
+            output.close()
+        else:
+            try:
+                if process.stdout is not None:
+                    process.stdout.close()
+            finally:
+                if process.stderr is not None:
+                    process.stderr.close()
 
     if reason == "timeout":
         raise subprocess.TimeoutExpired(
@@ -103,9 +134,9 @@ def bash(
 
     return {
         "exit_code": process.returncode,
-        "stdout": stdout[:MAX_OUTPUT_CHARS],
-        "stderr": stderr[:MAX_OUTPUT_CHARS],
-        "stdout_truncated": len(stdout) > MAX_OUTPUT_CHARS,
-        "stderr_truncated": len(stderr) > MAX_OUTPUT_CHARS,
+        "stdout": output.stdout.text,
+        "stderr": output.stderr.text,
+        "stdout_truncated": output.stdout.truncated,
+        "stderr_truncated": output.stderr.truncated,
         "cancelled": reason == "cancelled"
     }

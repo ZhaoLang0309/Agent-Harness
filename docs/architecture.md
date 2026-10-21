@@ -16,8 +16,11 @@ Start with these files in VS Code:
 | 6 | `src/agent_harness/cli.py` | Assemble clients, tools, trace storage and sessions; bridge SIGINT; display command results. |
 | 7 | `src/agent_harness/cli_args.py` | Define argument parsing and defaults without constructing resources. |
 | 8 | `src/agent_harness/cli_permission.py` | Own console approval modes, escaped request display, and cancellable POSIX input. |
+| 9 | `src/agent_harness/process_output.py` | Incrementally decode bounded text and drain both subprocess pipes without retaining excess output. |
 
 `usage.py` provides immutable usage snapshots and their accumulation. `retry.py` provides the validated retry policy and cancellable waiting. `permissions.py` defines permission requests, immutable decisions, and callable policy types. Provider transport remains in `providers/`, while tool registration and handlers remain in `tool_registry.py` and `tools/`.
+
+`tools/bash.py` owns command construction, process lifetime, deadlines, cancellation, and process-group signals. It passes binary pipes to one `ProcessOutputCollector`, which owns a selector and separate `BoundedTextCapture` instances for stdout and stderr. Capture uses incremental UTF-8 decoding and newline conversion, retaining only a bounded prefix. Each poll reads at most one 64 KiB block per ready stream. The same collector drains during normal execution and termination, preserving captured prefixes through cleanup. Process exit and pipe EOF are checked separately because descendants can retain pipes after the direct process exits. If reading or setup fails, Bash has a forced-stop fallback that does not depend on the reader, then propagates the original error. This helper does not change runtime orchestration, event types, or session storage.
 
 ## One Run
 
@@ -52,6 +55,6 @@ The refactor is separate from P5 feature work. The project-local `.codex/config.
 
 ## Verification
 
-All 345 offline tests pass, including 23 runtime permission tests and 34 CLI approval tests. Existing execution tests explicitly opt into allow where they require handlers to run. Approval checks include real local PTY input, first/second SIGINT delivery, EOF, I/O errors, trace separation, chat history, fresh turn state, and model retries. Existing behavioral assertions remain in place; tests of removed private finish/cancel helpers exercise the corresponding `RunState` methods and retain history, counter, usage, and event checks. No tests are skipped or deleted.
+All 371 offline tests pass, including 23 runtime permission tests, 34 CLI approval tests, 17 output-capture/collector tests, and 11 real Bash process tests. P6 adds 26 tests and adapts existing Bash mocks to collector-driven polling. Checks cover incremental decoding and EOF, exact character limits, bounded Python allocations, large dual-stream output, cancellation/timeouts, process-group escalation, pipe closure, and original-exception propagation. Real subprocess checks need no emergency watchdog intervention. Existing execution tests explicitly opt into allow where they require handlers to run. Approval checks retain real local PTY input, SIGINT, trace separation, chat history, and retry coverage. No tests are skipped or deleted.
 
 During the post-P4 refactor, an additional comparison with its committed baseline covered 11 scenarios: direct completion, a tool round trip, step exhaustion, incomplete response, cancellation before dispatch and at request/response/tool checkpoints, retry recovery, retry exhaustion, and an unexpected model exception. Outcomes, histories, event payloads/order, usage, and request counts matched after normalizing run IDs and elapsed time. This is focused historical equivalence evidence, not a claim about all possible inputs or provider reliability. No provider API requests were made.

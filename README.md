@@ -45,12 +45,13 @@ Use `--workspace PATH` to select a directory. `--approval-mode ask` is the defau
 - Shared JSON value and tool-result payload types.
 - Tool-call dispatcher with JSON parsing, strict parameter models, and expected-error feedback.
 - Caller-supplied per-run tool permission policy, evaluated after validation and before handler execution.
+- Bounded Bash output capture while continuously draining stdout and stderr.
 
-The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and CLI confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 345 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, permissions, terminal confirmation, and session compatibility.
+The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and CLI confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 371 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, and session compatibility.
 
 Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
-The Bash tool executes local commands. A working directory is not a sandbox. Bash cancellation and timeouts terminate its POSIX process group. Runtime callers can supply a permission policy; the CLI supplies a fresh console policy each turn. Interactive approval input uses POSIX descriptor polling. Bounded capture memory and stronger execution isolation remain future work.
+The Bash tool executes local commands. A working directory is not a sandbox. Bash cancellation and timeouts terminate its POSIX process group. Runtime callers can supply a permission policy; the CLI supplies a fresh console policy each turn. Interactive approval and output collection use POSIX descriptor polling. Bash retains at most 20,000 decoded characters per stream while draining excess output. Stronger execution isolation remains future work.
 
 ## Tool Permission Policy
 
@@ -79,6 +80,7 @@ uv run python -m unittest discover -s tests -v
 - `src/agent_harness/dispatch.py`: tool-call validation, execution, and correlated feedback.
 - `src/agent_harness/permissions.py`: permission request, immutable decision, and policy callback contract.
 - `src/agent_harness/cli_permission.py`: console approval modes, safe request formatting, and cancellable POSIX input.
+- `src/agent_harness/process_output.py`: bounded incremental text capture and simultaneous stdout/stderr pipe draining.
 - `src/agent_harness/history.py`: copied conversation context and assistant-message conversion.
 - `src/agent_harness/cli.py`: command execution, JSON event display, interrupts, and resource lifecycle.
 - `src/agent_harness/cli_args.py`: command-line argument parsing and defaults.
@@ -174,9 +176,11 @@ During `run` or an active `chat` turn, the first Ctrl+C requests cooperative can
 
 Each turn creates a fresh signal-compatible event. The signal handler updates only a boolean flag; notification output happens in the event observer. Signal handlers are installed on the CLI main thread and restored after completion, cancellation, or exceptions. Offline checks include actual local SIGINT delivery with a fake model; Learner-provided terminal output on 2026-10-13 confirmed cancelled run completion with one model call, one tool attempt, and exit code 130; chat cancellation followed by a successful recall turn for VEGA-6284; second-interrupt handling during a model request; and idle-input interruption. Only the cancelled run exit code was explicitly printed in that transcript. These are smoke checks, not reliability measurements.
 
-Bash starts a separate POSIX session and checks cancellation and a monotonic deadline between output waits of at most 0.1 seconds. Cancellation or timeout sends SIGTERM to the process group, waits up to one second, then escalates to SIGKILL if needed. Cleanup collects output and reaps the direct process. Cancellation returns an observation with `cancelled: true`; normal completion returns `cancelled: false`; timeouts retain the `tool_timeout` error mapping. Descendants that leave the process group are outside this cleanup boundary. Output is buffered before truncation, so the return-size cap is not a memory limit.
+Bash starts a separate POSIX session and checks cancellation and a monotonic deadline between output waits of at most 0.1 seconds. Cancellation or timeout sends SIGTERM to the process group, waits up to one second, then escalates to SIGKILL if needed. Cleanup continues draining output and reaps the direct process. Cancellation returns an observation with `cancelled: true`; normal completion returns `cancelled: false`; timeouts retain the `tool_timeout` error mapping. Descendants that leave the process group are outside this cleanup boundary.
 
-Local process tests verify normal stdout/stderr and nonzero exits, cancellation and timeout cleanup of parent/child fixtures, SIGKILL escalation, and cleanup when an exited group leader leaves a child holding output pipes. Tests check fixture PID disappearance and direct-process reaping without model API requests.
+Stdout and stderr each retain their first 20,000 characters after incremental UTF-8 decoding with replacement and universal-newline conversion. Each truncated flag becomes true only when decoded output exceeds its stream's limit. Reads use blocks of at most 64 KiB and continue discarding excess output, so retained capture memory does not grow with cumulative output. This limits output capture, not total memory used by the Agent or command. EOF flushes pending decoder state; completion requires both process exit and pipe EOF. Read/setup errors trigger process cleanup and propagate.
+
+Local process tests verify simultaneous large stdout/stderr, nonzero exits, exact truncation boundaries, EOF decoding, continuous-output cancellation/timeouts, parent/child cleanup, SIGKILL escalation, and an exited group leader whose child holds output pipes. Focused tracemalloc checks bound Python allocations during 64 MiB of capture input and 16 MiB of real command output; these are not whole-process RSS measurements. Fixture PID disappearance and direct-process reaping pass without emergency watchdog intervention or model API requests.
 
 
 ## Model Response Tracing
@@ -187,7 +191,7 @@ Each model call that returns a response emits model_response, with the same run_
 
 When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID, step and attempt, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. Runtime retries are opt-in; SDK retries remain disabled.
 
-Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 345 offline tests pass; no provider API requests were made during verification.
+Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 371 offline tests pass; no provider API requests were made during verification.
 
 ## Model Request Retries
 

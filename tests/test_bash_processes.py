@@ -5,6 +5,7 @@ import signal
 import subprocess
 import sys
 import time
+import tracemalloc
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -58,7 +59,10 @@ class BashProcessTests(unittest.TestCase):
         for process in self.processes:
             if process.returncode is None:
                 self.stop_group(process.pid)
-            process.communicate(timeout=2)
+            process.wait(timeout=2)
+            for stream in [process.stdout, process.stderr]:
+                if stream is not None:
+                    stream.close()
 
     def command(self, *, ignore_term=False, exit_leader=False):
         script = self.workspace / "fixture.py"
@@ -116,6 +120,95 @@ class BashProcessTests(unittest.TestCase):
         self.assertEqual((result["stdout"], result["stderr"], result["exit_code"]),
                          ("hello", "diagnostic", 7))
         self.assertFalse(result["cancelled"])
+
+    def python_command(self, code):
+        return f"exec {shlex.quote(sys.executable)} -c {shlex.quote(code)}"
+
+    def assert_direct_process_closed(self):
+        self.assertFalse(self.watchdog_fired.is_set(), "Emergency watchdog was needed.")
+        process = self.processes[-1]
+        self.assertIsNotNone(process.returncode)
+        self.assertTrue(process.stdout.closed)
+        self.assertTrue(process.stderr.closed)
+
+    def test_large_both_streams_complete_with_bounded_parent_memory(self):
+        command = self.python_command(
+            "import os\n"
+            "for _ in range(128):\n"
+            "    os.write(1, b'O' * 65536)\n"
+            "    os.write(2, b'E' * 65536)\n"
+        )
+        self.assertFalse(tracemalloc.is_tracing())
+        tracemalloc.start()
+        try:
+            result = bash(self.context, BashArguments(command=command))
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(result["exit_code"], 0)
+        self.assertEqual(result["stdout"], "O" * 20_000)
+        self.assertEqual(result["stderr"], "E" * 20_000)
+        self.assertTrue(result["stdout_truncated"])
+        self.assertTrue(result["stderr_truncated"])
+        self.assertLess(peak, 4 * 1_048_576)
+        self.assert_direct_process_closed()
+
+    def test_exact_limit_and_one_extra_character(self):
+        for length in [20_000, 20_001]:
+            with self.subTest(length=length):
+                command = self.python_command(f"import os; os.write(1, b'x' * {length})")
+                result = bash(self.context, BashArguments(command=command))
+                self.assertEqual(result["stdout"], "x" * 20_000)
+                self.assertEqual(result["stdout_truncated"], length > 20_000)
+                self.assertEqual(result["stderr"], "")
+                self.assertFalse(result["stderr_truncated"])
+                self.assert_direct_process_closed()
+
+    def test_eof_flushes_replacement_character_and_final_newline(self):
+        command = self.python_command("import os; os.write(1, b'A\\xe4'); os.write(2, b'B\\r')")
+        result = bash(self.context, BashArguments(command=command))
+        self.assertEqual(result["stdout"], "A�")
+        self.assertEqual(result["stderr"], "B\n")
+        self.assert_direct_process_closed()
+
+    def test_closed_output_pipes_do_not_finish_a_running_process(self):
+        command = self.python_command("import os,time; os.close(1); os.close(2); time.sleep(0.25)")
+        started = time.monotonic()
+        result = bash(self.context, BashArguments(command=command))
+        self.assertGreaterEqual(time.monotonic() - started, 0.2)
+        self.assertEqual(result["exit_code"], 0)
+        self.assertEqual(result["stdout"], "")
+        self.assert_direct_process_closed()
+
+    def noisy_command(self):
+        return self.python_command(
+            "import os\n"
+            "from pathlib import Path\n"
+            "os.write(1, b'O' * 65536)\n"
+            "os.write(2, b'E' * 65536)\n"
+            "Path('processes.json').write_text('ready')\n"
+            "while True:\n"
+            "    os.write(1, b'O' * 65536)\n"
+            "    os.write(2, b'E' * 65536)\n"
+        )
+
+    def test_continuous_output_remains_cancellable_after_truncation(self):
+        self.cancel_when_ready()
+        started = time.monotonic()
+        result = bash(self.context, BashArguments(command=self.noisy_command()))
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertTrue(result["cancelled"])
+        self.assertEqual(result["stdout"], "O" * 20_000)
+        self.assertEqual(result["stderr"], "E" * 20_000)
+        self.assertTrue(result["stdout_truncated"])
+        self.assertTrue(result["stderr_truncated"])
+        self.assert_direct_process_closed()
+
+    def test_continuous_output_still_times_out_and_is_reaped(self):
+        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            bash(self.context, BashArguments(command=self.noisy_command(), timeout_seconds=1))
+        self.assertEqual(caught.exception.timeout, 1)
+        self.assert_direct_process_closed()
 
     def test_cancellation_stops_parent_and_child_and_preserves_output(self):
         command = self.command()
