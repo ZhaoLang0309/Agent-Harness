@@ -7,10 +7,13 @@ A Python agent engineering learning project, built from first principles toward 
 Requires Python 3.13 or newer and uv.
 
 ```bash
-uv sync
+uv sync --locked
+uv run --locked agent-harness --help
 ```
 
 Set `DEEPSEEK_API_KEY` in your environment or a local `.env` file. Optionally set `DEEPSEEK_MODEL`. Local environment files are excluded from Git.
+
+The installed `agent-harness` command uses the same CLI as `python -m agent_harness.cli`. Help needs no credentials. See [CLI Installation and Demonstrations](docs/cli-release.md) for wheel installation outside the checkout, two reproducible task inputs, expected artifacts, and offline CI. The implementation currently relies on POSIX process/terminal APIs; native Windows support has not been established.
 
 Run the connection example from the repository root. This makes a real API request:
 
@@ -49,7 +52,9 @@ Use `--workspace PATH` to select a directory. `--approval-mode ask` is the defau
 - Injectable context estimates and optional input-budget checks before each model step.
 - Optional oldest-completed-turn compaction with protected current and recent turns, configurable from the CLI.
 
-The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, CLI confirmation, and optional context input budgets and compaction. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 446 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting/compaction, and session compatibility.
+The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, CLI confirmation, and optional context input budgets and compaction. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 457 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting/compaction, session compatibility, and reproducible release workflows.
+
+The same 457 tests also pass from an extracted source distribution against its independently installed wheel. Source packaging includes the demonstration generator and supporting files through MANIFEST.in. The GitHub Actions workflow is configured for offline verification; remote CI execution and the two new live model demonstrations have not been run in this acceptance check.
 
 Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
@@ -68,7 +73,7 @@ A denial skips the handler and returns correlated `tool_denied` feedback contain
 Run the offline tests without API requests:
 
 ```bash
-uv run python -m unittest discover -s tests -v
+uv run --locked python -m unittest discover -s tests -v
 ```
 
 ## Read
@@ -77,6 +82,7 @@ uv run python -m unittest discover -s tests -v
 - `src/agent_harness/context.py`: context estimate snapshots, injectable estimators, and input-budget comparison.
 - `src/agent_harness/context_serialization.py`: deterministic UTF-8 JSON sizing for the baseline estimate.
 - `src/agent_harness/compaction.py`: compaction policy and candidate search over whole completed turns.
+- `src/agent_harness/context_preparation.py`: per-step estimation, budget/compaction decisions, cancellation checkpoints, and context events.
 - `src/agent_harness/history_validation.py`: shared completed-session and model-request protocol validation.
 - `src/agent_harness/config.py`: strict, immutable run limits with reusable positive-integer constraints.
 - `src/agent_harness/schema.py`: JSON values and success/failure payloads.
@@ -220,7 +226,7 @@ Each model call that returns a response emits model_response, with the same run_
 
 When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID, step and attempt, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. Runtime retries are opt-in; SDK retries remain disabled.
 
-Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 446 offline tests pass; no provider API requests were made during verification.
+Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 457 offline tests pass; no provider API requests were made during verification.
 
 ## Model Request Retries
 

@@ -14,6 +14,7 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | `context.py` | `ContextEstimate`, `ContextEstimator`, `JsonHeuristicEstimator` | Strict input-estimate snapshots, estimator interface, and baseline heuristic |
 | `compaction.py` | `CompactionPolicy`, `CompactionResult`, `compact_old_turns` | Whole-turn candidate search and compaction configuration |
 | `history_validation.py` | `validate_history_protocol`, `validate_request_history` | Shared completed-history and request-boundary protocol checks |
+| `context_preparation.py` | `prepare_context` | Per-step measurement, budget/compaction decision, context events, and cancellation checkpoints; returns a stop reason or None for readiness |
 | `run_state.py` | `AgentRun`, `RunState` | Host run outcome and per-run bookkeeping; `AgentRun` remains importable from `agent_loop.py` |
 | `session_schema.py` | `SessionPayload`, `SessionRun`, `SessionMessage` | Validated storage envelope and text/function message structures |
 
@@ -268,6 +269,10 @@ All 134 offline tests pass. Tests cover fresh conversations, limits of one or se
 `run_agent()` and `run_interactive()` require a validated `limits: RunLimits` object. The previous standalone limit keywords have been removed. Internal history preparation still receives the individual history limit. The CLI retains integer text parsing and argparse errors, derives defaults from the model, and constructs the run configuration before workspace/client initialization. Validation errors are handled by the existing `ValueError` path. This change does not alter message, result, event, or session-file schemas.
 
 All 141 offline tests pass, covering strict integer validation, immutable configuration, unknown fields, pre-client validation, and reuse of one configuration across turns, alongside existing budget, history, and persistence behavior. Runtime APIs assume supplied configuration objects were constructed through normal validation.
+
+## CLI Packaging and Demonstration Inputs
+
+The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. Release validation includes 457 offline checks in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
 
 ## Context Accounting and Input Budgets
 

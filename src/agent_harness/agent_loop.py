@@ -7,11 +7,9 @@ from threading import Event
 from agent_harness.config import RunLimits
 from agent_harness.dispatch import execute_tool_call, tool_error
 from agent_harness.event import (
-    AgentEventHandler, 
-    ToolFinishedEvent, 
-    ToolStartedEvent, 
-    ContextEstimatedEvent,
-    ContextCompactedEvent
+    AgentEventHandler,
+    ToolFinishedEvent,
+    ToolStartedEvent,
 )
 from agent_harness.history import assistant_message_to_history, prepare_messages
 from agent_harness.model_call import generate_with_retries, model_response_event
@@ -20,13 +18,8 @@ from agent_harness.run_state import AgentRun, RunState
 from agent_harness.tool_registry import ToolContext, ToolRegistry
 from agent_harness.validation import require_nonblank_string
 from agent_harness.permissions import ToolPermissionPolicy
-from agent_harness.context import (
-    JsonHeuristicEstimator,
-    ContextEstimator,
-    is_context_over_limit,
-    estimate_context
-)
-from agent_harness.compaction import CompactionPolicy, compact_old_turns
+from agent_harness.context import ContextEstimator
+from agent_harness.context_preparation import prepare_context
 
 
 def run_agent(
@@ -59,89 +52,17 @@ def run_agent(
 
     for _ in range(limits.max_steps):
 
-        if cancel_event is not None and cancel_event.is_set():
+        context_stop = prepare_context(
+            state=state,
+            tools=tools,
+            limits=limits,
+            estimator=context_estimator,
+            cancel_event=cancel_event,
+        )
+        if context_stop == "cancelled":
             return state.cancel()
-
-        if limits.max_input_tokens is None:
-            if context_estimator is not None:
-                estimate = estimate_context(
-                    estimator=context_estimator,
-                    messages=state.messages,
-                    tools=tools,
-                )
-                if cancel_event is not None and cancel_event.is_set():
-                    return state.cancel()
-                if on_event is not None:
-                    on_event(
-                        ContextEstimatedEvent(
-                            run_id=state.run_id,
-                            step=state.model_calls+1,
-                            estimated_input_tokens=estimate.estimated_input_tokens,
-                            method=estimate.method,
-                            max_input_tokens=limits.max_input_tokens
-                        )
-                    )
-                if cancel_event is not None and cancel_event.is_set():
-                    return state.cancel()
-        else:
-            estimator = (
-                        JsonHeuristicEstimator() if context_estimator is None
-                        else context_estimator
-                    )
-            estimate = estimate_context(
-                    estimator=estimator,
-                    messages=state.messages,
-                    tools=tools,
-                )
-            if cancel_event is not None and cancel_event.is_set():
-                return state.cancel()
-            if on_event is not None:
-                on_event(
-                    ContextEstimatedEvent(
-                        run_id=state.run_id,
-                        step=state.model_calls+1,
-                        estimated_input_tokens=estimate.estimated_input_tokens,
-                        method=estimate.method,
-                        max_input_tokens=limits.max_input_tokens
-                    )
-                )
-            if cancel_event is not None and cancel_event.is_set():
-                return state.cancel()
-            if is_context_over_limit(
-                estimate=estimate,
-                max_input_tokens=limits.max_input_tokens
-            ):
-                if limits.compaction.mode == "off":
-                    return state.finish("context_limit_exceeded")
-                else:
-                    compact_result = compact_old_turns(
-                        messages=state.messages,
-                        tools=tools,
-                        estimator=estimator,
-                        initial_estimate=estimate,
-                        max_input_tokens=limits.max_input_tokens,
-                        keep_recent_completed_turns=limits.compaction.keep_recent_completed_turns,
-                        cancel_event=cancel_event
-                    )
-                    if compact_result is None:
-                        return state.cancel()
-                    elif compact_result.removed_turns == 0:
-                        return state.finish("context_limit_exceeded")
-                    else:
-                        if cancel_event is not None and cancel_event.is_set():
-                            return state.cancel()
-                        state.messages = compact_result.messages
-                        if on_event is not None:
-                            on_event(
-                                ContextCompactedEvent(
-                                    run_id=state.run_id,
-                                    step=state.model_calls+1,
-                                    removed_turns=compact_result.removed_turns,
-                                    estimated_input_tokens_before=estimate.estimated_input_tokens,
-                                    estimated_input_tokens_after=compact_result.estimate.estimated_input_tokens,
-                                    method=compact_result.estimate.method,
-                                )
-                            )
+        if context_stop is not None:
+            return state.finish(context_stop)
 
         result = generate_with_retries(
             model=model,

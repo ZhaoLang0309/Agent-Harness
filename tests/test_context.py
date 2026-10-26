@@ -166,7 +166,7 @@ class ContextRuntimeTests(unittest.TestCase):
                          cancel_event=self.cancel)
 
     def test_default_behavior_does_not_call_estimation(self):
-        with patch("agent_harness.agent_loop.estimate_context") as measure:
+        with patch("agent_harness.context_preparation.estimate_context") as measure:
             result = self.run_agent()
         measure.assert_not_called()
         self.assertEqual(result.termination_reason, "completed")

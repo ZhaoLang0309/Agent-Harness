@@ -70,6 +70,6 @@ Observability, recovery, controlled execution, and context management support th
 
 - Weekly time available and target interview timeline.
 - Budget for learner-run DeepSeek API checks.
-- A second task domain for the CLI release beyond repository tools.
+- Additional task domains beyond the P8 repository-editing and CSV-analysis demonstrations.
 
 These questions do not block the current implementation queue. Earlier decisions and dated evidence remain available in the [archived plan](archive/plan-through-2026-10-16.md).

@@ -2,7 +2,7 @@
 
 Updated: 2026-10-26. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 446 offline tests pass with none skipped. P7b is accepted. Next: P8, CLI packaging and reproducible demonstrations. Evaluation remains paused.
+Current verification: 457 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed wheel. P8 is accepted for local packaging and deterministic workflows; remote CI execution and live provider demonstrations remain unverified. Next: P9a, async ownership. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -95,10 +95,14 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 
 ## 7. First Usable CLI Release
 
-- [ ] **P8 — Package and document the CLI.** Provide installation, CI, and reproducible demonstrations in two task domains.
+- [x] **Post-P7b cleanup.** Extract per-step context preparation, merge duplicate estimation/event paths, simplify whole-turn candidate construction and history splitting, and remove the unused empty CLI-limits scaffold.
 
-    Dependency: P7b. Likely scope: packaging, CI, README, and docs.
-    Validation: A fresh environment installs the CLI, passes offline checks, and reproduces both workflows; limitations are explicit.
+    Dependency: P7b (commit 23040d0). Validation: 446 offline tests still pass with none skipped on 2026-10-26. The estimator patch target follows its new owner; behavior assertions are unchanged. Refactor changes remain uncommitted for learner review in VS Code. No provider API requests were made.
+
+- [x] **P8 — Package and document the CLI.** Provide installation, CI, and reproducible demonstrations in two task domains.
+
+    Dependency: P7b and the reviewed cleanup. Scope: pyproject.toml, .env.example, MANIFEST.in, examples/prepare_demo.py, .github/workflows/ci.yml, tests/test_cli_release.py, README, and docs/cli-release.md. The installed command points directly to cli.main. Fixed fixtures cover repository editing and CSV analysis; source packaging includes the generator required by release tests. The existing lock file remains valid. No new core runtime feature was added.
+    Validation: 457 offline tests pass without skips on 2026-10-26, including 11 release checks. Both workflows use fake model responses with real tool execution and artifact checks; no provider API was called. A newly built source archive includes fixtures, tests, docs, lock file, and the environment template, and excludes local credentials/configuration. A wheel rebuilt from that archive installs into a fresh non-editable environment with locked dependencies; all 457 tests from the extracted archive pass against that installation. Four outside-checkout CLI/module help commands, both fixture generation commands, and dependency consistency checks pass. CI is configured and corresponding steps were checked locally; remote Actions execution and live provider demonstrations were not performed. English usage/validation docs are updated. No package, release tag, or Git commit was created.
 
 ## 8. Async and Streaming
 

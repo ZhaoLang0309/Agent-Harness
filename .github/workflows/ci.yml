@@ -1,0 +1,60 @@
+name: Offline CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      DEEPSEEK_API_KEY: ""
+      DEEPSEEK_MODEL: deepseek-flash
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.11.21"
+
+      - name: Install Python
+        run: uv python install
+
+      - name: Install locked project
+        run: uv sync --locked
+
+      - name: Run offline tests
+        run: uv run --locked python -m unittest discover -s tests -v
+
+      - name: Prepare demonstration inputs
+        run: |
+          uv run --locked python examples/prepare_demo.py repository --output "$RUNNER_TEMP/repository-demo"
+          uv run --locked python examples/prepare_demo.py data --output "$RUNNER_TEMP/data-demo"
+
+      - name: Build distributions
+        run: uv build
+
+      - name: Install wheel into an isolated environment
+        run: |
+          uv export --locked --no-dev --no-emit-project --no-hashes --output-file "$RUNNER_TEMP/runtime-requirements.txt"
+          uv venv "$RUNNER_TEMP/wheel-env" --python 3.13
+          uv pip install --python "$RUNNER_TEMP/wheel-env/bin/python" -r "$RUNNER_TEMP/runtime-requirements.txt" dist/*.whl
+          uv pip check --python "$RUNNER_TEMP/wheel-env/bin/python"
+
+      - name: Check installed command outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/wheel-env/bin/agent-harness" --help
+          "$RUNNER_TEMP/wheel-env/bin/agent-harness" run --help
+          "$RUNNER_TEMP/wheel-env/bin/agent-harness" chat --help
+          "$RUNNER_TEMP/wheel-env/bin/python" -m agent_harness.cli --help

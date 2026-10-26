@@ -1,0 +1,113 @@
+# CLI Installation and Reproducible Demonstrations
+
+## Installation
+
+Use Python 3.13 or newer on a POSIX system. The current Bash process management and console approval paths use POSIX APIs; Windows support has not been established.
+
+From the repository or an extracted source distribution:
+
+```bash
+uv sync --locked
+uv run --locked agent-harness --help
+uv run --locked agent-harness run --help
+uv run --locked agent-harness chat --help
+```
+
+The installed command maps directly to `agent_harness.cli:main`. The module entry point `python -m agent_harness.cli` remains available. Help exits before loading credentials or creating a model client.
+
+For a live task, copy `.env.example` to a local `.env`, set your own DEEPSEEK_API_KEY, and optionally select DEEPSEEK_MODEL. The CLI reads `.env` from the current process directory, independently of `--workspace`. Ordinary run/chat tasks can request the provider and execute local tools; fixture generation and offline tests do not.
+
+## Distribution Checks
+
+Build both artifacts and install the wheel into an independent environment:
+
+```bash
+uv build
+release_dir="$(mktemp -d)"
+uv export --locked --no-dev --no-emit-project --no-hashes --output-file "$release_dir/requirements.txt"
+uv venv "$release_dir/venv" --python 3.13
+uv pip install --python "$release_dir/venv/bin/python" -r "$release_dir/requirements.txt" dist/agent_harness-0.1.0-py3-none-any.whl
+uv pip check --python "$release_dir/venv/bin/python"
+(
+  cd "$release_dir"
+  unset PYTHONPATH
+  "$release_dir/venv/bin/agent-harness" --help
+  "$release_dir/venv/bin/agent-harness" run --help
+  "$release_dir/venv/bin/agent-harness" chat --help
+  "$release_dir/venv/bin/python" -m agent_harness.cli --help
+)
+```
+
+`MANIFEST.in` includes the environment template, uv.lock, Python demonstration files, and Markdown documentation in the source distribution. This is necessary because the release tests load examples/prepare_demo.py. The source archive also contains the runtime and tests. Local `.env` credentials and `.codex` configuration are excluded. The wheel contains runtime modules and command metadata; demonstrations and tests remain source-distribution/repository material.
+
+When changing packaging, inspect the source archive, extract it, build a wheel from that archive, and run its tests against the installed wheel. Running only the checkout's tests can hide missing source-distribution files. Build artifacts are ignored by Git. Local package creation does not publish to a registry or create a release tag.
+
+## Demonstration Inputs
+
+Create disposable workspaces from the repository or extracted source archive:
+
+```bash
+demo_root="$(mktemp -d)"
+uv run --locked python examples/prepare_demo.py repository --output "$demo_root/repository"
+uv run --locked python examples/prepare_demo.py data --output "$demo_root/data"
+```
+
+The generator prints the resolved path and creates only fixed input files. It refuses existing output files/directories with exit code 2 and reports filesystem errors with exit code 1. Repeating a demonstration requires a fresh output directory; the generator never resets an existing workspace. It requires no credentials and makes no provider calls.
+
+## Repository Editing Demonstration
+
+The input workspace contains service.py with REQUEST_TIMEOUT_SECONDS=5 and a README documenting five seconds. Retries are zero.
+
+The following command makes real model requests and requires learner execution:
+
+```bash
+uv run --locked agent-harness run \
+  "Inspect service.py and README.md. Change the timeout from 5 to 10 seconds in both files. Keep retries at zero and preserve unrelated content. Modify only these two files. Read both files again and report verification results." \
+  --workspace "$demo_root/repository" \
+  --trace-file "$demo_root/repository-trace.jsonl" \
+  --tools read edit
+```
+
+Default ask mode displays each validated action and requires terminal confirmation. Successful completion must leave the timeout constant at 10, the README containing `Request timeout: 10 seconds.`, and retries at zero. Compare the actual files to the initial fixture and confirm that unrelated content is unchanged. A final assistant claim alone is insufficient evidence.
+
+## CSV Analysis Demonstration
+
+The input is orders.csv with six rows, including a cancelled order and a paid row with an invalid amount. Only rows whose status is exactly `paid` and whose amount_cents is a nonnegative integer are included. Other rows are counted as excluded; sums use integer cents.
+
+This command also makes real model requests and requires learner execution:
+
+```bash
+uv run --locked agent-harness run \
+  "Read orders.csv and create report.json. Include only rows whose status is exactly paid and amount_cents is a nonnegative integer. Count all other rows as excluded. Output paid_orders, excluded_rows, total_amount_cents, and by_region. Calculate in integer cents using only the Python standard library. Preserve orders.csv and unrelated files. Read report.json after writing and verify its contents." \
+  --workspace "$demo_root/data" \
+  --trace-file "$demo_root/data-trace.jsonl" \
+  --tools read bash
+```
+
+The original CSV must remain byte-identical. The only new workspace file is report.json with the following values; JSON key order is irrelevant:
+
+```json
+{
+  "paid_orders": 4,
+  "excluded_rows": 2,
+  "total_amount_cents": 2500,
+  "by_region": {
+    "east": 1500,
+    "west": 1000
+  }
+}
+```
+
+Bash can execute arbitrary local commands; selecting a workspace does not provide isolation. Review its displayed command before approval. Noninteractive ask refuses tool execution; use allow only for deliberately authorized unattended tasks. The generator does not supply a finished report.
+
+## Offline Verification and CI
+
+```bash
+uv run --locked python -m unittest discover -s tests -v
+```
+
+The release-specific tests cover deterministic fixtures, non-overwrite behavior, CLI exits, command metadata, help without client creation, and both tool workflows. Scripted fake model responses drive the real CLI, dispatcher, permission policy in explicit allow mode, tools, and JSONL traces. Repository edits are read back; CSV aggregation runs through a real Bash subprocess using Python's standard library. These checks establish deterministic execution behavior, not a real model's ability to plan or solve the task.
+
+`.github/workflows/ci.yml` runs on pull requests, main pushes, and manual dispatch. It installs uv 0.11.21, installs Python from .python-version, uses the lock file, runs offline tests, generates both inputs, builds distributions, and checks an isolated wheel installation outside the checkout. It has read-only repository permissions and no provider credentials. Dependency installation may access package repositories; offline tests make no provider requests.
+
+On 2026-10-26, all 457 checkout tests passed without skips. A fresh source archive contained the required fixtures, tests, documentation, lock file, and environment template. A wheel rebuilt from that archive installed with the locked runtime dependencies into a new non-editable environment; all 457 tests from the extracted archive passed against that installation. Four outside-checkout CLI/module help commands, both source-archive fixture generation commands, and dependency consistency checks passed. No real model API was called. Remote GitHub Actions execution and live provider demonstrations were not performed in this acceptance run; no package was published and no Git commit or release tag was created.

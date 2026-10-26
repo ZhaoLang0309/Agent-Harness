@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-harness"
 version = "0.1.0"
-description = "A Python coding agent built from first principles."
+description = "A Python agent runtime built with controlled tools and a practical CLI.."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -13,6 +13,9 @@ dependencies = [
     "openai>=3.26.1",
     "pydantic>=2,<3",
 ]
+
+[project.scripts]
+agent-harness="agent_harness.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
