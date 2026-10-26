@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 from pydantic import TypeAdapter
 
 from agent_harness.agent_loop import AgentRun
-from agent_harness.session import _validate_message_history, _validate_session_payload, load_session
+from agent_harness.history_validation import validate_history_protocol
+from agent_harness.session import _validate_session_payload, load_session
 from agent_harness.session_schema import SessionMessage
 
 
@@ -16,7 +17,7 @@ MESSAGE_ADAPTER = TypeAdapter(list[SessionMessage])
 
 
 def validate_history(messages):
-    _validate_message_history(MESSAGE_ADAPTER.validate_python(messages))
+    validate_history_protocol(MESSAGE_ADAPTER.validate_python(messages))
 
 
 SYSTEM = {"role": "system", "content": "Answer clearly."}

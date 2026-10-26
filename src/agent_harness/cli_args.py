@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from agent_harness.config import RunLimits
-from agent_harness.validation import require_nonblank_string, require_positive_integer
+from agent_harness.validation import require_nonblank_string, require_positive_integer, require_nonnegative_integer
 
 
 SYSTEM_PROMPT = (
@@ -16,16 +16,16 @@ SYSTEM_PROMPT = (
 def positive_integer(value: str) -> int:
     try:
         number = int(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError(
-            "Must be a positive integer."
-        ) from error
-
-    try:
         return require_positive_integer(number, name="Value")
     except ValueError as error:
         raise argparse.ArgumentTypeError("Must be a positive integer.") from error
 
+def nonnegative_integer(value: str) -> int:
+    try:
+        number = int(value)
+        return require_nonnegative_integer(number, name="Value")
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("Must be a nonnegative integer.") from error
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     defaults = RunLimits()
@@ -109,6 +109,25 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help="Append lifecycle events to a JSONL file."
+    )
+
+    common_parser.add_argument(
+        "--max-input-tokens",
+        type=positive_integer,
+        default=defaults.max_input_tokens,
+        help="Estimated input-token budget for each model request.",
+    )
+    common_parser.add_argument(
+        "--context-compaction",
+        choices=["off", "drop_oldest_turns"],
+        default=defaults.compaction.mode,
+        help="Strategy for compacting context when the input budget is exceeded.",
+    )
+    common_parser.add_argument(
+        "--keep-recent-completed-turns",
+        type=nonnegative_integer,
+        default=defaults.compaction.keep_recent_completed_turns,
+        help="Completed turns to protect in addition to the current turn.",
     )
 
     subparsers = parser.add_subparsers(

@@ -22,6 +22,7 @@ from agent_harness.session import load_session, save_session
 from agent_harness.tool_registry import ToolContext, ToolRegistry, discover_tools, registry
 from agent_harness.trace import JsonlTraceWriter, serialize_agent_event
 from agent_harness.cli_permission import ApprovalMode, ConsolePermissionPolicy
+from agent_harness.compaction import CompactionPolicy
 
 
 def _format_run_summary(result: AgentRun) -> str:
@@ -187,6 +188,11 @@ def main(argv: list[str] | None = None) -> int:
                 base_delay_seconds=args.retry_base_delay,
                 max_delay_seconds=args.retry_max_delay,
             ),
+            max_input_tokens=args.max_input_tokens,
+            compaction=CompactionPolicy(
+                mode=args.context_compaction,
+                keep_recent_completed_turns=args.keep_recent_completed_turns
+            )
         )
         context = ToolContext(workspace=args.workspace.expanduser())
         if (

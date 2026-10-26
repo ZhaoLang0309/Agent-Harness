@@ -103,6 +103,19 @@ class ContextEstimatedEvent:
         init=False
     )
 
+@dataclass(frozen=True)
+class ContextCompactedEvent:
+    run_id: str
+    step: int
+    removed_turns: int
+    estimated_input_tokens_before: int
+    estimated_input_tokens_after: int
+    method: str
+    kind: Literal["context_compacted"] = field(
+        default="context_compacted",
+        init=False
+    )
+
 type AgentEvent = (
     ModelRequestEvent
     | ModelResponseEvent
@@ -112,6 +125,7 @@ type AgentEvent = (
     | ToolFinishedEvent
     | RunFinishedEvent
     | ContextEstimatedEvent
+    | ContextCompactedEvent
 )
 
 type AgentEventHandler = Callable[[AgentEvent], None]

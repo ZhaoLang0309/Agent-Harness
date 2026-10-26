@@ -1,8 +1,8 @@
 # Agent Harness Task Checklist
 
-Updated: 2026-10-21. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
+Updated: 2026-10-26. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 416 offline tests pass with none skipped. P7a is accepted. Next: P7b, safe compaction and CLI context configuration. Evaluation remains paused.
+Current verification: 446 offline tests pass with none skipped. P7b is accepted. Next: P8, CLI packaging and reproducible demonstrations. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -88,10 +88,10 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
     Dependencies: P1, P6, shared validation foundation. Scope: context.py, context_serialization.py, config.py, schema.py, event.py, and agent_loop.py. ContextEstimate reuses shared FrozenModel and primitive constraints. Python runtime configuration is available; CLI options and automatic compaction belong to P7b.
     Validation: 416 offline tests pass on 2026-10-21, including 33 new context tests; existing configuration snapshots include the new optional field. Checks cover strict estimates, UTF-8 serialization, deep-copy boundaries, invalid returns/errors, all enablement modes, inclusive budget boundaries, per-step remeasurement after tools, matching event step numbers, retry reuse, cancellation precedence, trimmed history/selected tools, preserved sessions, JSONL output, and separation from provider usage. The learner corrected the loop placement and event step issues. The initial JSON-byte heuristic is explicitly approximate; model-specific estimators can be injected. No provider API requests were made.
 
-- [ ] **P7b — Safe compaction.** Preserve system instructions and recent complete tool exchanges while compacting context, and expose context configuration through the CLI.
+- [x] **P7b — Safe compaction.** Preserve system instructions and recent complete tool exchanges while compacting context, and expose context configuration through the CLI.
 
-    Dependency: P7a. Likely scope: context, history, runtime, session storage, and CLI.
-    Validation: Compaction failure retains history; pending tool exchanges are not split; permission and output/context limits hold through CLI workflows.
+    Dependency: P7a. Scope: compaction.py, history_validation.py, history.py, config.py, event.py, agent_loop.py, session.py, cli_args.py, and cli.py. Compaction removes only whole oldest completed turns; system instructions, the entire current turn, and the configured recent completed turns are protected. CLI context options reach the validated runtime configuration.
+    Validation: 446 offline tests pass on 2026-10-26, including 30 new compaction checks. Tests cover request boundaries and tool pairing, copied histories, zero/recent retention, minimal deletion, protected turns, no-fit rollback, estimator errors, cancellation before and after commit, event ordering/serialization, retry reuse, unchanged provider usage accounting, version-1 session round trips, and CLI budget propagation/configuration errors. Tests now import the public history validator instead of requiring the removed private helper; configuration and CLI fixtures match the new interfaces. Existing permission, output-capture, and session checks remain passing. No provider API requests were made. No Git commit was created for this acceptance.
 
 ## 7. First Usable CLI Release
 

@@ -9,6 +9,8 @@ from openai.types.chat import (
 )
 
 from agent_harness.run_state import AgentRun
+from agent_harness.history_validation import validate_request_history
+from agent_harness.session_schema import UserMessage
 
 
 def assistant_message_to_history(
@@ -86,3 +88,26 @@ def prepare_messages(
         }
     )
     return messages
+
+def split_context_turns(
+        *, 
+        messages: list[ChatCompletionMessageParam]
+) -> tuple[ChatCompletionMessageParam, list[list[ChatCompletionMessageParam]]]:
+    validate_request_history(messages=messages)
+    validated_messages = deepcopy(messages)
+    system_message = validated_messages[0]
+    turns = []
+    current_turn = None
+
+    for message in validated_messages[1:]:
+        if message["role"] == "user":
+            if current_turn is not None:
+                turns.append(current_turn)
+            current_turn = [message]
+        else:
+            current_turn.append(message)
+
+    if current_turn is not None:
+        turns.append(current_turn)
+
+    return system_message, turns

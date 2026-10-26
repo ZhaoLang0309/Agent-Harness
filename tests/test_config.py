@@ -17,12 +17,14 @@ class RunLimitsTests(unittest.TestCase):
         self.assertEqual(RunLimits().model_dump(), {
             "max_steps": 10, "max_tool_calls": 20, "max_history_turns": None,
             "max_input_tokens": None,
+            "compaction": {"mode": "off", "keep_recent_completed_turns": 1},
             "retry": {"max_retries": 0, "base_delay_seconds": 0.5, "max_delay_seconds": 8.0},
         })
         limits = RunLimits(max_steps=2, max_tool_calls=3, max_history_turns=1)
         self.assertEqual(limits.model_dump(), {
             "max_steps": 2, "max_tool_calls": 3, "max_history_turns": 1,
             "max_input_tokens": None,
+            "compaction": {"mode": "off", "keep_recent_completed_turns": 1},
             "retry": {"max_retries": 0, "base_delay_seconds": 0.5, "max_delay_seconds": 8.0},
         })
 

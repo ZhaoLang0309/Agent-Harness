@@ -6,7 +6,13 @@ from threading import Event
 
 from agent_harness.config import RunLimits
 from agent_harness.dispatch import execute_tool_call, tool_error
-from agent_harness.event import AgentEventHandler, ToolFinishedEvent, ToolStartedEvent, ContextEstimatedEvent
+from agent_harness.event import (
+    AgentEventHandler, 
+    ToolFinishedEvent, 
+    ToolStartedEvent, 
+    ContextEstimatedEvent,
+    ContextCompactedEvent
+)
 from agent_harness.history import assistant_message_to_history, prepare_messages
 from agent_harness.model_call import generate_with_retries, model_response_event
 from agent_harness.providers.base import ChatModel
@@ -20,6 +26,7 @@ from agent_harness.context import (
     is_context_over_limit,
     estimate_context
 )
+from agent_harness.compaction import CompactionPolicy, compact_old_turns
 
 
 def run_agent(
@@ -34,7 +41,7 @@ def run_agent(
     previous_run: AgentRun | None = None,
     cancel_event: Event | None = None,
     permission_policy: ToolPermissionPolicy | None = None,
-    context_estimator: ContextEstimator | None = None
+    context_estimator: ContextEstimator | None = None,
 ) -> AgentRun:
     execution_context = replace(context, cancel_event=cancel_event)
     system_prompt = require_nonblank_string(system_prompt, name="system_prompt")
@@ -77,11 +84,12 @@ def run_agent(
                 if cancel_event is not None and cancel_event.is_set():
                     return state.cancel()
         else:
-            estimate = estimate_context(
-                    estimator=(
+            estimator = (
                         JsonHeuristicEstimator() if context_estimator is None
                         else context_estimator
-                    ),
+                    )
+            estimate = estimate_context(
+                    estimator=estimator,
                     messages=state.messages,
                     tools=tools,
                 )
@@ -103,7 +111,37 @@ def run_agent(
                 estimate=estimate,
                 max_input_tokens=limits.max_input_tokens
             ):
-                return state.finish("context_limit_exceeded")
+                if limits.compaction.mode == "off":
+                    return state.finish("context_limit_exceeded")
+                else:
+                    compact_result = compact_old_turns(
+                        messages=state.messages,
+                        tools=tools,
+                        estimator=estimator,
+                        initial_estimate=estimate,
+                        max_input_tokens=limits.max_input_tokens,
+                        keep_recent_completed_turns=limits.compaction.keep_recent_completed_turns,
+                        cancel_event=cancel_event
+                    )
+                    if compact_result is None:
+                        return state.cancel()
+                    elif compact_result.removed_turns == 0:
+                        return state.finish("context_limit_exceeded")
+                    else:
+                        if cancel_event is not None and cancel_event.is_set():
+                            return state.cancel()
+                        state.messages = compact_result.messages
+                        if on_event is not None:
+                            on_event(
+                                ContextCompactedEvent(
+                                    run_id=state.run_id,
+                                    step=state.model_calls+1,
+                                    removed_turns=compact_result.removed_turns,
+                                    estimated_input_tokens_before=estimate.estimated_input_tokens,
+                                    estimated_input_tokens_after=compact_result.estimate.estimated_input_tokens,
+                                    method=compact_result.estimate.method,
+                                )
+                            )
 
         result = generate_with_retries(
             model=model,

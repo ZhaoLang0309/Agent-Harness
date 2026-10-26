@@ -47,8 +47,9 @@ Use `--workspace PATH` to select a directory. `--approval-mode ask` is the defau
 - Caller-supplied per-run tool permission policy, evaluated after validation and before handler execution.
 - Bounded Bash output capture while continuously draining stdout and stderr.
 - Injectable context estimates and optional input-budget checks before each model step.
+- Optional oldest-completed-turn compaction with protected current and recent turns, configurable from the CLI.
 
-The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, CLI confirmation, and optional context input budgets. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 416 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting, and session compatibility.
+The synchronous runtime supports bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, CLI confirmation, and optional context input budgets and compaction. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 446 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting/compaction, and session compatibility.
 
 Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
@@ -75,6 +76,8 @@ uv run python -m unittest discover -s tests -v
 - `src/agent_harness/validation.py`: shared field constraints, strict/frozen model policies, and raw boundary validators.
 - `src/agent_harness/context.py`: context estimate snapshots, injectable estimators, and input-budget comparison.
 - `src/agent_harness/context_serialization.py`: deterministic UTF-8 JSON sizing for the baseline estimate.
+- `src/agent_harness/compaction.py`: compaction policy and candidate search over whole completed turns.
+- `src/agent_harness/history_validation.py`: shared completed-session and model-request protocol validation.
 - `src/agent_harness/config.py`: strict, immutable run limits with reusable positive-integer constraints.
 - `src/agent_harness/schema.py`: JSON values and success/failure payloads.
 - `src/agent_harness/agent_loop.py`: the bounded host loop and model/tool orchestration.
@@ -158,7 +161,7 @@ This retains at most two completed turns before each new input. Tool requests an
 
 ## Python Runtime Configuration
 
-The Python entry points `run_agent()` and `run_interactive()` require a `limits=RunLimits(...)` argument instead of separate limit keywords. `RunLimits()` supplies the defaults. Strict validation rejects coercion, nonpositive limits, and unknown fields. The CLI constructs one limits object before creating a model client and reuses it across interactive turns. Session version 1 is retained. Optional context accounting adds an event only when enabled through the Python runtime; CLI context flags remain future work.
+The Python entry points `run_agent()` and `run_interactive()` require a `limits=RunLimits(...)` argument instead of separate limit keywords. `RunLimits()` supplies the defaults. Strict validation rejects coercion, nonpositive execution/input limits, negative compaction retention, and unknown fields. The CLI constructs one limits object before creating a model client and reuses it across interactive turns. Session version 1 is retained. Both CLI commands expose input budgets and optional compaction.
 
 ```python
 from agent_harness.config import RunLimits
@@ -182,7 +185,19 @@ Python callers can set `RunLimits(max_input_tokens=8000)` to check an estimated 
 
 When a budget is supplied without an estimator, `JsonHeuristicEstimator` measures a deterministic UTF-8 JSON representation and divides its byte size by four, rounding up. Its method is `json-utf8-div4-v1`. This is approximate, may undercount, and does not guarantee provider acceptance. Callers can inject model-specific estimators. The input budget does not reserve output tokens or represent a provider's full context window.
 
-The `context_estimated` event reports the upcoming request step, estimate, method, and optional budget. It contains no prompt or tool contents. Cancellation is checked before/after estimation and after the event callback; cancellation takes precedence over limit rejection. Estimated tokens never fill or accumulate provider usage. P7a supplies Python runtime accounting; automatic compaction and CLI context configuration are P7b work. See [Context Accounting](docs/schemas.md#context-accounting-and-input-budgets) for the full contract.
+The `context_estimated` event reports the upcoming request step, estimate, method, and optional budget. It contains no prompt or tool contents. Cancellation is checked before/after estimation and after the event callback; cancellation takes precedence over limit rejection. Estimated tokens never fill or accumulate provider usage. See [Context Accounting](docs/schemas.md#context-accounting-and-input-budgets) for the full contract.
+
+Both commands accept `--max-input-tokens N`, `--context-compaction off|drop_oldest_turns`, and `--keep-recent-completed-turns N`. The defaults are no budget, compaction off, and one protected completed turn. Enabling compaction requires a positive budget; retention allows zero. For example:
+
+```bash
+uv run python -m agent_harness.cli chat --max-input-tokens 8000 --context-compaction drop_oldest_turns --keep-recent-completed-turns 1
+```
+
+Python callers configure the same behavior with `RunLimits(max_input_tokens=8000, compaction=CompactionPolicy(mode="drop_oldest_turns", keep_recent_completed_turns=1))`, importing `CompactionPolicy` from `agent_harness.compaction`.
+
+On overflow, compaction removes one oldest eligible completed turn at a time and reestimates until the first candidate fits. The system message, the entire current turn including tool exchanges, and the configured recent completed turns remain intact. Zero retention still protects the current turn. If none fits, the original history is retained and the turn ends with `context_limit_exceeded`. This discards old information without summarization; it cannot shrink the protected current turn or tool declarations. Completed sessions store the reduced history. Unfinished chat turns preserve the prior completed session and return to the prompt; a single-run context rejection exits with 2.
+
+A successful commit emits `context_compacted` with the upcoming step, removed-turn count, before/after estimates, and estimator method. Candidate estimates emit no extra lifecycle events. Cancellation during candidate search preserves the original history; cancellation from the committed event preserves the reduced history and sends no model request. Retries reuse the committed history without repeating compaction.
 
 ## CLI Cancellation
 
@@ -205,7 +220,7 @@ Each model call that returns a response emits model_response, with the same run_
 
 When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID, step and attempt, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. Runtime retries are opt-in; SDK retries remain disabled.
 
-Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 416 offline tests pass; no provider API requests were made during verification.
+Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 446 offline tests pass; no provider API requests were made during verification.
 
 ## Model Request Retries
 

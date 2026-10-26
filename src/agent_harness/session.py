@@ -7,51 +7,14 @@ from typing import cast
 
 from openai.types.chat import ChatCompletionMessageParam
 
+from agent_harness.history_validation import validate_history_protocol
 from agent_harness.run_state import AgentRun
-from agent_harness.session_schema import (
-    AssistantMessage,
-    SessionMessage,
-    SessionPayload,
-    ToolMessage,
-    UserMessage,
-)
-
-
-def _validate_message_history(messages: list[SessionMessage]) -> None:
-    """Check protocol ordering after message fields have been validated."""
-    expected_role = "user"
-    pending_call_ids: set[str] = set()
-
-    for message in messages[1:]:
-        if message.role != expected_role:
-            raise ValueError(
-                f"Role {message.role!r} does not match expected role {expected_role!r}."
-            )
-        if isinstance(message, UserMessage):
-            expected_role = "assistant"
-        elif isinstance(message, AssistantMessage):
-            if message.tool_calls:
-                expected_role = "tool"
-                for call in message.tool_calls:
-                    if call.id in pending_call_ids:
-                        raise ValueError("Tool call IDs must be unique within a batch.")
-                    pending_call_ids.add(call.id)
-            else:
-                expected_role = "user"
-        elif isinstance(message, ToolMessage):
-            if message.tool_call_id not in pending_call_ids:
-                raise ValueError("Tool result ID must match a pending call.")
-            pending_call_ids.remove(message.tool_call_id)
-            if not pending_call_ids:
-                expected_role = "assistant"
-
-    if expected_role != "user":
-        raise ValueError("History must end after a final assistant answer.")
+from agent_harness.session_schema import SessionPayload
 
 
 def _validate_session_payload(payload: object) -> SessionPayload:
     session = SessionPayload.model_validate(payload)
-    _validate_message_history(session.run.messages)
+    validate_history_protocol(session.run.messages)
     return session
 
 

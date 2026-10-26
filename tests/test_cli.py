@@ -62,6 +62,7 @@ class CLIRuntimeTests(unittest.TestCase):
             workspace=self.workspace, max_steps=2, max_tool_calls=3, tools=None, max_history_turns=None,
             trace_file=None, approval_mode="allow",
             max_model_retries=0, retry_base_delay=0.5, retry_max_delay=8.0,
+            max_input_tokens=None, context_compaction="off", keep_recent_completed_turns=1,
         )
         self.enterContext(patch.object(cli, "parse_args", return_value=self.args))
         self.load_env = self.enterContext(patch.object(cli, "load_dotenv"))

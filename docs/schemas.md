@@ -12,6 +12,8 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | `tool_registry.py` | `ToolHandler`, `ToolContext`, `ToolDefinition` | Tool execution and registration interfaces |
 | `permissions.py` | `ToolPermissionRequest`, `PermissionDecision`, `ToolPermissionPolicy` | Validated action snapshot and caller-owned permission decisions |
 | `context.py` | `ContextEstimate`, `ContextEstimator`, `JsonHeuristicEstimator` | Strict input-estimate snapshots, estimator interface, and baseline heuristic |
+| `compaction.py` | `CompactionPolicy`, `CompactionResult`, `compact_old_turns` | Whole-turn candidate search and compaction configuration |
+| `history_validation.py` | `validate_history_protocol`, `validate_request_history` | Shared completed-history and request-boundary protocol checks |
 | `run_state.py` | `AgentRun`, `RunState` | Host run outcome and per-run bookkeeping; `AgentRun` remains importable from `agent_loop.py` |
 | `session_schema.py` | `SessionPayload`, `SessionRun`, `SessionMessage` | Validated storage envelope and text/function message structures |
 
@@ -154,6 +156,7 @@ When the final allowed model response requests tools within the remaining tool b
 | Event | Timing and payload |
 | --- | --- |
 | `ContextEstimatedEvent` | When accounting is enabled, before a logical model step; upcoming step number, estimated input tokens, method, and optional input budget |
+| `ContextCompactedEvent` | After a fitting candidate is committed and before the model request; upcoming step, removed turns, before/after estimates, and the accepted estimate method |
 | `ModelRequestEvent` | Before a model request; `step=model_calls + 1`, per-step `attempt` starting at 1 |
 | `ModelResponseEvent` | After a successful adapter return; matching run/step/attempt, adapter elapsed time, and per-response token usage |
 | `ModelFailedEvent` | After an adapter exception; matching run/step/attempt, adapter elapsed time, safe description, category, retryability, and optional HTTP status |
@@ -268,7 +271,7 @@ All 141 offline tests pass, covering strict integer validation, immutable config
 
 ## Context Accounting and Input Budgets
 
-The Python runtime accepts `context_estimator: ContextEstimator | None`. `RunLimits.max_input_tokens: PositiveInteger | None` defaults to None and supplies an optional per-request input budget. The value is not a cumulative run budget or a provider context-window declaration, and it does not reserve or enforce output tokens. P7a does not expose CLI flags or automatically remove, truncate, or summarize messages.
+The Python runtime accepts `context_estimator: ContextEstimator | None`. `RunLimits.max_input_tokens: PositiveInteger | None` defaults to None and supplies an optional per-request input budget. The value is not a cumulative run budget or a provider context-window declaration, and it does not reserve or enforce output tokens. Automatic oldest-turn removal is separately enabled through RunLimits.compaction; semantic summarization is not implemented.
 
 | Input budget | Explicit estimator | Behavior |
 | --- | --- | --- |
@@ -281,13 +284,29 @@ The Python runtime accepts `context_estimator: ContextEstimator | None`. `RunLim
 
 The baseline serializes a JSON object containing messages and tools, with sorted keys, compact separators, ensure_ascii=False, and nonfinite values rejected. It measures UTF-8 bytes and divides by four, rounding up, using method `json-utf8-div4-v1`. This is an estimator representation, not provider wire serialization. The heuristic is not calibrated to a particular provider/model and is not guaranteed to equal or upper-bound actual token counts. Callers can inject model-specific estimates; a passed local budget check does not guarantee provider acceptance.
 
-Before each logical model step, the loop checks cancellation, obtains an estimate if enabled, checks cancellation again, emits ContextEstimatedEvent, checks callback-requested cancellation, and compares against the input budget. Only a value strictly greater than the budget returns `context_limit_exceeded`; equality is allowed. Cancellation takes precedence over limit rejection. Cancellation during estimation produces no estimate event; invalid returns and estimator exceptions still propagate rather than being treated as cancellation.
+Before each logical model step, the loop checks cancellation, obtains an estimate if enabled, checks cancellation again, emits ContextEstimatedEvent, checks callback-requested cancellation, and compares against the input budget. Only a value strictly greater than the budget triggers compaction or returns `context_limit_exceeded`; equality is allowed. Cancellation takes precedence over limit rejection. Cancellation during estimation produces no estimate event; invalid returns and estimator exceptions still propagate rather than being treated as cancellation.
 
 The event uses kind `context_estimated` and includes run_id, upcoming step=`model_calls + 1`, estimated_input_tokens, method, and max_input_tokens (possibly null). It carries no prompt, tool arguments, or observations. Retries within a logical step share one estimate and event. Tool feedback causes a new estimate at the next step; no unused request is measured after the final allowed step. Estimator/estimate-observer failures do not produce model_failed, enter model retries, or send a request. Existing default event order is preserved when accounting is disabled.
 
 Limit rejection returns through RunState.finish with answer=None and a normal run_finished event, preserving current messages, paired tool observations, counters, and provider usage. It emits no model_request for the rejected step and does not repeat or roll back tools. The previous completed run is unchanged. The rejected result cannot be saved or continued as a completed session. AgentRun and session version 1 gain no fields. Estimated tokens never populate provider usage, including missing usage reports.
 
-P7a passes all 416 offline tests with none skipped on 2026-10-21, including 33 context checks. Coverage includes strict snapshots/configuration, deterministic byte measurement, estimator isolation and errors, inclusive budgets, enablement modes, per-step checks, event correlation, retry reuse, cancellation ordering, history trimming, selected tools, completed-session preservation, and JSONL/usage separation. No provider API requests were made.
+P7a passed all 416 offline tests with none skipped on 2026-10-21, including 33 context checks. Coverage includes strict snapshots/configuration, deterministic byte measurement, estimator isolation and errors, inclusive budgets, enablement modes, per-step checks, event correlation, retry reuse, cancellation ordering, history trimming, selected tools, completed-session preservation, and JSONL/usage separation. No provider API requests were made.
+
+## Safe Context Compaction
+
+`CompactionPolicy(FrozenModel)` has `mode: Literal["off", "drop_oldest_turns"] = "off"` and `keep_recent_completed_turns: NonnegativeInteger = 1`. RunLimits owns an independent default policy and rejects enabled compaction without max_input_tokens. No separate run_agent compaction parameter is required. Both CLI commands expose `--max-input-tokens` (positive), `--context-compaction`, and `--keep-recent-completed-turns` (nonnegative), assembled into RunLimits before client creation.
+
+`validate_history_protocol(messages, *, mode="completed")` accepts typed SessionMessage values. Completed mode requires a final assistant answer; request mode requires a final user message or a complete tool-result batch with the next assistant response expected. Both require one leading system message, valid role ordering, unique IDs within each pending batch, and matching tool results; result order may differ from call order and IDs may be reused after a batch closes. Unknown modes, empty/system-only histories, and pending tool calls are rejected. Function argument strings are retained without JSON parsing. `validate_request_history(messages)` uses a cached strict TypeAdapter before the protocol check. Session persistence calls the same public protocol validator in completed mode; the old private session helper is removed.
+
+`split_context_turns(*, messages)` validates a request boundary and returns an independent deep-copied system message and groups beginning at each user message. The final group is the current turn, including all its assistant calls and tool results. Provider extra fields are preserved. Compaction removes only complete preceding groups and therefore preserves valid request boundaries.
+
+`compact_old_turns(*, messages, tools, estimator, initial_estimate, max_input_tokens, keep_recent_completed_turns=1, cancel_event=None)` searches local candidates under a configured positive budget. It protects the system message, the entire current turn, and the requested number of most recent completed turns. Starting with the oldest eligible turn, it removes one more whole turn and reestimates each candidate; the first estimate at or below the budget wins. `CompactionResult` is a frozen dataclass containing copied messages, estimate, and removed_turns. Already-fitting input, no eligible turns, or no fitting candidate returns an independent copy of the original history and initial estimate with removed_turns=0. Estimator failures propagate without modifying caller history. Cancellation before or after candidate estimation returns None without committing a candidate.
+
+The loop invokes compaction only after an overflow with the policy enabled. A no-fit result ends with context_limit_exceeded and retains all original messages. A fitting candidate is committed after a cancellation check, then emits ContextCompactedEvent. The event has kind=context_compacted, run_id, step=model_calls+1, removed_turns, estimated_input_tokens_before, estimated_input_tokens_after, and method from the accepted estimate. It contains no message/tool content. Intermediate candidates emit no lifecycle events. Callback exceptions propagate; cancellation from this event retains the already-committed reduced history and prevents the model request. Compression does not execute tools, request permission, increment model/tool counters, or add provider usage. Request retries reuse the committed history and do not repeat estimation or compaction.
+
+AgentRun and version-1 session schemas are unchanged. Completed runs save their reduced history; unfinished turns cannot replace the last completed session. The single-run CLI exits 2 for context rejection and 130 for cancellation. Chat retains the previous completed turn/session after either outcome and continues reading input. Turn-count trimming still precedes measurement and compaction. Protected current messages and tool declarations can alone exceed the budget; compaction cannot guarantee a fit or provider acceptance.
+
+P7b passes 446 offline tests with none skipped on 2026-10-26, including 30 new checks across request validation, splitting, candidate search, runtime events/cancellation/retries, session round trips, and CLI configuration. Existing tests use the new public validator and updated configuration fixtures without compatibility aliases. No provider API requests were made.
 
 ## Shared Validation Contracts
 
