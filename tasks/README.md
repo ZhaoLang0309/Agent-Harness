@@ -11,6 +11,7 @@ Start with [todo.md](todo.md) for the current checkpoint and next implementation
 | [Architecture](../docs/architecture.md) | Current module map and execution flow | Code ownership or orchestration changes |
 | [Contracts](../docs/schemas.md) | Runtime, event, tool, configuration, and storage semantics | Observable contracts change |
 | [CLI release guide](../docs/cli-release.md) | Installation, distribution checks, reproducible workflows, and verification limits | Packaging or demonstration behavior changes |
+| [Async runtime](../docs/async-runtime.md) | Async entry points, cancellation propagation, task/thread ownership, and concurrency limits | Async execution or ownership behavior changes |
 
 ## Historical Records
 

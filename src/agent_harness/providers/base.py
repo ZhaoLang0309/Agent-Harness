@@ -34,3 +34,12 @@ class ModelError(Exception):
         self.category = category
         self.retryable = retryable
         self.status_code = status_code
+
+class AsyncChatModel(Protocol):
+    async def generate(
+            self,
+            messages: list[ChatCompletionMessageParam],
+            *,
+            tools: list[ChatCompletionToolParam] | None = None,
+    ) -> ChatCompletion:
+        ...

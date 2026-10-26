@@ -2,7 +2,7 @@
 
 Updated: 2026-10-26. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 457 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed wheel. P8 is accepted for local packaging and deterministic workflows; remote CI execution and live provider demonstrations remain unverified. Next: P9a, async ownership. Evaluation remains paused.
+Current verification: 495 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed wheel. P9a is accepted for the async Python API; the CLI remains synchronous. Remote CI and live provider behavior remain unverified. Next: P9b, streamed responses. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -106,10 +106,10 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 
 ## 8. Async and Streaming
 
-- [ ] **P9a — Async ownership.** Introduce cancellable model/tool interfaces while retaining the working sync path during migration.
+- [x] **P9a — Async ownership.** Introduce cancellable model/tool interfaces while retaining the working sync path during migration.
 
-    Dependency: P8. Likely scope: model/tool interfaces, async runtime, and CLI.
-    Validation: Cancellation stops and reaps owned tasks without crossing run boundaries.
+    Dependency: P8 and the context-preparation refactor, committed as d3157ef. Ordered scope: (1) add AsyncChatModel beside ChatModel and move provider error classification to providers/errors.py; (2) transcribe async_support.py for native-operation cancellation and owned synchronous-worker cleanup; (3) transcribe providers/async_deepseek.py; (4) implement async_model_call.py with bounded async retries; (5) transcribe async_dispatch.py to bridge existing synchronous tools/policies without a second registry; (6) implement async_agent_loop.py with the existing limits, history, context preparation, counters, events, and result model; (7) mentor adds offline async ownership tests and updates contracts. Core logic is learner-owned; complete engineering references are supplied in chat. This slice exposes a Python async API; the existing CLI remains synchronous. Streaming and native async tool registration are separate work.
+    Validation: 495 offline tests pass without skips on 2026-10-26, including 38 new async tests. The learner corrected coroutine-factory/signal arguments, awaited backoff, external-cancellation signal propagation, and the async model annotation. Checks cover request/worker cleanup, repeated cancellation, concurrent/default-signal isolation, shared-client ownership, actual request/retry/dispatch integration, no repeated tools/policies/compaction, usage and error races, and normalized sync/async parity. Two real Bash tests reap parent/child process groups for cooperative and external cancellation without watchdog intervention. Cooperative cancellation returns a cancelled AgentRun; external Task.cancel propagates CancelledError after cleanup without a normal finished event. All 495 tests also pass from the source archive against a wheel rebuilt and installed in a fresh environment; async imports, CLI help, and dependency checks pass. Synchronous estimators/observers remain short event-loop callbacks; synchronous policies/tools run in an owned worker, and noncooperative tools can delay cancellation. English contracts and ownership documentation are updated. No provider API was called, remote CI was not run, and no Git commit was created. See [Async Runtime](../docs/async-runtime.md).
 
 - [ ] **P9b — Streamed responses.** Assemble text and tool arguments incrementally.
 

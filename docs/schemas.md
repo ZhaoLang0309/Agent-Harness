@@ -7,7 +7,8 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | Owner | Types | Responsibility |
 | --- | --- | --- |
 | OpenAI SDK | `ChatCompletionMessageParam`, `ChatCompletionToolMessageParam` | Provider message format |
-| `providers/base.py` | `ChatModel` | Structural model interface with a `generate()` method |
+| `providers/base.py` | `ChatModel`, `AsyncChatModel`, `ModelError` | Synchronous/async generation protocols and normalized provider errors |
+| `providers/errors.py` | `classify_api_error` | Shared safe error classification used by both provider adapters |
 | `schema.py` | `JSONValue`, `ToolOutput`, `ToolError`, `ToolSuccess`, `ToolFailure`, `ToolResult` | Serializable outputs and result payloads |
 | `tool_registry.py` | `ToolHandler`, `ToolContext`, `ToolDefinition` | Tool execution and registration interfaces |
 | `permissions.py` | `ToolPermissionRequest`, `PermissionDecision`, `ToolPermissionPolicy` | Validated action snapshot and caller-owned permission decisions |
@@ -269,6 +270,18 @@ All 134 offline tests pass. Tests cover fresh conversations, limits of one or se
 `run_agent()` and `run_interactive()` require a validated `limits: RunLimits` object. The previous standalone limit keywords have been removed. Internal history preparation still receives the individual history limit. The CLI retains integer text parsing and argparse errors, derives defaults from the model, and constructs the run configuration before workspace/client initialization. Validation errors are handled by the existing `ValueError` path. This change does not alter message, result, event, or session-file schemas.
 
 All 141 offline tests pass, covering strict integer validation, immutable configuration, unknown fields, pre-client validation, and reuse of one configuration across turns, alongside existing budget, history, and persistence behavior. Runtime APIs assume supplied configuration objects were constructed through normal validation.
+
+## Async Runtime Contracts
+
+`async_agent_loop.run_agent_async()` has the same arguments and AgentRun result as run_agent(), with AsyncChatModel. Its generate method is awaited and returns a complete ChatCompletion. AsyncDeepSeekModel uses the async SDK client with SDK retries disabled, exposes aclose and an async context manager, and shares classify_api_error with the synchronous adapter. Runtime invocation never closes an injected model client. Existing limits, event types, usage, history validation, and version-1 sessions are reused. The CLI remains synchronous.
+
+The run uses a caller-supplied threading.Event or creates a new one, copying it into ToolContext without modifying the original. Cooperative cancellation returns a cancelled AgentRun after owned work settles, with correlated feedback for unexecuted tool calls. External Task.cancel sets the signal and propagates CancelledError after cleanup; it produces no normal result, no model_failed for cancellation, and no fabricated run_finished. Normal terminal errors retain their propagation rules.
+
+async_support.await_cancellable accepts a factory for a newly owned coroutine, plus an actual Event. It joins its request/watcher tasks on every exit. If both the request and signal are complete, an already-finished response or error is observed first: returned responses are counted with usage/history before cancellation is handled, and terminal errors still propagate. async_support.run_sync_owned runs blocking work in a shielded worker and joins it on external cancellation after setting its signal. It does not detach a live thread. Repeated cancellation cannot abandon cleanup. A noncooperative synchronous tool can delay cancellation; no hard thread-stop guarantee is made.
+
+async_dispatch reuses synchronous dispatch, argument validation, permission evaluation, and handlers in that worker. Policies must support worker-thread invocation. Tool lifecycle events and synchronous context estimators/observers stay in the event-loop thread and must not block it. Retry attempts await model operations and backoff without reexecuting tools, policies, or context compaction. Histories, counters, default signals, and owned tasks are isolated across runs; cleanup does not cancel global event-loop tasks or close a shared client. Native async tool registration and streaming are not part of P9a. See [Async Runtime and Cancellation Ownership](async-runtime.md).
+
+P9a passes 495 offline tests on 2026-10-26, including 38 async checks and two real Bash cancellation/parent-child reaping tests without watchdog intervention. The same tests pass from the source archive against a freshly installed rebuilt wheel. No real model API or remote CI was run.
 
 ## CLI Packaging and Demonstration Inputs
 
