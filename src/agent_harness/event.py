@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
-from agent_harness.schema import TerminationReason
+from agent_harness.schema import TerminationReason, ToolRecoveryAction
 from agent_harness.usage import RunUsage
 from agent_harness.providers.base import ModelErrorCategory
 
@@ -80,6 +80,18 @@ class ToolFinishedEvent:
     )
 
 @dataclass(frozen=True)
+class ToolRecoveryEvent:
+    run_id: str
+    step: int
+    call_id: str
+    name: str
+    error_code: str
+    action: ToolRecoveryAction
+    recoveries_used: int
+    kind: Literal["tool_recovery"] = field(default="tool_recovery", init=False)
+
+
+@dataclass(frozen=True)
 class RunFinishedEvent:
     run_id: str
     model_calls: int
@@ -123,6 +135,7 @@ type AgentEvent = (
     | ModelRetryEvent
     | ToolStartedEvent
     | ToolFinishedEvent
+    | ToolRecoveryEvent
     | RunFinishedEvent
     | ContextEstimatedEvent
     | ContextCompactedEvent

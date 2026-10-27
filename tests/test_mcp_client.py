@@ -103,6 +103,22 @@ class MCPLifecycleTests(unittest.IsolatedAsyncioTestCase):
             result = await self.call(registry, name="mcp_demo_fail", arguments="{}")
             self.assertEqual(result["error"]["code"], "mcp_tool_error")
 
+    async def test_recovery_stops_after_real_disconnect_without_reissuing_tool(self):
+        from agent_harness.async_agent_loop import run_agent_async
+        from agent_harness.config import RunLimits
+        from agent_harness.tool_recovery import ToolRecoveryPolicy
+        from test_async_runtime import response
+        model = Mock(generate=AsyncMock(side_effect=[response(("mcp_demo_disconnect", {})), response()]))
+        async with connect_mcp(self.config) as registry:
+            result = await run_agent_async(
+                user_input="Task", system_prompt="System", model=model, context=self.context,
+                tool_registry=registry, limits=RunLimits(), tool_recovery_policy=ToolRecoveryPolicy(),
+            )
+            self.assertFalse(registry.get("mcp_demo_disconnect").retry_safe)
+        self.assertEqual((result.termination_reason, result.model_calls, result.tool_calls),
+                         ("tool_recovery_stopped", 1, 1))
+        model.generate.assert_awaited_once()
+
     async def test_signal_cancel_does_not_destroy_shared_connection(self):
         async with connect_mcp(self.config) as registry:
             task = asyncio.create_task(self.call(registry, name="mcp_demo_wait", arguments='{"seconds": 10}'))

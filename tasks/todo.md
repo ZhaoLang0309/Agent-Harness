@@ -2,7 +2,7 @@
 
 Updated: 2026-10-27. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 590 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed rebuilt wheel. Four outside-checkout help commands and installed dependency consistency checks pass. P9b is committed as 705c928. The accepted P10a-P10c engineering foundation includes native async tools, one local stdio MCP connection, explicit instruction files, and the async/stream CLI. Remote CI and live provider behavior remain unverified. Next: interview-focused Agent core practice, starting with I1. Evaluation remains paused.
+Current verification: 630 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed rebuilt wheel. Four outside-checkout help commands and installed dependency consistency checks pass. P10a-P10c is committed as 73b4c68. I1 now adds optional bounded tool recovery and seven offline drill scenarios; its changes remain uncommitted for Git review. Remote CI and live provider behavior remain unverified. Next: I2 retrieval and grounded answers. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -166,9 +166,10 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 
 ## 12. Interview-Focused Agent Practice
 
-- [ ] **I1 — Tool-use recovery drill.** Reproduce invalid arguments, denied access, execution failure, partial model output, and uncertain side effects in the existing runtime; explain the action/observation trace and design one bounded recovery behavior.
+- [x] **I1 — Tool-use recovery drill.** Reproduce invalid arguments, denied access, execution failure, partial model output, and uncertain side effects; implement optional bounded model-directed tool recovery.
 
-    Dependencies: P9b, P10a-P10c. The learner owns the recovery decision/control policy; the mentor supplies failure fixtures, tests, and documentation. Before implementation, assign exact files/helpers and cases in chat. Acceptance: recovery respects permissions/budgets, terminates on exhaustion, and never repeats an already successful side effect. No new behavior has been assigned or accepted yet.
+    Dependencies: P9b, P10a-P10c (committed as 73b4c68). At the learner's explicit request the mentor implemented I1 directly. Scope: tool_recovery.py, trusted retry_safe tool metadata, shared sync/async dispatch feedback, runtime/CLI integration, recovery events/termination reasons, and examples/recovery_drill.py. Recovery is opt-in; model-directed repairs consume a per-run allowance, denial/uncertain failures stop, and identical validated successful non-retry-safe actions are blocked. Read-only observations can be explicitly retry-safe. No tool execution loop or automatic permission escalation is introduced.
+    Validation: 630 offline tests pass, including 40 new checks across sync, async, CLI, seven scripted drill scenarios, and an actual local MCP disconnect. Coverage includes normalized/defaulted keys, handler mutation, mixed-batch pairing, separate model/step/tool/recovery budgets, safe versus uncertain failures, event order/thread ownership, cancellation cleanup, concurrent/run/session isolation, partial-stream nonexecution, and preserved completed CLI sessions. Default behavior remains covered. The ledger is per invocation and exact validated action, not durable or semantic exactly-once execution. No real model API or Git commit was created. See [Bounded Tool Recovery](../docs/tool-recovery.md). Next: I2 retrieval and grounded answers.
 
 - [ ] **I2 — Retrieval and grounded answers.** Add a small local corpus and a retrieval tool, then implement chunking/ranking and evidence selection with stable source references.
 

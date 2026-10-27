@@ -45,6 +45,11 @@ class ToolDefinition:
     description: str
     arguments_model: type[ToolArguments]
     handler: ToolHandler
+    retry_safe: bool = False
+
+    def __post_init__(self) -> None:
+        if type(self.retry_safe) is not bool:
+            raise TypeError("retry_safe must be a bool.")
 
     @property
     def is_async(self) -> bool:
@@ -76,7 +81,10 @@ class ToolRegistry:
             name: str,
             description: str,
             arguments_model: type[ToolArguments],
+            retry_safe: bool = False,
     ) -> Callable[[ToolHandler], ToolHandler]:
+        if type(retry_safe) is not bool:
+            raise TypeError("retry_safe must be a bool.")
         if not isinstance(arguments_model, type) or not issubclass(arguments_model, ToolArguments):
             raise TypeError("arguments_model must be a ToolArguments subclass.")
 
@@ -88,7 +96,8 @@ class ToolRegistry:
                 name=name,
                 description=description,
                 arguments_model=arguments_model,
-                handler=handler
+                handler=handler,
+                retry_safe=retry_safe,
             )
             return handler
 
@@ -115,6 +124,7 @@ class ToolRegistry:
                 name=definition.name,
                 description=definition.description,
                 arguments_model=definition.arguments_model,
+                retry_safe=definition.retry_safe,
             )(definition.handler)
         return selected
             

@@ -28,6 +28,7 @@ class ReadArguments(ToolArguments):
         "Return numbered lines. Use offset and limit for pagination."
     ),
     arguments_model=ReadArguments,
+    retry_safe=True,
 )
 def read(
     context: ToolContext,

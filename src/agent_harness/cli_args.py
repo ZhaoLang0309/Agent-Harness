@@ -35,6 +35,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     common_parser = argparse.ArgumentParser(add_help=False)
 
+    common_parser.add_argument(
+        "--max-tool-recoveries", type=nonnegative_integer, default=None,
+        help="Enable bounded model-directed tool repair; stop after this many recovery decisions.",
+    )
+
     common_parser.add_argument("--async", dest="async_mode", action="store_true",
                                help="Use the async runtime and model adapter.")
     common_parser.add_argument("--stream", action="store_true",

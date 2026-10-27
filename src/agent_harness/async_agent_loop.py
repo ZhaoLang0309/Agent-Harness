@@ -24,6 +24,7 @@ from agent_harness.permissions import ToolPermissionPolicy
 from agent_harness.context import ContextEstimator
 from agent_harness.context_preparation import prepare_context
 from agent_harness.stream_types import ModelTextDeltaHandler, validate_stream_options
+from agent_harness.tool_recovery import ToolRecoveryPolicy, create_recovery_state
 
 
 async def run_agent_async(
@@ -41,7 +42,9 @@ async def run_agent_async(
     context_estimator: ContextEstimator | None = None,
     stream: bool = False,
     on_text_delta: ModelTextDeltaHandler | None = None,
+    tool_recovery_policy: ToolRecoveryPolicy | None = None,
 ) -> AgentRun:
+    recovery = create_recovery_state(tool_recovery_policy)
     validate_stream_options(model=model, stream=stream, on_text_delta=on_text_delta)
     cancel_event = (
         cancel_event
@@ -155,7 +158,8 @@ async def run_agent_async(
                     arguments_json=call.function.arguments,
                     context=execution_context,
                     tool_registry=tool_registry,
-                    permission_policy=permission_policy
+                    permission_policy=permission_policy,
+                    recovery_state=recovery,
                 )
                 state.messages.append(tool_message)
                 if on_event is not None:
@@ -167,6 +171,18 @@ async def run_agent_async(
                         name=call.function.name,
                         success=payload.get("success"),
                     ))
+                if recovery is not None:
+                    recovery.emit_decision(
+                        on_event=on_event, run_id=state.run_id, step=state.model_calls,
+                        call_id=call.id, name=call.function.name,
+                    )
+                    if cancel_event.is_set():
+                        return state.cancel(pending.id for pending in assistant_message.tool_calls[index + 1:])
+                    if recovery.stop_reason is not None:
+                        return state.stop_tool_recovery(
+                            recovery.stop_reason,
+                            (pending.id for pending in assistant_message.tool_calls[index + 1:]),
+                        )
             if cancel_event is not None and cancel_event.is_set():
                 return state.cancel()
 

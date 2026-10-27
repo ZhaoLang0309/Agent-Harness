@@ -14,6 +14,7 @@ from agent_harness.schema import ToolResult, ToolOutput
 from agent_harness.tool_registry import ToolContext, ToolRegistry, ToolArguments, ToolDefinition, SyncToolHandler
 from agent_harness.validation import parse_json_object, require_nonblank_string
 from agent_harness.permissions import ToolPermissionPolicy, ToolPermissionRequest, PermissionDecision
+from agent_harness.tool_recovery import ToolRecoveryState
 
 
 def _tool_message(
@@ -189,6 +190,35 @@ def tool_success(call_id: str, output: ToolOutput) -> ChatCompletionToolMessageP
     return _tool_message(call_id, {"success": True, "result": output})
 
 
+def record_tool_feedback(
+    message: ChatCompletionToolMessageParam,
+    recovery: ToolRecoveryState | None,
+    *,
+    prepared: PreparedToolCall | None = None,
+) -> ChatCompletionToolMessageParam:
+    """Record the outcome at its actual boundary, not from the error code alone."""
+    if recovery is not None:
+        payload = json.loads(message["content"])
+        if payload["success"]:
+            if prepared is None:
+                raise ValueError("Successful feedback requires a prepared tool call.")
+            recovery.record_success()
+        else:
+            recovery.record_failure(
+                payload["error"]["code"], execution_started=prepared is not None,
+                retry_safe=prepared.tool.retry_safe if prepared is not None else False,
+            )
+    return message
+
+
+def replay_feedback(
+    call_id: str, prepared: PreparedToolCall, recovery: ToolRecoveryState | None,
+) -> ChatCompletionToolMessageParam | None:
+    if recovery is not None and recovery.blocks_replay(prepared.tool, prepared.arguments):
+        return tool_error(call_id, "tool_replay_blocked", "This validated action already succeeded in this run.")
+    return None
+
+
 def execute_tool_call(
     *,
     call_id: str,
@@ -197,18 +227,26 @@ def execute_tool_call(
     context: ToolContext,
     tool_registry: ToolRegistry,
     permission_policy: ToolPermissionPolicy | None = None,
+    recovery_state: ToolRecoveryState | None = None,
 ) -> ChatCompletionToolMessageParam:
+    if recovery_state is not None:
+        recovery_state.begin_attempt()
     prepared = prepare_tool_call(
         call_id=call_id, name=name, arguments_json=arguments_json,
         context=context, tool_registry=tool_registry, permission_policy=permission_policy,
     )
     if not isinstance(prepared, PreparedToolCall):
-        return prepared
+        return record_tool_feedback(prepared, recovery_state)
     if prepared.tool.is_async:
-        return tool_error(call_id, "async_tool_required", "Use the async runtime for this tool.")
+        return record_tool_feedback(
+            tool_error(call_id, "async_tool_required", "Use the async runtime for this tool."), recovery_state,
+        )
+    blocked = replay_feedback(call_id, prepared, recovery_state)
+    if blocked is not None:
+        return blocked
 
     try:
         output = cast(SyncToolHandler, prepared.tool.handler)(context, prepared.arguments)
     except EXPECTED_TOOL_ERRORS as error:
-        return tool_exception_feedback(call_id, error)
-    return tool_success(call_id, output)
+        return record_tool_feedback(tool_exception_feedback(call_id, error), recovery_state, prepared=prepared)
+    return record_tool_feedback(tool_success(call_id, output), recovery_state, prepared=prepared)

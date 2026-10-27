@@ -8,7 +8,7 @@ from openai.types.chat import ChatCompletion, ChatCompletionMessageParam
 
 from agent_harness.dispatch import tool_error
 from agent_harness.event import AgentEventHandler, RunFinishedEvent
-from agent_harness.schema import TerminationReason
+from agent_harness.schema import TerminationReason, ToolRecoveryStopReason
 from agent_harness.usage import RunUsage, accumulate_usage
 
 
@@ -69,3 +69,11 @@ class RunState:
                 message="Agent run cancelled before this tool call.",
             ))
         return self.finish("cancelled")
+
+    def stop_tool_recovery(self, reason: ToolRecoveryStopReason, pending_call_ids: Iterable[str]) -> AgentRun:
+        for call_id in pending_call_ids:
+            self.messages.append(tool_error(
+                call_id=call_id, code="tool_recovery_skipped",
+                message="Tool recovery stopped this batch before this call was attempted.",
+            ))
+        return self.finish(reason)

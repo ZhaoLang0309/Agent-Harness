@@ -14,6 +14,7 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | `schema.py` | `JSONValue`, `ToolOutput`, `ToolError`, `ToolSuccess`, `ToolFailure`, `ToolResult` | Serializable outputs and result payloads |
 | `tool_registry.py` | `ToolHandler`, `ToolContext`, `ToolDefinition` | Tool execution and registration interfaces |
 | `permissions.py` | `ToolPermissionRequest`, `PermissionDecision`, `ToolPermissionPolicy` | Validated action snapshot and caller-owned permission decisions |
+| `tool_recovery.py` | `ToolRecoveryPolicy`, `ToolRecoveryState`, `RecoveryDecision` | Optional bounded model-directed repairs and per-run successful-action guards |
 | `context.py` | `ContextEstimate`, `ContextEstimator`, `JsonHeuristicEstimator` | Strict input-estimate snapshots, estimator interface, and baseline heuristic |
 | `compaction.py` | `CompactionPolicy`, `CompactionResult`, `compact_old_turns` | Whole-turn candidate search and compaction configuration |
 | `history_validation.py` | `validate_history_protocol`, `validate_request_history` | Shared completed-history and request-boundary protocol checks |
@@ -131,7 +132,7 @@ P5b passes all 345 offline tests with none skipped. Its 34 added checks cover fo
 | Field | Type | Intended meaning |
 | --- | --- | --- |
 | `answer` | `str | None` | Final answer, or `None` when no final answer was produced |
-| `termination_reason` | `TerminationReason` | Completion, cancellation, model-step exhaustion, incomplete response, tool-budget rejection, or context-limit rejection |
+| `termination_reason` | `TerminationReason` | Completion, cancellation, model-step exhaustion, incomplete response, tool/context-budget rejection, tool recovery exhaustion, or tool recovery stop |
 | `model_calls` | `int` | Number of model calls made during the run |
 | `messages` | `list[ChatCompletionMessageParam]` | Ordered provider-compatible history |
 | `tool_calls` | `int` | Dispatcher attempts, including expected failures; defaults to 0 |
@@ -287,6 +288,19 @@ P9a passes 495 offline tests on 2026-10-26, including 38 async checks and two re
 
 ## Tool and Instruction Integrations
 
+I1 additionally accepts tool_recovery_policy on both runtime entry points and
+--max-tool-recoveries in the CLI. Tool definitions default retry_safe=False;
+trusted caller code may enable it, and read explicitly does. Dispatch records
+whether failures precede execution before deciding whether model-directed repair
+is safe. A fresh per-run ledger blocks identical validated successful unsafe
+actions; capture precedes handler mutation. Recovery exhaustion/stops return
+tool_recovery_exhausted/tool_recovery_stopped. Remaining calls receive correlated
+tool_recovery_skipped feedback without dispatcher attempts. ToolRecoveryEvent
+follows tool_finished and precedes normal run_finished; it contains decision
+metadata rather than argument values. Model retries, cancellation, streaming
+commit rules, and completed-only session storage remain separate. See
+[Bounded Tool Recovery](tool-recovery.md) for the complete opt-in contract.
+
 The later P10 foundation adds native async ToolHandler registration, shared
 prepare_tool_call validation/approval, and ToolExecutionError for safe expected
 adapter failures. Synchronous dispatch returns async_tool_required rather than
@@ -308,7 +322,7 @@ StreamAttemptError carries the original exception and has_payload. Existing retr
 
 ## CLI Packaging and Demonstration Inputs
 
-The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. P8 release validation included 457 offline checks; the current 590-test suite also passes in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
+The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. P8 release validation included 457 offline checks; the current 630-test suite also passes in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
 
 ## Context Accounting and Input Budgets
 

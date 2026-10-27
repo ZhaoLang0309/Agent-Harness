@@ -9,9 +9,11 @@ from agent_harness.async_support import OperationCancelled, await_cancellable, r
 from agent_harness.dispatch import (
     EXPECTED_TOOL_ERRORS, PreparedToolCall, execute_tool_call, prepare_tool_call,
     tool_error, tool_exception_feedback, tool_success,
+    record_tool_feedback, replay_feedback,
 )
 from agent_harness.permissions import ToolPermissionPolicy
 from agent_harness.tool_registry import AsyncToolHandler, ToolContext, ToolRegistry
+from agent_harness.tool_recovery import ToolRecoveryState
 
 
 async def execute_tool_call_async(
@@ -22,7 +24,10 @@ async def execute_tool_call_async(
     context: ToolContext,
     tool_registry: ToolRegistry,
     permission_policy: ToolPermissionPolicy | None = None,
+    recovery_state: ToolRecoveryState | None = None,
 ) -> ChatCompletionToolMessageParam:
+    if recovery_state is not None:
+        recovery_state.begin_attempt()
     cancel_event = (
         context.cancel_event
         if context.cancel_event is not None
@@ -45,15 +50,18 @@ async def execute_tool_call_async(
                 cancel_event=cancel_event,
             )
             if not isinstance(prepared, PreparedToolCall):
-                return prepared
+                return record_tool_feedback(prepared, recovery_state)
+            blocked = replay_feedback(call_id, prepared, recovery_state)
+            if blocked is not None:
+                return blocked
             try:
                 output = await await_cancellable(
                     lambda: cast(AsyncToolHandler, prepared.tool.handler)(execution_context, prepared.arguments),
                     cancel_event=cancel_event,
                 )
             except EXPECTED_TOOL_ERRORS as error:
-                return tool_exception_feedback(call_id, error)
-            return tool_success(call_id, output)
+                return record_tool_feedback(tool_exception_feedback(call_id, error), recovery_state, prepared=prepared)
+            return record_tool_feedback(tool_success(call_id, output), recovery_state, prepared=prepared)
         return await run_sync_owned(
             lambda: execute_tool_call(
                 call_id=call_id,
@@ -62,6 +70,7 @@ async def execute_tool_call_async(
                 context=execution_context,
                 tool_registry=tool_registry,
                 permission_policy=permission_policy,
+                recovery_state=recovery_state,
             ),
             cancel_event=cancel_event,
         )

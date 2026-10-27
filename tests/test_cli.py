@@ -64,6 +64,7 @@ class CLIRuntimeTests(unittest.TestCase):
             max_model_retries=0, retry_base_delay=0.5, retry_max_delay=8.0,
             max_input_tokens=None, context_compaction="off", keep_recent_completed_turns=1,
             async_mode=False, stream=False, mcp_config=None, instruction_files=[],
+            max_tool_recoveries=None,
         )
         self.enterContext(patch.object(cli, "parse_args", return_value=self.args))
         self.load_env = self.enterContext(patch.object(cli, "load_dotenv"))
@@ -87,6 +88,7 @@ class CLIRuntimeTests(unittest.TestCase):
             context=cli.ToolContext(workspace=self.workspace),
             system_prompt=cli.SYSTEM_PROMPT, tool_registry=cli.registry,
             events_sink=None, approval_mode="allow",
+            tool_recovery_policy=None,
         )
 
     def test_incomplete_run_returns_exit_code_two(self) -> None:

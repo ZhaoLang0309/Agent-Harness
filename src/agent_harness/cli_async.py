@@ -18,6 +18,7 @@ from agent_harness.run_state import AgentRun
 from agent_harness.session import load_session, save_session
 from agent_harness.tool_registry import ToolContext, ToolRegistry, discover_tools, registry
 from agent_harness.trace import JsonlTraceWriter
+from agent_harness.tool_recovery import ToolRecoveryPolicy
 
 
 async def _run_turn(*, args, model, context, tools, limits, writer, previous_run=None) -> AgentRun:
@@ -49,6 +50,10 @@ async def _run_turn(*, args, model, context, tools, limits, writer, previous_run
             tool_registry=tools, limits=limits, on_event=observe, previous_run=previous_run,
             cancel_event=cancel_event, permission_policy=ConsolePermissionPolicy(mode=args.approval_mode),
             stream=args.stream, on_text_delta=display if args.stream else None,
+            tool_recovery_policy=(
+                ToolRecoveryPolicy(max_recoveries=args.max_tool_recoveries)
+                if args.max_tool_recoveries is not None else None
+            ),
         )
     finally:
         signal.signal(signal.SIGINT, prior_handler)

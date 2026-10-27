@@ -25,6 +25,7 @@ from agent_harness.trace import JsonlTraceWriter, serialize_agent_event
 from agent_harness.cli_permission import ApprovalMode, ConsolePermissionPolicy
 from agent_harness.compaction import CompactionPolicy
 from agent_harness.instructions import load_instructions
+from agent_harness.tool_recovery import ToolRecoveryPolicy
 
 
 def _format_run_summary(result: AgentRun) -> str:
@@ -68,7 +69,8 @@ def run_interactive(
     limits: RunLimits,
     session_path: Path | None = None,
     events_sink: AgentEventHandler | None = None,
-    approval_mode: ApprovalMode = "ask"
+    approval_mode: ApprovalMode = "ask",
+    tool_recovery_policy: ToolRecoveryPolicy | None = None,
 ) -> int:
     previous_run: AgentRun | None = None
     if session_path:
@@ -105,7 +107,8 @@ def run_interactive(
             limits=limits,
             previous_run=previous_run,
             events_sink=events_sink,
-            approval_mode=approval_mode
+            approval_mode=approval_mode,
+            tool_recovery_policy=tool_recovery_policy,
         )
         _print_result(result)
 
@@ -124,7 +127,8 @@ def run_cli_turn(
     limits: RunLimits,
     previous_run: AgentRun | None = None,
     events_sink: AgentEventHandler | None = None,
-    approval_mode: ApprovalMode = "ask"
+    approval_mode: ApprovalMode = "ask",
+    tool_recovery_policy: ToolRecoveryPolicy | None = None,
 ) -> AgentRun:
     interrupt_requested = False
     notice_printed = False
@@ -170,7 +174,8 @@ def run_cli_turn(
             on_event=observe,
             previous_run=previous_run,
             cancel_event=cancel_event,
-            permission_policy=ConsolePermissionPolicy(mode=approval_mode)
+            permission_policy=ConsolePermissionPolicy(mode=approval_mode),
+            tool_recovery_policy=tool_recovery_policy,
         )
     finally:
         signal.signal(signal.SIGINT, previous_handler)
@@ -197,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         context = ToolContext(workspace=args.workspace.expanduser())
+        tool_recovery_policy = (
+            ToolRecoveryPolicy(max_recoveries=args.max_tool_recoveries)
+            if args.max_tool_recoveries is not None else None
+        )
         args.system_prompt = load_instructions(
             workspace=context.workspace, base_prompt=args.system_prompt, paths=args.instruction_files,
         )
@@ -233,7 +242,8 @@ def main(argv: list[str] | None = None) -> int:
                         args.session_file.expanduser() if args.session_file is not None else None
                     ),
                     events_sink=writer,
-                    approval_mode=args.approval_mode
+                    approval_mode=args.approval_mode,
+                    tool_recovery_policy=tool_recovery_policy,
                 )
             result = run_cli_turn(
                 user_input=args.prompt,
@@ -243,7 +253,8 @@ def main(argv: list[str] | None = None) -> int:
                 tool_registry=selected_registry,
                 limits=limits,
                 events_sink=writer,
-                approval_mode=args.approval_mode
+                approval_mode=args.approval_mode,
+                tool_recovery_policy=tool_recovery_policy,
             )
     except (KeyboardInterrupt, asyncio.CancelledError):
         print("Interrupted.", file=sys.stderr)

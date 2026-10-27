@@ -14,6 +14,11 @@ API or remote CI was run. This supersedes the historical counts below.
 
 ## Installation
 
+I1 adds --max-tool-recoveries N and examples/recovery_drill.py. All 630 tests
+pass in both the checkout and the rebuilt-source/independently-installed-wheel
+setup. The seven drill scenarios run without model credentials, including from
+the source distribution. See [Bounded Tool Recovery](tool-recovery.md).
+
 Use Python 3.13 or newer on a POSIX system. The current Bash process management and console approval paths use POSIX APIs; Windows support has not been established.
 
 From the repository or an extracted source distribution:

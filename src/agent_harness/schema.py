@@ -21,6 +21,9 @@ class ToolFailure(TypedDict):
 type ToolOutput = JSONObject
 type ToolResult = ToolSuccess | ToolFailure
 
+type ToolRecoveryStopReason = Literal["tool_recovery_exhausted", "tool_recovery_stopped"]
+type ToolRecoveryAction = Literal["repair", "stop", "replay_blocked"]
+
 type TerminationReason = Literal[
     "completed",
     "max_steps_exceeded",
@@ -28,4 +31,4 @@ type TerminationReason = Literal[
     "tool_budget_exceeded",
     "cancelled",
     "context_limit_exceeded"
-]
+] | ToolRecoveryStopReason

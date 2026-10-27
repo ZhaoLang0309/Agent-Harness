@@ -138,8 +138,9 @@ class EventTests(unittest.TestCase):
                 self.assertEqual(history[-1]["role"], "tool")
                 self.assertEqual(history[-1]["tool_call_id"], event.call_id)
 
-        def execute(*, call_id, name, arguments_json, context, tool_registry, permission_policy=None):
+        def execute(*, call_id, name, arguments_json, context, tool_registry, permission_policy=None, recovery_state=None):
             self.assertIsNone(permission_policy)
+            self.assertIsNone(recovery_state)
             order.append(f"execute:{call_id}")
             payload = {"success": True, "result": {}}
             if name == "missing_tool":
