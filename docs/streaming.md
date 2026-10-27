@@ -2,7 +2,7 @@
 
 ## Python API
 
-`run_agent_async(..., stream=True, on_text_delta=handler)` collects streamed text and tool calls while retaining the existing AgentRun result. Default stream=False uses the complete-response path. The synchronous runtime and CLI are unchanged.
+`run_agent_async(..., stream=True, on_text_delta=handler)` collects streamed text and tool calls while retaining the existing AgentRun result. Default stream=False uses the complete-response path. The synchronous runtime is unchanged. The CLI now exposes --stream through its optional async path; provisional text appears once and remains separate from lifecycle traces. See [Tool Integrations and Explicit Instructions](tool-integrations.md).
 
 AsyncStreamingChatModel extends AsyncChatModel with `stream(messages, *, tools=None)`, returning an async context manager yielding an async iterator of SDK ChatCompletionChunk values. The stream factory is called with `async with`, not awaited directly. Both request helpers and the run entry point reject unsupported streaming models, non-boolean mode values, non-callable callbacks, or a text callback supplied with stream=False before request/context events.
 

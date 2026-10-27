@@ -6,7 +6,7 @@
 
 `AsyncChatModel.generate(messages, *, tools=None)` is an async protocol returning a complete ChatCompletion. It does not require inheritance or a close method, so fake models remain simple. `AsyncDeepSeekModel` uses the SDK's async client, disables SDK retries, and exposes aclose plus an async context manager. Both provider adapters use providers/errors.py's public classify_api_error function. No private compatibility alias remains in the synchronous adapter.
 
-The existing CLI continues to use the synchronous runtime. The async Python API now supports stream=True with an optional provisional text callback; see [Streamed Responses](streaming.md). Native async tool registration is separate work.
+The CLI defaults to the synchronous runtime; --async, --stream, or --mcp-config selects async execution. The async Python API supports stream=True with an optional provisional text callback; see [Streamed Responses](streaming.md). Native async tools now use the same registry, shared validation/permission preparation, and cancellable operation ownership. See [Tool Integrations and Explicit Instructions](tool-integrations.md) for CLI, MCP, and instruction loading.
 
 ## Model Client Ownership
 
@@ -56,6 +56,12 @@ Each run uses the supplied threading.Event or creates a fresh one. A copied Tool
 If the model operation is already finished when both operation and watcher are ready, its response or error is observed first. A returned response is counted and its usage/history retained before the loop handles cancellation. A completed terminal error still propagates after model_failed. Incomplete-response classification retains its precedence over response-observer cancellation. Cancelling a local request cannot guarantee that remote generation or billing stops, and cancellation does not undo tool side effects.
 
 ## Synchronous Tools in an Async Run
+
+Native async tools are now also supported. Their preparation/approval runs in
+the owned worker, followed by cancellable handler execution on the event loop.
+Shared feedback helpers avoid duplicating error semantics. Local MCP sessions
+have a separate owner task so SDK scope entry/exit remain paired under repeated
+cancellation. See [Tool Integrations](tool-integrations.md) for lifecycle limits.
 
 `execute_tool_call_async()` reuses the existing ToolRegistry and synchronous dispatcher through run_sync_owned(). Parsing, argument validation, permission policy, and handler execution run together in an owned worker. Model and tool lifecycle observers run in the event-loop thread. Permission policies used by this entry point must support worker-thread invocation; callers own any shared mutable policy state.
 

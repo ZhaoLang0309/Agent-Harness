@@ -1,12 +1,17 @@
+import asyncio
 from dataclasses import replace
 from threading import Event
+from typing import cast
 
 from openai.types.chat import ChatCompletionToolMessageParam
 
-from agent_harness.async_support import OperationCancelled, run_sync_owned
-from agent_harness.dispatch import execute_tool_call, tool_error
+from agent_harness.async_support import OperationCancelled, await_cancellable, run_sync_owned
+from agent_harness.dispatch import (
+    EXPECTED_TOOL_ERRORS, PreparedToolCall, execute_tool_call, prepare_tool_call,
+    tool_error, tool_exception_feedback, tool_success,
+)
 from agent_harness.permissions import ToolPermissionPolicy
-from agent_harness.tool_registry import ToolContext, ToolRegistry
+from agent_harness.tool_registry import AsyncToolHandler, ToolContext, ToolRegistry
 
 
 async def execute_tool_call_async(
@@ -26,6 +31,29 @@ async def execute_tool_call_async(
     execution_context = replace(context, cancel_event=cancel_event)
 
     try:
+        try:
+            native = isinstance(name, str) and tool_registry.get(name).is_async
+        except KeyError:
+            native = False
+        if native:
+            prepared = await run_sync_owned(
+                lambda: prepare_tool_call(
+                    call_id=call_id, name=name, arguments_json=arguments_json,
+                    context=execution_context, tool_registry=tool_registry,
+                    permission_policy=permission_policy,
+                ),
+                cancel_event=cancel_event,
+            )
+            if not isinstance(prepared, PreparedToolCall):
+                return prepared
+            try:
+                output = await await_cancellable(
+                    lambda: cast(AsyncToolHandler, prepared.tool.handler)(execution_context, prepared.arguments),
+                    cancel_event=cancel_event,
+                )
+            except EXPECTED_TOOL_ERRORS as error:
+                return tool_exception_feedback(call_id, error)
+            return tool_success(call_id, output)
         return await run_sync_owned(
             lambda: execute_tool_call(
                 call_id=call_id,
@@ -43,3 +71,6 @@ async def execute_tool_call_async(
             code="cancelled",
             message="Agent run cancelled before this tool call.",
         )
+    except asyncio.CancelledError:
+        cancel_event.set()
+        raise

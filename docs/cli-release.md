@@ -1,5 +1,17 @@
 # CLI Installation and Reproducible Demonstrations
 
+The optional async path now accepts --async, --stream, --mcp-config PATH, and
+repeated --instruction-file PATH for both commands. Default sync behavior is
+preserved. Source distributions also contain examples/mcp_server.py, used by
+offline integration checks. See [Tool Integrations](tool-integrations.md) for
+configuration, ownership, and a model-free MCP example.
+
+The P10 foundation checkpoint passes 590 offline tests in the checkout and
+from an extracted source distribution against its rebuilt wheel in a fresh
+non-editable environment. Four help commands work outside the checkout, and
+all 37 installed packages pass dependency consistency checks. No real model
+API or remote CI was run. This supersedes the historical counts below.
+
 ## Installation
 
 Use Python 3.13 or newer on a POSIX system. The current Bash process management and console approval paths use POSIX APIs; Windows support has not been established.
@@ -114,4 +126,4 @@ At the P8 checkpoint on 2026-10-26, all 457 checkout tests passed without skips.
 
 P9a packaging regression on the same date passes all 495 tests in both the checkout and the extracted-source/installed-wheel setup. Async modules and their shared provider classifier are present in both distributions; async imports, the four CLI/module help commands, and dependency consistency checks pass. The CLI remains synchronous. See [Async Runtime](async-runtime.md) for the new Python API and its ownership tests. No real provider API, remote CI, or Git commit was involved in this check.
 
-P9b packaging regression passes all 551 tests in both setups, including 56 streaming checks. The three streaming modules are present in the source archive and wheel; streaming imports, four command-help checks, and installed dependency consistency pass. Streaming is an opt-in Python API feature and does not add a CLI flag. See [Streamed Responses](streaming.md). No real provider API or remote CI was used, and the changes remain uncommitted.
+P9b packaging regression passed all 551 tests in both setups, including 56 streaming checks. The three streaming modules were present in the source archive and wheel; streaming imports, four command-help checks, and installed dependency consistency passed. At that checkpoint streaming was an opt-in Python API feature without a CLI flag; P10c subsequently exposed it in the CLI. See [Streamed Responses](streaming.md). No real provider API or remote CI was used. P9b was subsequently committed as 705c928.

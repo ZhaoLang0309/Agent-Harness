@@ -13,6 +13,7 @@ Start with [todo.md](todo.md) for the current checkpoint and next implementation
 | [CLI release guide](../docs/cli-release.md) | Installation, distribution checks, reproducible workflows, and verification limits | Packaging or demonstration behavior changes |
 | [Async runtime](../docs/async-runtime.md) | Async entry points, cancellation propagation, task/thread ownership, and concurrency limits | Async execution or ownership behavior changes |
 | [Streamed responses](../docs/streaming.md) | Chunk assembly, provisional text, safe retries, and stream cleanup | Streaming contracts change |
+| [Tool integrations](../docs/tool-integrations.md) | Native async tools, local MCP ownership, explicit instructions, and async CLI | Integration or resource lifecycle changes |
 
 ## Historical Records
 

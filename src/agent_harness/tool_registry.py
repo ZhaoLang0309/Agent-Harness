@@ -1,10 +1,11 @@
 import importlib
 import pkgutil
+import inspect
 from threading import Event
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from openai.types.chat import ChatCompletionToolParam
 from pydantic import ConfigDict
@@ -12,7 +13,9 @@ from pydantic import ConfigDict
 from agent_harness.schema import JSONObject, ToolOutput
 from agent_harness.validation import StrictModel, require_nonblank_string
 
-type ToolHandler = Callable[..., ToolOutput]
+type SyncToolHandler = Callable[..., ToolOutput]
+type AsyncToolHandler = Callable[..., Coroutine[Any, Any, ToolOutput]]
+type ToolHandler = SyncToolHandler | AsyncToolHandler
 
 
 class ToolArguments(StrictModel):
@@ -42,6 +45,12 @@ class ToolDefinition:
     description: str
     arguments_model: type[ToolArguments]
     handler: ToolHandler
+
+    @property
+    def is_async(self) -> bool:
+        return inspect.iscoroutinefunction(self.handler) or inspect.iscoroutinefunction(
+            getattr(self.handler, "__call__", None)
+        )
 
     @property
     def parameters(self) -> JSONObject:

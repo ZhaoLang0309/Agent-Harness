@@ -19,6 +19,8 @@ Finish a usable CLI release before optional service work. Add abstractions, infr
 3. The learner designs and writes Agent core behavior, including context decisions, tool orchestration, execution state, and recovery policies. The mentor reviews it, writes and runs offline tests, and maintains English documentation.
 4. Use concrete assignments and progressive hints for Agent core exercises. For general engineering infrastructure, the mentor provides complete reference files in chat code blocks and the learner manually transcribes them. Do not write that product code into the workspace unless explicitly requested, or create temporary reference files.
 5. The mentor may directly implement changes when the learner explicitly requests it, including refactors.
+
+   On 2026-10-27 the learner authorized direct completion of the remaining baseline engineering integrations, so future exercises can concentrate on Agent mechanisms. This authorization covers native async tools, local MCP, explicit instruction loading, async CLI assembly, their tests, and documentation. Subsequent Agent core exercises remain learner-owned.
 6. Do not call real model APIs automatically. Live provider checks are learner-run unless separately authorized.
 7. Do not create Git commits without an explicit request. Preserve the project-local .codex/config.toml unless the learner requests a change.
 8. Completion requires verified behavior and understanding. Do not infer reliability, performance, or general task success from a smoke check.
@@ -49,12 +51,42 @@ These are capability milestones, not calendar commitments. Detailed statuses and
 | 4 | Context management | P7a-P7b | Explicit size accounting and safe compaction preserving tool exchanges |
 | 5 | First usable CLI release | P8 | Fresh installation, CI, documentation, and two reproducible workflows |
 | 6 | Async and streaming | P9a-P9b | Owned task cleanup, cancellable requests, and complete streamed tool calls |
-| 7 | MCP and reusable instructions | P10a-P10b | A real tool round trip, explicit connection ownership, and documented instruction precedence |
+| 7 | MCP and reusable instructions | P10a-P10c | A real tool round trip, explicit connection ownership, instruction precedence, and async CLI integration |
 | 8 | Bounded delegation | P11 | Isolated child history with aggregate budgets and propagated cancellation |
 | 9 | Optional service interface | P12 | Isolated runs, ownership, admission limits, and disconnect behavior |
 | Separate track | Reproducible evaluation | P13 | Resume only on learner request; versioned cases, graders, and measured baselines |
 
 Observability, recovery, controlled execution, and context management support the CLI release. Async ownership precedes streaming and long-lived MCP connections. Delegation depends on reliable cancellation, execution limits, and the model/MCP foundations listed in todo.md. The service is optional. Progress on any milestone does not automatically resume evaluation.
+
+## Interview-Focused Practice
+
+After the accepted integration foundation, prioritize mechanisms that the learner
+can implement, demonstrate, and defend in a technical interview. This is a
+learning priority list, not a measured ranking of interview frequency.
+
+1. Tool use and recovery: trace a complete reasoning/action/observation loop,
+   distinguish argument errors from execution failures, and explain side effects,
+   retries, idempotency, budgets, and termination. Start with reproducible failures
+   in the existing harness rather than rewriting its working loop.
+2. Retrieval and grounded answers: implement chunking, ranking, filtering, and
+   evidence/citation handling; explain lexical versus vector/hybrid retrieval,
+   recall, reranking, context budget, and insufficient-evidence behavior.
+3. Memory and context: distinguish working context from persistent memory,
+   implement explicit retrieval/write rules, and explain stale data, isolation,
+   eviction, and prompt injection boundaries.
+4. Bounded delegation (P11): implement child history isolation, aggregate budget
+   accounting, cancellation, and result validation; justify when a single agent
+   is preferable to delegation.
+5. Diagnose existing runs: use traces to explain latency, tokens, retries, and
+   failures, then propose a measurable improvement without claiming unmeasured
+   task success or performance.
+
+Agent algorithms and control policies remain learner-written. The mentor owns
+focused offline tests and documentation, and can supply surrounding engineering
+adapters when a concrete exercise needs them. These correctness exercises do
+not resume the paused P13 evaluation track. P12 service work, HTTP/OAuth MCP,
+distributed queues, vector databases, and stronger isolation require a concrete
+use case before adding infrastructure.
 
 ## Learning Risks
 

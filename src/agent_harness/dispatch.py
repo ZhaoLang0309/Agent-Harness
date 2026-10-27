@@ -3,13 +3,15 @@
 import json
 from subprocess import TimeoutExpired
 from copy import deepcopy
+from dataclasses import dataclass
+from typing import cast
 
 from openai.types.chat import ChatCompletionToolMessageParam
 from pydantic import ValidationError
 
-from agent_harness.error import WorkspaceConflictError
-from agent_harness.schema import ToolResult
-from agent_harness.tool_registry import ToolContext, ToolRegistry, ToolArguments
+from agent_harness.error import WorkspaceConflictError, ToolExecutionError
+from agent_harness.schema import ToolResult, ToolOutput
+from agent_harness.tool_registry import ToolContext, ToolRegistry, ToolArguments, ToolDefinition, SyncToolHandler
 from agent_harness.validation import parse_json_object, require_nonblank_string
 from agent_harness.permissions import ToolPermissionPolicy, ToolPermissionRequest, PermissionDecision
 
@@ -85,7 +87,13 @@ def _permission_feedback(
         )
     return None
 
-def execute_tool_call(
+@dataclass(frozen=True)
+class PreparedToolCall:
+    tool: ToolDefinition
+    arguments: ToolArguments
+
+
+def prepare_tool_call(
     *,
     call_id: str,
     name: str,
@@ -93,7 +101,7 @@ def execute_tool_call(
     context: ToolContext,
     tool_registry: ToolRegistry,
     permission_policy: ToolPermissionPolicy | None = None
-) -> ChatCompletionToolMessageParam:
+) -> PreparedToolCall | ChatCompletionToolMessageParam:
     call_id = require_nonblank_string(call_id, name="call_id")
 
     try:
@@ -148,49 +156,59 @@ def execute_tool_call(
     if feedback is not None:
         return feedback
 
-    try:
-        output = tool.handler(context, validated_arguments)
-    except TimeoutExpired as error:
-        return tool_error(
-            call_id=call_id,
-            code="tool_timeout",
-            message=f"Tool execution exceeded {error.timeout} seconds.",
-        )
-    except WorkspaceConflictError as error:
-        return tool_error(
-            call_id=call_id,
-            code="file_changed",
-            message=str(error),
-        )
-    except FileNotFoundError as error:
-        return tool_error(
-            call_id=call_id,
-            code="file_not_found",
-            message=str(error),
-        )
-    except PermissionError as error:
-        return tool_error(
-            call_id=call_id,
-            code="permission_denied",
-            message=str(error),
-        )
-    except (OSError, UnicodeError) as error:
-        return tool_error(
-            call_id=call_id,
-            code="execution_failed",
-            message=str(error),
-        )
-    except ValueError as error:
-        return tool_error(
-            call_id=call_id,
-            code="invalid_arguments",
-            message=str(error),
-        )
+    return PreparedToolCall(tool, validated_arguments)
 
-    return _tool_message(
-        call_id=call_id,
-        payload={
-            "success": True,
-            "result": output
-        }
+
+EXPECTED_TOOL_ERRORS = (
+    TimeoutExpired, ToolExecutionError, OSError, UnicodeError, ValueError,
+)
+
+
+def tool_exception_feedback(call_id: str, error: Exception) -> ChatCompletionToolMessageParam:
+    """Normalize only documented execution failures; programming errors propagate."""
+    if isinstance(error, ToolExecutionError):
+        code, message = error.code, str(error)
+    elif isinstance(error, TimeoutExpired):
+        code, message = "tool_timeout", f"Tool execution exceeded {error.timeout} seconds."
+    elif isinstance(error, WorkspaceConflictError):
+        code, message = "file_changed", str(error)
+    elif isinstance(error, FileNotFoundError):
+        code, message = "file_not_found", str(error)
+    elif isinstance(error, PermissionError):
+        code, message = "permission_denied", str(error)
+    elif isinstance(error, (OSError, UnicodeError)):
+        code, message = "execution_failed", str(error)
+    elif isinstance(error, ValueError):
+        code, message = "invalid_arguments", str(error)
+    else:
+        raise error
+    return tool_error(call_id, code, message)
+
+
+def tool_success(call_id: str, output: ToolOutput) -> ChatCompletionToolMessageParam:
+    return _tool_message(call_id, {"success": True, "result": output})
+
+
+def execute_tool_call(
+    *,
+    call_id: str,
+    name: str,
+    arguments_json: str,
+    context: ToolContext,
+    tool_registry: ToolRegistry,
+    permission_policy: ToolPermissionPolicy | None = None,
+) -> ChatCompletionToolMessageParam:
+    prepared = prepare_tool_call(
+        call_id=call_id, name=name, arguments_json=arguments_json,
+        context=context, tool_registry=tool_registry, permission_policy=permission_policy,
     )
+    if not isinstance(prepared, PreparedToolCall):
+        return prepared
+    if prepared.tool.is_async:
+        return tool_error(call_id, "async_tool_required", "Use the async runtime for this tool.")
+
+    try:
+        output = cast(SyncToolHandler, prepared.tool.handler)(context, prepared.arguments)
+    except EXPECTED_TOOL_ERRORS as error:
+        return tool_exception_feedback(call_id, error)
+    return tool_success(call_id, output)

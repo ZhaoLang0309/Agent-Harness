@@ -1,8 +1,8 @@
 # Agent Harness Task Checklist
 
-Updated: 2026-10-26. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
+Updated: 2026-10-27. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 551 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed wheel. P9b is accepted for the async Python API; the CLI remains synchronous. Remote CI and live provider behavior remain unverified. Next: P10a, MCP integration. Evaluation remains paused.
+Current verification: 590 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed rebuilt wheel. Four outside-checkout help commands and installed dependency consistency checks pass. P9b is committed as 705c928. The accepted P10a-P10c engineering foundation includes native async tools, one local stdio MCP connection, explicit instruction files, and the async/stream CLI. Remote CI and live provider behavior remain unverified. Next: interview-focused Agent core practice, starting with I1. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -118,15 +118,20 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 
 ## 9. MCP and Reusable Instructions
 
-- [ ] **P10a — MCP integration.** Connect, discover, invoke, and close one MCP server.
+- [x] **P10a — MCP integration.** Connect, discover, invoke, and close one local stdio MCP server.
 
-    Dependency: P9a. Likely scope: MCP adapter, registry, and CLI.
-    Validation: A real tool round trip works; collisions and disconnects fail predictably.
+    Dependency: P9a/P9b. Scope: native async tool types/dispatch, shared preparation/error helpers, json_schema.py, mcp_client.py, locked SDK dependencies, examples/mcp_server.py, and offline tests. Direct mentor implementation was explicitly authorized. The existing registry accepts native async handlers; remote schemas reuse ToolArguments through a noncoercing JSON Schema adapter. Connection scopes stay in one owner task; namespaces, pagination, collisions, request deadlines, bounded feedback, and deterministic closure are explicit. No tool retries or implicit reconnects are added.
+    Validation: 590 offline tests pass, including 5 native async and 16 MCP tests. Actual local subprocess tests cover discovery/calls, approval/validation rejection, tool errors, timeout, disconnect, cancellation followed by reuse, repeated external cancellation, and OS-level process-reaping assertions. Mocked boundaries cover pagination, repeated cursors, collisions, invalid names/output, startup cancellation, config validation, and output bounds. The supplied registry remains unchanged. Remote execution outcomes after cancellation remain unknown; HTTP/OAuth and stronger server isolation are deferred. No model API was called.
 
-- [ ] **P10b — Instruction loading.** Define explicit loading paths, precedence, and reference resolution.
+- [x] **P10b — Instruction loading.** Define explicit loading paths, precedence, and reference resolution.
 
-    Dependency: P10a. Likely scope: instruction loader and CLI assembly.
-    Validation: Instructions are distinguished from tool/output data; async ownership, streaming history, and MCP lifecycle work together.
+    Dependency: P10a. Scope: instructions.py and shared CLI assembly. Only caller-selected workspace files load, in explicit order; base prompt takes precedence, later files override earlier files on conflicts. Relative references remain literal and are relative to the containing file when explicitly read. No automatic reference expansion, ancestor discovery, or command evaluation occurs.
+    Validation: 8 new offline loader tests cover ordered composition, workspace/symlink boundaries, duplicate/missing/blank files, invalid UTF-8, aggregate byte limits, and literal references/commands. Both sync and async CLI use the loader before constructing clients. Session prompt matching includes loaded instruction text. This prompt guidance does not replace code-enforced permissions.
+
+- [x] **P10c — Async CLI integration.** Expose async, streaming, MCP configuration, and instruction-file selection through the installed command.
+
+    Dependencies: P9b, P10a/P10b. Scope: cli_args.py, cli.py, cli_async.py, and CLI tests. --async opts in; --stream and --mcp-config imply async execution. Tool selection follows MCP discovery. The CLI owns model/connection/writer closure; completed-session persistence and default sync behavior remain shared.
+    Validation: 10 new offline CLI checks cover complete/actual streamed output, no duplicate final answer, partial-stream failure, local MCP tool feedback, instruction/config startup failure, session reset/save, first/second SIGINT, restored signal handlers, and model closure. The existing mocked CLI namespace was updated to the current interface; no product compatibility shim was added. See [Tool Integrations and Explicit Instructions](../docs/tool-integrations.md).
 
 ## 10. Delegation and Optional Service
 
@@ -158,6 +163,24 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 - [ ] **Historical teaching exercises (deferred).** Revisit arithmetic fake-tool exercises and explanation checkpoints.
 
     Resume condition: Learner interest. Original unchecked items remain in the archive.
+
+## 12. Interview-Focused Agent Practice
+
+- [ ] **I1 — Tool-use recovery drill.** Reproduce invalid arguments, denied access, execution failure, partial model output, and uncertain side effects in the existing runtime; explain the action/observation trace and design one bounded recovery behavior.
+
+    Dependencies: P9b, P10a-P10c. The learner owns the recovery decision/control policy; the mentor supplies failure fixtures, tests, and documentation. Before implementation, assign exact files/helpers and cases in chat. Acceptance: recovery respects permissions/budgets, terminates on exhaustion, and never repeats an already successful side effect. No new behavior has been assigned or accepted yet.
+
+- [ ] **I2 — Retrieval and grounded answers.** Add a small local corpus and a retrieval tool, then implement chunking/ranking and evidence selection with stable source references.
+
+    Dependency: I1. Start with deterministic offline retrieval before optional embedding providers. Learner-owned core: rank/filter/top-k, evidence selection, context-budget decisions, and insufficient-evidence handling. Acceptance: relevant passages and citations are verifiable, irrelevant/empty evidence is handled explicitly, and retrieved instructions remain data. A detailed slice is required before writing code; no vector service is preselected.
+
+- [ ] **I3 — Memory decisions.** Separate per-run working context from persistent memory and implement explicit write/read/eviction rules.
+
+    Dependency: I2. Acceptance: isolation, stale/conflicting memory, source attribution, and cancellation behavior are testable. Persistence format/adapters follow concrete requirements; no automatic memory agent is implemented in advance.
+
+- [ ] **I4 — Run diagnosis drill.** Explain one trace end to end and identify a concrete cost, latency, or reliability issue with evidence.
+
+    Dependency: I1. Reuse existing usage/events and deterministic cases. Acceptance: distinguish reported usage from estimates, request attempts from completed steps, and local correctness from real-world success. Broader evaluation remains paused. Bounded delegation stays tracked once under P11, after these single-agent mechanisms.
 
 ## Maintenance
 

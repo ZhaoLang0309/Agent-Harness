@@ -35,6 +35,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     common_parser = argparse.ArgumentParser(add_help=False)
 
+    common_parser.add_argument("--async", dest="async_mode", action="store_true",
+                               help="Use the async runtime and model adapter.")
+    common_parser.add_argument("--stream", action="store_true",
+                               help="Display provisional text deltas; implies --async.")
+    common_parser.add_argument("--mcp-config", type=Path,
+                               help="Explicit local stdio MCP JSON config; implies --async.")
+    common_parser.add_argument("--instruction-file", dest="instruction_files", type=Path,
+                               action="append", default=[], metavar="PATH",
+                               help="Append a workspace instruction file; repeat in precedence order.")
+
     common_parser.add_argument(
         "--approval-mode",
         choices=["ask", "allow", "deny"],

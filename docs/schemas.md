@@ -285,6 +285,19 @@ async_dispatch reuses synchronous dispatch, argument validation, permission eval
 
 P9a passes 495 offline tests on 2026-10-26, including 38 async checks and two real Bash cancellation/parent-child reaping tests without watchdog intervention. The same tests pass from the source archive against a freshly installed rebuilt wheel. No real model API or remote CI was run.
 
+## Tool and Instruction Integrations
+
+The later P10 foundation adds native async ToolHandler registration, shared
+prepare_tool_call validation/approval, and ToolExecutionError for safe expected
+adapter failures. Synchronous dispatch returns async_tool_required rather than
+invoking a native handler. Async dispatch awaits it with owned cancellation;
+synchronous tools retain the worker bridge. One owned stdio MCP connection
+supplies namespaced registry entries, local JSON Schema validation, request
+deadlines, bounded feedback, and deterministic closure. It never retries tool
+execution. Explicit workspace instruction files and optional async CLI execution
+share the existing session/trace contracts. Full details and limits are in
+[Tool Integrations and Explicit Instructions](tool-integrations.md).
+
 ## Streaming Response Contracts
 
 P9b adds `stream: bool = False` and `on_text_delta: ModelTextDeltaHandler | None = None` to run_agent_async and its async request helper. Streaming requires AsyncStreamingChatModel, whose stream() returns an async context manager yielding SDK chunks. Misconfigured streaming options fail before context/request events. The callback is synchronous in the event-loop thread; it receives frozen run_id/step/attempt/text snapshots and is outside AgentEvent and lifecycle JSONL serialization. No callback is allowed in complete mode.
@@ -295,7 +308,7 @@ StreamAttemptError carries the original exception and has_payload. Existing retr
 
 ## CLI Packaging and Demonstration Inputs
 
-The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. P8 release validation included 457 offline checks; the current 551-test suite also passes in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
+The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. P8 release validation included 457 offline checks; the current 590-test suite also passes in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
 
 ## Context Accounting and Input Budgets
 

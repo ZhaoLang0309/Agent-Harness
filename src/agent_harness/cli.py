@@ -1,6 +1,7 @@
 """Assemble CLI resources, handle interrupts, and run commands or chat turns."""
 
 import signal
+import asyncio
 import sys
 from contextlib import ExitStack
 from pathlib import Path
@@ -23,6 +24,7 @@ from agent_harness.tool_registry import ToolContext, ToolRegistry, discover_tool
 from agent_harness.trace import JsonlTraceWriter, serialize_agent_event
 from agent_harness.cli_permission import ApprovalMode, ConsolePermissionPolicy
 from agent_harness.compaction import CompactionPolicy
+from agent_harness.instructions import load_instructions
 
 
 def _format_run_summary(result: AgentRun) -> str:
@@ -195,6 +197,9 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         context = ToolContext(workspace=args.workspace.expanduser())
+        args.system_prompt = load_instructions(
+            workspace=context.workspace, base_prompt=args.system_prompt, paths=args.instruction_files,
+        )
         if (
             args.command == "chat"
             and args.trace_file is not None
@@ -202,6 +207,10 @@ def main(argv: list[str] | None = None) -> int:
             and args.trace_file.expanduser().resolve() == args.session_file.expanduser().resolve()
         ):
             raise ValueError("Trace file and session file must use different paths.")
+
+        if args.async_mode or args.stream or args.mcp_config is not None:
+            from agent_harness.cli_async import run_async_cli
+            return asyncio.run(run_async_cli(args=args, context=context, limits=limits))
 
         # Register in creation order so the model closes before the trace writer.
         with ExitStack() as stack:
@@ -236,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
                 events_sink=writer,
                 approval_mode=args.approval_mode
             )
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, asyncio.CancelledError):
         print("Interrupted.", file=sys.stderr)
         return 130
     except (APIError, OSError, ValueError, ModelError) as error:
