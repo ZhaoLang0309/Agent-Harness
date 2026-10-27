@@ -48,6 +48,12 @@ class ToolDefinition:
     retry_safe: bool = False
 
     def __post_init__(self) -> None:
+        require_nonblank_string(self.name, name="Tool name")
+        require_nonblank_string(self.description, name="Tool description")
+        if not isinstance(self.arguments_model, type) or not issubclass(self.arguments_model, ToolArguments):
+            raise TypeError("arguments_model must be a ToolArguments subclass.")
+        if not callable(self.handler):
+            raise TypeError("Tool handler must be callable.")
         if type(self.retry_safe) is not bool:
             raise TypeError("retry_safe must be a bool.")
 
@@ -83,6 +89,8 @@ class ToolRegistry:
             arguments_model: type[ToolArguments],
             retry_safe: bool = False,
     ) -> Callable[[ToolHandler], ToolHandler]:
+        name = require_nonblank_string(name, name="Tool name")
+        description = require_nonblank_string(description, name="Tool description")
         if type(retry_safe) is not bool:
             raise TypeError("retry_safe must be a bool.")
         if not isinstance(arguments_model, type) or not issubclass(arguments_model, ToolArguments):
@@ -106,6 +114,12 @@ class ToolRegistry:
     def get(self, name: str) -> ToolDefinition:
         return self._definitions[name]
 
+    def snapshot(self) -> "ToolRegistry":
+        """Copy registration structure; immutable definitions retain their handlers."""
+        snapshot = ToolRegistry()
+        snapshot._definitions = self._definitions.copy()
+        return snapshot
+
     def api_tools(self) -> list[ChatCompletionToolParam]:
         return [
             definition.to_api_tool()
@@ -120,12 +134,9 @@ class ToolRegistry:
                 definition = self.get(name=name)
             except KeyError as error:
                 raise ValueError(f"Unknown tool: {name}") from error
-            selected.register(
-                name=definition.name,
-                description=definition.description,
-                arguments_model=definition.arguments_model,
-                retry_safe=definition.retry_safe,
-            )(definition.handler)
+            if name in selected._definitions:
+                raise ValueError(f"Tool already registered: {name}")
+            selected._definitions[name] = definition
         return selected
             
 

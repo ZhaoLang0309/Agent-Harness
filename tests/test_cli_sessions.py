@@ -109,7 +109,7 @@ class CLISessionTests(unittest.TestCase):
                 self.model.reset_mock()
                 self.stderr.truncate(0)
                 self.stderr.seek(0)
-                with patch.object(cli, "load_session", side_effect=error):
+                with patch("agent_harness.cli_session.load_session", side_effect=error):
                     with patch("builtins.input") as read_input:
                         self.assertEqual(cli.main(self.argv), 130 if isinstance(error, KeyboardInterrupt) else 1)
                 read_input.assert_not_called()
@@ -123,7 +123,7 @@ class CLISessionTests(unittest.TestCase):
         original = self.path.read_bytes()
         self.model.reset_mock()
         with patch.object(cli, "run_cli_turn", return_value=stored_run()):
-            with patch.object(cli, "save_session", side_effect=OSError("Save failed")):
+            with patch("agent_harness.cli_session.save_session", side_effect=OSError("Save failed")):
                 with patch("builtins.input", side_effect=["Task"]):
                     self.assertEqual(cli.main(self.argv), 1)
         self.assertIn("Save failed", self.stderr.getvalue())

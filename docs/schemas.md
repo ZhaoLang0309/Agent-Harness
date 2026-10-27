@@ -288,6 +288,16 @@ P9a passes 495 offline tests on 2026-10-26, including 38 async checks and two re
 
 ## Tool and Instruction Integrations
 
+The application-facing package exports the runtime entry points, configuration,
+result, model protocols, and tool-registration types. Sync and async drivers
+share RunController state transitions. At run entry, a structural registry
+snapshot supplies both declarations and dispatch: later registrations affect
+later runs. Definitions retain caller-owned handlers; no handler-state copying
+or enterprise authorization is implied. Registration rejects blank metadata and
+noncallable handlers. CLI output/session helpers have their own modules, and
+python -m agent_harness exposes the same command. See
+[Foundation Consolidation](foundation-refactor.md).
+
 I1 additionally accepts tool_recovery_policy on both runtime entry points and
 --max-tool-recoveries in the CLI. Tool definitions default retry_safe=False;
 trusted caller code may enable it, and read explicitly does. Dispatch records
@@ -322,7 +332,7 @@ StreamAttemptError carries the original exception and has_payload. Existing retr
 
 ## CLI Packaging and Demonstration Inputs
 
-The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. P8 release validation included 457 offline checks; the current 630-test suite also passes in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
+The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. P8 release validation included 457 offline checks; the current 640-test suite also passes in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
 
 ## Context Accounting and Input Budgets
 

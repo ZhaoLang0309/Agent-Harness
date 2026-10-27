@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from agent_harness.agent_loop import AgentRun, run_agent
 from agent_harness.run_state import RunState
-from agent_harness.cli import _format_run_summary, print_event
+from agent_harness.cli_output import format_run_summary, print_event
 from agent_harness.config import RunLimits
 from agent_harness.event import RunFinishedEvent
 from agent_harness.session import load_session, save_session
@@ -193,12 +193,12 @@ class RunUsageTests(unittest.TestCase):
 
     def test_summary_distinguishes_reported_usage_coverage_and_legacy_records(self):
         run = AgentRun("Done", "completed", 3, [], usage=RunUsage(**REPORTED, reported_calls=1, missing_calls=2))
-        self.assertIn("reported tokens: prompt=7, completion=3, total=10; usage coverage: 1/3", _format_run_summary(run))
+        self.assertIn("reported tokens: prompt=7, completion=3, total=10; usage coverage: 1/3", format_run_summary(run))
         run.usage = None
-        self.assertIn("token usage: unavailable", _format_run_summary(run))
+        self.assertIn("token usage: unavailable", format_run_summary(run))
         run.model_calls = 0
         run.usage = RunUsage()
-        self.assertIn("usage coverage: 0/0", _format_run_summary(run))
+        self.assertIn("usage coverage: 0/0", format_run_summary(run))
 
     def test_finished_event_usage_serializes_as_json_object(self):
         usage = RunUsage(**REPORTED, reported_calls=1)

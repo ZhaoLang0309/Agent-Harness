@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-harness"
 version = "0.1.0"
-description = "A Python agent runtime built with controlled tools and a practical CLI.."
+description = "A Python agent runtime with controlled tools and a practical CLI."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "dotenv>=0.9.9",
+    "python-dotenv>=1.2,<2",
     "jsonschema>=4.23,<5",
     "mcp>=1.30,<2",
     "openai>=3.26.1",
@@ -23,3 +23,6 @@ agent-harness="agent_harness.cli:main"
 where = ["src"]
 include = ["agent_harness*"]
 namespaces = false
+
+[tool.setuptools.package-data]
+agent_harness = ["py.typed"]

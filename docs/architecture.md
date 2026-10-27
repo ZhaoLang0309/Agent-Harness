@@ -1,14 +1,26 @@
 # Runtime Architecture
 
-The synchronous and async Python runtimes are organized by ownership rather than by feature milestone. The post-P4 refactor established these boundaries while preserving CLI/session contracts. Caller-owned permission decisions sit at the dispatch boundary; the CLI supplies a console policy. P9a adds an async entry point using the same result/configuration/history contracts. Evaluation remains paused.
+This document describes implemented runtime ownership. The planned enterprise
+application is described separately in the [requirements and architecture draft](enterprise-service-assistant.md).
+Its continuing service cases and business responsibilities are future application
+capabilities, distinct from the current per-invocation RunState and completed-session storage.
+
+The synchronous and async Python runtimes share runtime_controller.RunController for state transitions. The entry-point drivers retain synchronous/awaited I/O and cancellation ownership. The post-P4 refactor established these boundaries while preserving CLI/session contracts. Caller-owned permission decisions sit at the dispatch boundary; the CLI supplies a console policy. P9a adds an async entry point using the same result/configuration/history contracts. Evaluation remains paused.
 
 ## Reading Order
+
+Applications start with the supported exports in agent_harness.__init__. The two
+drivers delegate state decisions to runtime_controller.RunController. Each run
+uses a structural registry snapshot for both declarations and dispatch. CLI
+presentation and completed-history ownership live in cli_output and cli_session;
+cli_async no longer imports the main CLI. See [Foundation Consolidation](foundation-refactor.md)
+for deliberate boundary changes and verification limits.
 
 Start with these files in VS Code:
 
 | Order | File | Responsibility |
 | --- | --- | --- |
-| 1 | `src/agent_harness/agent_loop.py` | Read the orchestration: prepare a run, request a response, classify it, dispatch a bounded tool batch, and finish. |
+| 1 | `src/agent_harness/agent_loop.py` | Read the synchronous I/O driver calling the shared controller and request/dispatch owners. |
 | 2 | `src/agent_harness/run_state.py` | Own per-run history, counters, usage, cancellation feedback, and construction of normal outcomes/finished events. |
 | 3 | `src/agent_harness/model_call.py` | Own request attempts, failure classification events, retry budgets, backoff, and adapter timing. |
 | 4 | `src/agent_harness/dispatch.py` | Parse and validate one tool call, execute its handler once, and serialize correlated success or expected-error feedback. |
@@ -81,6 +93,11 @@ The refactor is separate from P5 feature work. The project-local `.codex/config.
 
 ## Verification
 
+F1 adds 10 boundary checks, takes the full suite from 630 to 640, and encodes
+source-distribution rebuild plus installed-wheel tests in CI. Remote CI is still
+unverified. Registry isolation, import direction, public entry points, metadata
+validation, and CLI session preservation are checked without live model calls.
+
 The P10 integration foundation adds json_schema.py, mcp_client.py,
 instructions.py, and cli_async.py. Remote schemas adapt to ToolArguments;
 shared dispatch preparation owns validation and permissions for both handler
@@ -88,8 +105,8 @@ kinds. A dedicated connection task owns SDK cancel scopes and process lifetime.
 The CLI composes resources and applies tool selection after discovery; it adds
 no Agent decision logic. See [Tool Integrations](tool-integrations.md).
 
-All 630 offline tests pass on 2026-10-27, including 56 streaming checks, 38 earlier async checks, 11 release checks, 30 compaction checks, 33 earlier context checks, 12 shared-validation checks, 23 runtime permission tests, 34 CLI approval tests, 17 output-capture/collector tests, and 11 earlier real Bash process tests. Async checks include two additional real Bash cancellation/reaping tests that needed no watchdog intervention. Streaming checks cover assembly, usage placements, safe retry/no-replay, partial-state isolation, observer origin, concurrent streams, and cancellation during read/normal close. They also pass with RuntimeWarning treated as an error. Existing complete-response, synchronous, permission, context, and bounded-output behavior remains passing. No tests are skipped or deleted, and no provider API requests were made.
+All 640 offline tests pass on 2026-10-27, including 56 streaming checks, 38 earlier async checks, 11 release checks, 30 compaction checks, 33 earlier context checks, 12 shared-validation checks, 23 runtime permission tests, 34 CLI approval tests, 17 output-capture/collector tests, and 11 earlier real Bash process tests. Async checks include two additional real Bash cancellation/reaping tests that needed no watchdog intervention. Streaming checks cover assembly, usage placements, safe retry/no-replay, partial-state isolation, observer origin, concurrent streams, and cancellation during read/normal close. They also pass with RuntimeWarning treated as an error. Existing complete-response, synchronous, permission, context, and bounded-output behavior remains passing. No tests are skipped or deleted, and no provider API requests were made.
 
-Packaging uses the existing cli.main as the installed agent-harness entry point without an extra wrapper. examples/prepare_demo.py creates fixed input workspaces independently of the runtime. MANIFEST.in includes that generator, documentation, lock file, and environment template in the source archive; the runtime wheel contains package modules and entry-point metadata, including async and streaming modules. The extracted archive's 630 tests also pass against a wheel rebuilt from that archive and installed with locked dependencies into a fresh non-editable environment. Command help works outside the checkout with no PYTHONPATH or credentials. The workflow is configured for offline CI, but remote Actions execution and live provider demonstrations were not run. See [CLI Installation and Demonstrations](cli-release.md) for commands and the exact validation boundary.
+Packaging uses the existing cli.main as the installed agent-harness entry point without an extra wrapper. examples/prepare_demo.py creates fixed input workspaces independently of the runtime. MANIFEST.in includes that generator, documentation, lock file, and environment template in the source archive; the runtime wheel contains package modules and entry-point metadata, including async and streaming modules. The extracted archive's 640 tests also pass against a wheel rebuilt from that archive and installed with locked dependencies into a fresh non-editable environment. Command help works outside the checkout with no PYTHONPATH or credentials. The workflow is configured for offline CI, but remote Actions execution and live provider demonstrations were not run. See [CLI Installation and Demonstrations](cli-release.md) for commands and the exact validation boundary.
 
 During the post-P4 refactor, an additional comparison with its committed baseline covered 11 scenarios: direct completion, a tool round trip, step exhaustion, incomplete response, cancellation before dispatch and at request/response/tool checkpoints, retry recovery, retry exhaustion, and an unexpected model exception. Outcomes, histories, event payloads/order, usage, and request counts matched after normalizing run IDs and elapsed time. This is focused historical equivalence evidence, not a claim about all possible inputs or provider reliability. No provider API requests were made.

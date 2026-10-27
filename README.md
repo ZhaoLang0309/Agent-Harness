@@ -2,6 +2,22 @@
 
 A Python agent engineering learning project, built from first principles toward a reusable agent runtime with a practical CLI.
 
+The next training stage applies this runtime to an enterprise internal service
+assistant. The [requirements and architecture draft](docs/enterprise-service-assistant.md)
+describes the target application and its relationship to the implemented Harness.
+Requirements and logical design review come first; enterprise features are not
+implemented by that draft. See the [learning plan](tasks/plan.md) and
+[task checklist](tasks/todo.md) for the current gates and preserved completion history.
+
+For the full Chinese planning outline, start with [全局规划大纲](docs/roadmap.zh-CN.md).
+For current foundation changes and their limits, see [Foundation Consolidation](docs/foundation-refactor.md).
+
+Applications can import run_agent, run_agent_async, RunLimits, AgentRun,
+ToolArguments, ToolContext, ToolRegistry, and ToolRecoveryPolicy from
+agent_harness. The two drivers share one runtime controller and take a structural
+tool-registry snapshot for each run. Importing the package creates no model clients.
+`python -m agent_harness` also exposes the installed CLI.
+
 ## Run
 
 Requires Python 3.13 or newer and uv.
@@ -54,9 +70,9 @@ Use `--workspace PATH` to select a directory. `--approval-mode ask` is the defau
 - An async Python runtime with cancellable model requests, owned tool workers, and per-run cancellation isolation.
 - Optional streamed text/tool assembly with provisional text callbacks and tool dispatch only after stream completion.
 
-The synchronous and async Python runtimes support bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and optional context input budgets and compaction. The async API also supports streamed responses. The CLI defaults to synchronous execution and also exposes async/stream execution, MCP tools, explicit instructions, and console confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 630 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting/compaction, session compatibility, reproducible release workflows, async ownership, and streaming safety.
+The synchronous and async Python runtimes support bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and optional context input budgets and compaction. The async API also supports streamed responses. The CLI defaults to synchronous execution and also exposes async/stream execution, MCP tools, explicit instructions, and console confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 640 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting/compaction, session compatibility, reproducible release workflows, async ownership, and streaming safety.
 
-The same 630 tests also pass from an extracted source distribution against its independently installed wheel. Source packaging includes the demonstration generator and supporting files through MANIFEST.in. The GitHub Actions workflow is configured for offline verification; remote CI execution and live async provider demonstrations have not been run in this acceptance check.
+The same 640 tests also pass from an extracted source distribution against its independently installed wheel. Source packaging includes the demonstration generator and supporting files through MANIFEST.in. The GitHub Actions workflow is configured for offline verification; remote CI execution and live async provider demonstrations have not been run in this acceptance check.
 
 Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
@@ -245,7 +261,7 @@ Each model call that returns a response emits model_response, with the same run_
 
 When a model adapter call raises an exception, the runtime emits `model_failed` with the request's run ID, step and attempt, adapter elapsed time, error category, fixed safe description, retryability, and optional HTTP status. The DeepSeek adapter classifies SDK errors and retains the original exception as its cause. Timeout, connection, HTTP 408/429, and HTTP 500-599 failures are retry candidates; authentication, permission, other client errors, invalid responses, and unknown failures are not. Runtime retries are opt-in; SDK retries remain disabled.
 
-Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 630 offline tests pass; no provider API requests were made during verification.
+Terminal errors and exhausted retries propagate after the failed event. Failed attempts do not fabricate responses, history messages, or token usage. Existing tools are not repeated and their side effects are not rolled back. The CLI reports normalized terminal model errors with exit code 1, closes its resources, and preserves completed session files after failed chat turns. Successfully returned incomplete responses retain the existing `model_incomplete` behavior. See [Agent Contracts](docs/schemas.md#model-failure-events) for the classification policy and exception boundaries. All 640 offline tests pass; no provider API requests were made during verification.
 
 ## Model Request Retries
 

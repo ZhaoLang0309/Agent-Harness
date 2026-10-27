@@ -19,45 +19,14 @@ from agent_harness.providers.base import ChatModel, ModelError
 from agent_harness.providers.deepseek import DeepSeekModel
 from agent_harness.retry import RetryPolicy
 from agent_harness.run_state import AgentRun
-from agent_harness.session import load_session, save_session
+from agent_harness.cli_output import print_event, print_result, run_exit_code
+from agent_harness.cli_session import ConversationSession
 from agent_harness.tool_registry import ToolContext, ToolRegistry, discover_tools, registry
-from agent_harness.trace import JsonlTraceWriter, serialize_agent_event
+from agent_harness.trace import JsonlTraceWriter
 from agent_harness.cli_permission import ApprovalMode, ConsolePermissionPolicy
 from agent_harness.compaction import CompactionPolicy
 from agent_harness.instructions import load_instructions
 from agent_harness.tool_recovery import ToolRecoveryPolicy
-
-
-def _format_run_summary(result: AgentRun) -> str:
-    usage = result.usage
-    summary = (
-        f"Termination: {result.termination_reason}; "
-        f"model calls: {result.model_calls}; "
-        f"tool calls: {result.tool_calls}; "
-    )
-    if usage is None:
-        return summary + "token usage: unavailable."
-    return (
-        summary
-        + f"reported tokens: prompt={usage.prompt_tokens}, "
-        f"completion={usage.completion_tokens}, total={usage.total_tokens}; "
-        f"usage coverage: {usage.reported_calls}/{usage.reported_calls + usage.missing_calls}"
-    )
-
-
-def _print_result(result: AgentRun) -> None:
-    if result.answer is not None:
-        print(result.answer)
-    print(_format_run_summary(result=result), file=sys.stderr)
-
-
-def print_event(event: AgentEvent) -> None:
-    line = serialize_agent_event(event=event)
-    print(
-        line,
-        file=sys.stderr,
-        flush=True
-    )
 
 
 def run_interactive(
@@ -72,16 +41,7 @@ def run_interactive(
     approval_mode: ApprovalMode = "ask",
     tool_recovery_policy: ToolRecoveryPolicy | None = None,
 ) -> int:
-    previous_run: AgentRun | None = None
-    if session_path:
-        try:
-            previous_run = load_session(path=session_path)
-        except FileNotFoundError:
-            pass
-        else:
-            if previous_run.messages[0]["content"] != system_prompt:
-                raise ValueError("Session system_prompt dose not match.")
-            print("Session loaded.", file=sys.stderr)
+    session = ConversationSession(system_prompt=system_prompt, path=session_path)
 
     while True:
         try:
@@ -93,10 +53,7 @@ def run_interactive(
         if user_input.strip() == "/exit":
             return 0
         if user_input.strip() == "/reset":
-            if session_path is not None:
-                session_path.unlink(missing_ok=True)
-            previous_run = None
-            print("Conversation reset.", file=sys.stderr)
+            session.reset()
             continue
         result = run_cli_turn(
             user_input=user_input,
@@ -105,17 +62,14 @@ def run_interactive(
             system_prompt=system_prompt,
             tool_registry=tool_registry,
             limits=limits,
-            previous_run=previous_run,
+            previous_run=session.previous_run,
             events_sink=events_sink,
             approval_mode=approval_mode,
             tool_recovery_policy=tool_recovery_policy,
         )
-        _print_result(result)
+        print_result(result)
 
-        if result.termination_reason == "completed":
-            if session_path is not None:
-                save_session(path=session_path, run=result)
-            previous_run = result
+        session.accept(result)
 
 def run_cli_turn(
     *,
@@ -263,11 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
-    _print_result(result)
-    if result.termination_reason == "completed":
-        return 0
-    if result.termination_reason == "cancelled":
-        return 130
-    return 2
+    print_result(result)
+    return run_exit_code(result)
 if __name__ == "__main__":
     raise SystemExit(main())

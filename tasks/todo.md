@@ -1,8 +1,8 @@
 # Agent Harness Task Checklist
 
-Updated: 2026-10-27. Tasks are ordered by implementation stage; [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
+Updated: 2026-10-27. Tasks retain their implementation-stage records and task IDs; follow dependencies and the current next step for new work. [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current verification: 630 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed rebuilt wheel. Four outside-checkout help commands and installed dependency consistency checks pass. P10a-P10c is committed as 73b4c68. I1 now adds optional bounded tool recovery and seven offline drill scenarios; its changes remain uncommitted for Git review. Remote CI and live provider behavior remain unverified. Next: I2 retrieval and grounded answers. Evaluation remains paused.
+Current foundation verification: 640 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed rebuilt wheel. Five outside-checkout help commands and installed dependency consistency checks pass. P10a-P10c is committed as 73b4c68; I1 is committed as 5893fcc. F1 is accepted and consolidates the runtime/CLI alongside the requested Chinese planning outline and enterprise draft. Next: E1 top-level requirements review, then E2 logical architecture review and E3 training-slice planning. Enterprise feature implementation has not started. Remote CI and live provider behavior remain unverified. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -137,19 +137,19 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 
 - [ ] **P11 — Bounded delegation.** Run a child task with isolated history and shared aggregate execution limits.
 
-    Dependencies: P9b, P10a. Likely scope: child-run controller, tool registration, and configuration.
-    Validation: Cancellation reaches the child; child work consumes parent budgets; demonstrated capability does not bypass limits.
+    Dependencies: P9b, P10a, and the E1-E3 requirements/design gates. Conditional scope: demonstrate a need for delegation before defining a child-run controller. It is not the next milestone after the runtime foundation.
+    Acceptance when activated: compare the value of delegation with single-agent handling; cancellation reaches the child, child work consumes parent budgets, and delegation cannot bypass authority or execution limits. No child interface is fixed at this planning stage.
 
 - [ ] **P12 — Isolated run service (optional).** Provide owned sessions, authentication, admission limits, streamed events, and disconnect cancellation.
 
-    Dependencies: P9b, P11. Likely scope: separate service and persistence slices.
-    Validation: Concurrent users cannot mix histories or events; ownership and disconnect behavior are explicit. Start only for a concrete service requirement.
+    Dependencies: P9b and E1-E3; later implementation needs a reviewed application slice and workload. P11 is not a prerequisite. Future scope includes isolated sessions/cases, authentication, admission control, cancellation, degradation, low-overhead observation, and capacity measurement; deployment choices remain open.
+    Acceptance when activated: users cannot mix state or events, ownership and disconnect behavior are explicit, and workload-based measurements show limits and failure behavior. Async support alone is not capacity evidence. Start only for a concrete service requirement, not as a generic infrastructure exercise.
 
 ## 11. Evaluation and Deferred Follow-ups
 
 - [ ] **P13 — Generic evaluation (paused).** Version multi-domain cases and separate setup, execution, and grading.
 
-    Resume condition: Explicit learner request. Likely scope: evaluation modules and fixtures.
+    Resume condition: Explicit learner request. Requirements/design may describe future effectiveness criteria, but do not resume evaluation implementation or real-model runs. Once resumed, representative enterprise cases can join the versioned setup/execution/grading scope.
     Validation: Reproducible baselines support measured claims. Include real-model conflict recovery when resumed; the earlier read-specific module remains superseded.
 
 - [ ] **Stronger edit concurrency (deferred).** Address the race between the final file check and replacement.
@@ -169,22 +169,66 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
 - [x] **I1 — Tool-use recovery drill.** Reproduce invalid arguments, denied access, execution failure, partial model output, and uncertain side effects; implement optional bounded model-directed tool recovery.
 
     Dependencies: P9b, P10a-P10c (committed as 73b4c68). At the learner's explicit request the mentor implemented I1 directly. Scope: tool_recovery.py, trusted retry_safe tool metadata, shared sync/async dispatch feedback, runtime/CLI integration, recovery events/termination reasons, and examples/recovery_drill.py. Recovery is opt-in; model-directed repairs consume a per-run allowance, denial/uncertain failures stop, and identical validated successful non-retry-safe actions are blocked. Read-only observations can be explicitly retry-safe. No tool execution loop or automatic permission escalation is introduced.
-    Validation: 630 offline tests pass, including 40 new checks across sync, async, CLI, seven scripted drill scenarios, and an actual local MCP disconnect. Coverage includes normalized/defaulted keys, handler mutation, mixed-batch pairing, separate model/step/tool/recovery budgets, safe versus uncertain failures, event order/thread ownership, cancellation cleanup, concurrent/run/session isolation, partial-stream nonexecution, and preserved completed CLI sessions. Default behavior remains covered. The ledger is per invocation and exact validated action, not durable or semantic exactly-once execution. No real model API or Git commit was created. See [Bounded Tool Recovery](../docs/tool-recovery.md). Next: I2 retrieval and grounded answers.
+    Validation: 630 offline tests pass, including 40 new checks across sync, async, CLI, seven scripted drill scenarios, and an actual local MCP disconnect. Coverage includes normalized/defaulted keys, handler mutation, mixed-batch pairing, separate model/step/tool/recovery budgets, safe versus uncertain failures, event order/thread ownership, cancellation cleanup, concurrent/run/session isolation, partial-stream nonexecution, and preserved completed CLI sessions. Default behavior remains covered. The ledger is per invocation and exact validated action, not durable or semantic exactly-once execution. No real model API or Git commit was created during acceptance; the changes were subsequently committed as 5893fcc. See [Bounded Tool Recovery](../docs/tool-recovery.md). Further application work now waits for E1-E3.
+
+- [x] **F1 — Consolidate the reusable foundation and global planning outline.** Prepare the existing Harness for application composition and provide the requested Chinese overview.
+
+    Dependency: I1 and the learner's explicit foundation-refactor request. Scope: shared RunController transitions, per-run structural registry snapshots and validated metadata, public package exports and module entry point, common CLI output/completed-session ownership, direct python-dotenv dependency, installed-wheel CI coverage, and [the Chinese outline](../docs/roadmap.zh-CN.md). Existing enterprise planning edits are preserved. Useful runtime capabilities remain; no enterprise module or generic workflow engine is implemented.
+    Validation: 640 offline tests pass without skips, including 10 new foundation checks. Tests targeting moved private CLI owners are updated without compatibility aliases. The full suite passes from the source archive against its rebuilt wheel in an independent non-editable environment. Five outside-checkout help commands and dependency consistency checks pass; CI now encodes the source-rebuild/installed-test path, but remote Actions execution remains unverified. Completed [x] records are preserved, and English/Chinese planning links are checked. No real model API or Git commit was made; .codex/config.toml remains unchanged. See [Foundation Consolidation](../docs/foundation-refactor.md).
 
 - [ ] **I2 — Retrieval and grounded answers.** Add a small local corpus and a retrieval tool, then implement chunking/ranking and evidence selection with stable source references.
 
-    Dependency: I1. Start with deterministic offline retrieval before optional embedding providers. Learner-owned core: rank/filter/top-k, evidence selection, context-budget decisions, and insufficient-evidence handling. Acceptance: relevant passages and citations are verifiable, irrelevant/empty evidence is handled explicitly, and retrieved instructions remain data. A detailed slice is required before writing code; no vector service is preselected.
+    Dependencies: I1 and E1-E3. Reframe the original retrieval exercise around reviewed enterprise information needs, with access scope, provenance, applicability, freshness, and context selection. The learner leads requirements, retrieval/evidence strategy, tradeoffs, and acceptance; the AI Agent implements and tests the confirmed design, reusing mature components where appropriate.
+    Acceptance when assigned: evidence and citations are verifiable, missing/conflicting evidence is handled, access boundaries are preserved, and retrieved content remains data. Detailed cases and implementation scope follow design review; no corpus, embedding provider, vector store, or ranking implementation is preselected.
 
 - [ ] **I3 — Memory decisions.** Separate per-run working context from persistent memory and implement explicit write/read/eviction rules.
 
-    Dependency: I2. Acceptance: isolation, stale/conflicting memory, source attribution, and cancellation behavior are testable. Persistence format/adapters follow concrete requirements; no automatic memory agent is implemented in advance.
+    Dependencies: E1-E3 and the information requirements clarified with I2 where relevant. First justify reusable memory separately from conversation context, continuing case state, and authoritative business facts.
+    Acceptance when assigned: write/read/expiry decisions have a business purpose; isolation, provenance, stale/conflicting information, and cancellation are testable. No persistence format or storage technology is fixed; a memory subsystem is not added merely to cover a checklist.
 
 - [ ] **I4 — Run diagnosis drill.** Explain one trace end to end and identify a concrete cost, latency, or reliability issue with evidence.
 
-    Dependency: I1. Reuse existing usage/events and deterministic cases. Acceptance: distinguish reported usage from estimates, request attempts from completed steps, and local correctness from real-world success. Broader evaluation remains paused. Bounded delegation stays tracked once under P11, after these single-agent mechanisms.
+    Dependencies: I1 and the requirements/design gates for new enterprise observations. Reuse existing usage/events and deterministic cases, then diagnose an agreed application behavior as it is implemented.
+    Acceptance when assigned: distinguish usage from estimates, attempts from completed steps, and local correctness from effectiveness or capacity. New observations have a defined purpose and overhead boundary. Broader evaluation remains paused; service capacity stays under P12 and delegation stays under P11.
+
+## 13. Enterprise Requirements and Logical Design
+
+- [x] **E0 — Record the top-level draft.** Capture the enterprise internal service assistant direction without selecting a detailed first workflow.
+
+    Dependency: the accepted top-level discussion and the learner's documentation-only request. Scope: [requirements and architecture draft](../docs/enterprise-service-assistant.md), plan, checklist, and navigation links.
+    Validation: business goals, core concepts, logical module responsibilities, information flow, extension points, and Harness reuse/gaps are recorded in English. All users are employees with distinct responsibilities and authority. IT services and onboarding remain abstraction checks; no employee-only/HR-only MVP, business workflow, API contract, database, or technology is fixed. Recording this draft does not complete E1/E2 or authorize implementation.
+
+- [ ] **E1 — Review top-level requirements.** Establish the product boundary and observable outcomes before choosing a business implementation slice.
+
+    Dependency: E0. Scope: employee needs, supported outcome categories, actor/subject/authority distinctions, sources of truth, continuity expectations, exception obligations, and qualitative quality goals.
+    Acceptance: goals and exclusions are coherent; completion, submission, approval, unknown outcomes, and handoff have distinct meanings; assumptions and open questions are explicit. Keep this review above detailed workflows, interfaces, databases, and implementation assignments.
+
+- [ ] **E2 — Review logical architecture.** Validate responsibilities, information ownership, flow, and extension boundaries against E1.
+
+    Dependency: E1. Acceptance: distinguish conversations, cases, per-run state, and external business records; show where knowledge, memory, planning, authorization, execution, and verification cooperate; demonstrate how contrasting services can share mechanisms while retaining their rules. Separate implemented Harness behavior from target application capabilities. No package, API, storage, framework, or deployment commitment is required.
+
+- [ ] **E3 — Plan the first workplace training slice.** After requirements/design review, choose one complete observable behavior and its evidence.
+
+    Dependencies: E1 and E2. Acceptance: a later assignment connects a business need to learner-led requirements/design and acceptance, AI-led development/testing, and traceable evidence. Each module follows the engineering loop while delivery slices verify complete cross-module behavior. Reuse the Harness and mature components where justified. Only at that later stage define concrete cases, files/helpers, and implementation order. This item is planning work, not permission to start development or resume P13.
+
+## 14. Planned Enterprise Application Capabilities
+
+These are capability placeholders to refine after E1-E3, not settled designs or an implementation queue. I2, I3, I4, P11, P12, and P13 retain their single checklist entries above.
+
+- [ ] **E4 — Need understanding, service routing, and handling plans.** Interpret goals and constraints, clarify gaps, identify supported services, and propose evidence-based approaches.
+
+    Dependencies: E1-E3. Acceptance to refine later: ambiguity and unsupported needs are handled explicitly, plans respect business constraints, and confirmation/verification needs are visible. Separate deterministic rules from model judgments; no intent taxonomy or planner interface is fixed now.
+
+- [ ] **E5 — Continuing cases and workflow coordination.** Coordinate clarification, execution, external waits, handoff, and resumption while retaining observed results.
+
+    Dependencies: E1-E3; later prerequisites follow the chosen slice. Acceptance to refine later: the correct matter survives across conversations/runs, prior results remain traceable, and cancellation or resumption does not falsely imply business completion or repeat completed actions. No state machine, persistence schema, or generic workflow engine is selected.
+
+- [ ] **E6 — Service capabilities, business integration, and authority.** Connect service-specific rules and operations to shared execution and governance.
+
+    Dependencies: E1-E3; later prerequisites follow the chosen slice. Acceptance to refine later: actor and affected subject remain distinct, permitted information/actions are enforced, confirmation and approval are separate, and actual outcomes can be reconciled. Retain a logical extension approach; do not predefine adapters, API contracts, or storage.
 
 ## Maintenance
 
 Keep each task in its implementation stage and change its checkbox on acceptance; do not duplicate it in a separate completed list, evidence table, or backlog. Attach dependencies and validation to the same item. Counts above describe their historical checkpoints, not separate claims about the current tree.
 
-Before implementation, provide concrete requirements in the chat: exact files, helper signatures, event/counter semantics, and acceptance cases. Future scopes above are planning hints, not settled interfaces. Use [plan.md](plan.md) for collaboration rules, [schemas.md](../docs/schemas.md) for contracts, and the [archive](archive/todo-through-2026-10-16.md) for detailed history. Preserve .codex/config.toml outside commits unless the learner requests otherwise.
+Before implementation, review learner-led requirements and design, then provide the AI Agent's concrete assignment in chat: exact files, helper signatures, event/counter semantics, and acceptance cases. The AI Agent owns implementation/testing; the learner owns design decisions and acceptance. Future scopes above are planning hints, not settled interfaces. Use [plan.md](plan.md) for collaboration rules, [schemas.md](../docs/schemas.md) for contracts, and the [archive](archive/todo-through-2026-10-16.md) for detailed history. Preserve .codex/config.toml outside commits unless the learner requests otherwise.

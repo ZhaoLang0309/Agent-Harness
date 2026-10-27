@@ -2,6 +2,13 @@
 
 ## Entry Points
 
+Both runtime drivers now share runtime_controller.RunController for state
+transitions and take a structural registry snapshot per invocation. Model/tool
+awaiting and external cancellation propagation remain in the async driver;
+native task/worker/stream cleanup retains its existing ownership. Async CLI
+output and completed-session handling share cli_output/cli_session with the sync
+CLI. See [Foundation Consolidation](foundation-refactor.md).
+
 `async_agent_loop.run_agent_async()` is the async Python entry point. It takes the same configuration, context, registry, history, observer, permission policy, and estimator arguments as run_agent(), with an AsyncChatModel instead of ChatModel. Await it to obtain the existing AgentRun. RunLimits, event types, provider usage, and version-1 sessions are shared with the synchronous path.
 
 `AsyncChatModel.generate(messages, *, tools=None)` is an async protocol returning a complete ChatCompletion. It does not require inheritance or a close method, so fake models remain simple. `AsyncDeepSeekModel` uses the SDK's async client, disables SDK retries, and exposes aclose plus an async context manager. Both provider adapters use providers/errors.py's public classify_api_error function. No private compatibility alias remains in the synchronous adapter.

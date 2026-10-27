@@ -14,6 +14,13 @@ API or remote CI was run. This supersedes the historical counts below.
 
 ## Installation
 
+The foundation consolidation checkpoint has 640 passing offline tests in both
+checkout and rebuilt-source/installed-wheel setups. The package root supplies a
+supported application API; python -m agent_harness adds a fifth outside-checkout
+help check. CI now rebuilds from the source archive and tests that installed
+wheel. Runtime configuration depends directly on python-dotenv. Remote CI and
+real provider calls remain unverified; see [Foundation Consolidation](foundation-refactor.md).
+
 I1 adds --max-tool-recoveries N and examples/recovery_drill.py. All 630 tests
 pass in both the checkout and the rebuilt-source/independently-installed-wheel
 setup. The seven drill scenarios run without model credentials, including from

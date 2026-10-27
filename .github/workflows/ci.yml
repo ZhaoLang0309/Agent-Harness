@@ -44,12 +44,21 @@ jobs:
       - name: Build distributions
         run: uv build
 
+      - name: Rebuild wheel from the source distribution
+        run: |
+          uv run --locked python -c 'import os, pathlib, tarfile; source = next(pathlib.Path("dist").glob("*.tar.gz")); archive = tarfile.open(source); archive.extractall(pathlib.Path(os.environ["RUNNER_TEMP"]) / "source-release", filter="data"); archive.close()'
+          uv build --wheel "$RUNNER_TEMP"/source-release/* --out-dir "$RUNNER_TEMP/rebuilt-wheel"
+
       - name: Install wheel into an isolated environment
         run: |
           uv export --locked --no-dev --no-emit-project --no-hashes --output-file "$RUNNER_TEMP/runtime-requirements.txt"
           uv venv "$RUNNER_TEMP/wheel-env" --python 3.13
-          uv pip install --python "$RUNNER_TEMP/wheel-env/bin/python" -r "$RUNNER_TEMP/runtime-requirements.txt" dist/*.whl
+          uv pip install --python "$RUNNER_TEMP/wheel-env/bin/python" -r "$RUNNER_TEMP/runtime-requirements.txt" "$RUNNER_TEMP"/rebuilt-wheel/*.whl
           uv pip check --python "$RUNNER_TEMP/wheel-env/bin/python"
+
+      - name: Test the installed wheel outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: '"$RUNNER_TEMP/wheel-env/bin/python" -W error::RuntimeWarning -m unittest discover -s "$RUNNER_TEMP"/source-release/*/tests -v'
 
       - name: Check installed command outside the checkout
         working-directory: ${{ runner.temp }}
@@ -58,3 +67,4 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/agent-harness" run --help
           "$RUNNER_TEMP/wheel-env/bin/agent-harness" chat --help
           "$RUNNER_TEMP/wheel-env/bin/python" -m agent_harness.cli --help
+          "$RUNNER_TEMP/wheel-env/bin/python" -m agent_harness --help

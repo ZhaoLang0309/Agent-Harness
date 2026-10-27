@@ -78,7 +78,7 @@ class RuntimeConfigurationTests(unittest.TestCase):
                     return next(responses)
 
                 model.generate.side_effect = generate
-                with patch.object(registry, "api_tools", wraps=registry.api_tools) as declarations:
+                with patch.object(registry, "snapshot", wraps=registry.snapshot) as declarations:
                     result = run_agent(
                         limits=RunLimits(),
                         user_input="Inspect.", model=model, context=self.context,
