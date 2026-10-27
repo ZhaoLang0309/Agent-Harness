@@ -71,3 +71,13 @@ async def run_sync_owned[T](
         cancel_event.set()
         await _join_owned((work,), cancel=False)
         raise
+
+
+async def await_cleanup[T](operation: Callable[[], Coroutine[Any, Any, T]]) -> T:
+    """Finish owned async cleanup even if its caller is cancelled meanwhile."""
+    work = asyncio.create_task(operation())
+    try:
+        return await asyncio.shield(work)
+    except asyncio.CancelledError:
+        await _join_owned((work,), cancel=False)
+        raise

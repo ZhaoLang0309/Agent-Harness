@@ -1,17 +1,21 @@
 import os
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import asynccontextmanager
 from types import TracebackType
 from typing import Self
 
-from openai import APIError, NOT_GIVEN, AsyncOpenAI
+from openai import APIError, NOT_GIVEN, AsyncOpenAI, AsyncStream
 from openai.types.chat import (
     ChatCompletion,
     ChatCompletionMessageParam,
     ChatCompletionToolParam,
+    ChatCompletionChunk
 )
 
 from agent_harness.providers.base import ModelError
 from agent_harness.providers.errors import classify_api_error
 from agent_harness.validation import require_nonblank_string
+from agent_harness.async_support import await_cleanup
 
 
 class AsyncDeepSeekModel:
@@ -72,6 +76,41 @@ class AsyncDeepSeekModel:
 
         return response
 
+    @asynccontextmanager
+    async def stream(
+        self,
+        messages: list[ChatCompletionMessageParam],
+        *,
+        tools: list[ChatCompletionToolParam] | None = None
+    ) -> AsyncGenerator[AsyncIterator[ChatCompletionChunk], None]:
+        if not messages:
+            raise ValueError("message must not be empty.")
+
+        try:
+            response = await self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                tools=tools if tools else NOT_GIVEN,
+                max_tokens=self.max_tokens,
+                stream=True,
+                stream_options={"include_usage": True},
+                extra_body={"thinking": {"type": "disabled"}},
+            )
+        except APIError as error:
+            raise classify_api_error(error=error) from error
+
+        chunks = _iter_chunks(response)
+        try:
+            yield chunks
+        except BaseException as error:
+            try:
+                await _close_stream(chunks, response)
+            except Exception:
+                error.add_note("Stream cleanup also failed.")
+            raise
+        else:
+            await _close_stream(chunks, response)
+
     async def aclose(self) -> None:
         await self.client.close()
 
@@ -85,3 +124,29 @@ class AsyncDeepSeekModel:
         traceback: TracebackType | None,
     ) -> None:
         await self.aclose()
+
+async def _iter_chunks(
+    response: AsyncStream[ChatCompletionChunk],
+) -> AsyncGenerator[ChatCompletionChunk, None]:
+    while True:
+        try:
+            chunk = await anext(response)
+        except StopAsyncIteration:
+            return
+        except APIError as error:
+            raise classify_api_error(error=error) from error
+
+        yield chunk
+
+
+async def _close_stream(
+    chunks: AsyncGenerator[ChatCompletionChunk, None],
+    response: AsyncStream[ChatCompletionChunk],
+) -> None:
+    async def close() -> None:
+        try:
+            await chunks.aclose()
+        finally:
+            await response.close()
+
+    await await_cleanup(close)

@@ -23,6 +23,7 @@ from agent_harness.validation import require_nonblank_string
 from agent_harness.permissions import ToolPermissionPolicy
 from agent_harness.context import ContextEstimator
 from agent_harness.context_preparation import prepare_context
+from agent_harness.stream_types import ModelTextDeltaHandler, validate_stream_options
 
 
 async def run_agent_async(
@@ -38,7 +39,10 @@ async def run_agent_async(
     cancel_event: Event | None = None,
     permission_policy: ToolPermissionPolicy | None = None,
     context_estimator: ContextEstimator | None = None,
+    stream: bool = False,
+    on_text_delta: ModelTextDeltaHandler | None = None,
 ) -> AgentRun:
+    validate_stream_options(model=model, stream=stream, on_text_delta=on_text_delta)
     cancel_event = (
         cancel_event
         if cancel_event is not None
@@ -80,6 +84,8 @@ async def run_agent_async(
                 retry_policy=limits.retry,
                 on_event=on_event,
                 cancel_event=cancel_event,
+                stream=stream,
+                on_text_delta=on_text_delta,
             )
             if result is None:
                 return state.cancel()

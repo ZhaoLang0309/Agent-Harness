@@ -8,6 +8,8 @@ The implementation uses OpenAI SDK types for Chat Completions messages and proje
 | --- | --- | --- |
 | OpenAI SDK | `ChatCompletionMessageParam`, `ChatCompletionToolMessageParam` | Provider message format |
 | `providers/base.py` | `ChatModel`, `AsyncChatModel`, `ModelError` | Synchronous/async generation protocols and normalized provider errors |
+| `providers/base.py` | `AsyncStreamingChatModel` | Optional context-managed async chunk stream alongside complete generation |
+| `stream_types.py` | `ModelTextDelta`, `ModelTextDeltaHandler`, `StreamAttemptError`, `StreamObserverError` | Provisional presentation and internal failure-origin/progress contracts |
 | `providers/errors.py` | `classify_api_error` | Shared safe error classification used by both provider adapters |
 | `schema.py` | `JSONValue`, `ToolOutput`, `ToolError`, `ToolSuccess`, `ToolFailure`, `ToolResult` | Serializable outputs and result payloads |
 | `tool_registry.py` | `ToolHandler`, `ToolContext`, `ToolDefinition` | Tool execution and registration interfaces |
@@ -283,9 +285,17 @@ async_dispatch reuses synchronous dispatch, argument validation, permission eval
 
 P9a passes 495 offline tests on 2026-10-26, including 38 async checks and two real Bash cancellation/parent-child reaping tests without watchdog intervention. The same tests pass from the source archive against a freshly installed rebuilt wheel. No real model API or remote CI was run.
 
+## Streaming Response Contracts
+
+P9b adds `stream: bool = False` and `on_text_delta: ModelTextDeltaHandler | None = None` to run_agent_async and its async request helper. Streaming requires AsyncStreamingChatModel, whose stream() returns an async context manager yielding SDK chunks. Misconfigured streaming options fail before context/request events. The callback is synchronous in the event-loop thread; it receives frozen run_id/step/attempt/text snapshots and is outside AgentEvent and lifecycle JSONL serialization. No callback is allowed in complete mode.
+
+Each attempt has one StreamAccumulator. It concatenates text and interleaved indexed tool fields without parsing argument JSON, requires consistent metadata and terminal framing, and returns one ChatCompletion only after normal EOF and successful stream exit. Usage may be on the final choice or a later empty-choices trailer; repeated identical statistics count once. Malformed/incomplete streams raise safe invalid_response errors. Valid incomplete finish reasons retain the existing model_incomplete behavior. Partial text/calls never enter RunState or trigger handlers on interruption.
+
+StreamAttemptError carries the original exception and has_payload. Existing retry policy applies only before semantic text/tool payload; after progress the original error propagates without replay, while its failure-event classification is preserved. StreamObserverError bypasses model_failed/retry and rethrows the callback's original exception. OperationCancelled and external CancelledError retain P9a behavior, including cleanup and run isolation. await_cleanup shields/joins SDK response-close work even when cancellation arrives during normal exit. A consumer exception remains primary over a secondary close error; ordinary close errors prevent response commit. Result/session schemas and synchronous APIs are unchanged. P9b passes 551 offline tests including 56 streaming checks, also from the source archive against an independently installed wheel. See [Streamed Responses](streaming.md).
+
 ## CLI Packaging and Demonstration Inputs
 
-The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. Release validation includes 457 offline checks in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
+The installed command `agent-harness` maps directly to `agent_harness.cli:main` and shares the module entry point's arguments and exit codes. Help exits before credential loading/client construction. `examples/prepare_demo.py` only creates fixed input files; it refuses existing destinations with exit code 2 and reports filesystem errors with exit code 1. It does not execute the Agent or emit lifecycle events. Source distributions include the generator and tests through MANIFEST.in; wheels contain the runtime and entry-point metadata. P8 release validation included 457 offline checks; the current 551-test suite also passes in the checkout and from an extracted source archive against an independently installed wheel. Remote CI and live provider demonstrations are separate from this evidence. See [CLI Installation and Demonstrations](cli-release.md).
 
 ## Context Accounting and Input Budgets
 

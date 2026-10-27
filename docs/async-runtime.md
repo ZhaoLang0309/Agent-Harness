@@ -6,7 +6,7 @@
 
 `AsyncChatModel.generate(messages, *, tools=None)` is an async protocol returning a complete ChatCompletion. It does not require inheritance or a close method, so fake models remain simple. `AsyncDeepSeekModel` uses the SDK's async client, disables SDK retries, and exposes aclose plus an async context manager. Both provider adapters use providers/errors.py's public classify_api_error function. No private compatibility alias remains in the synchronous adapter.
 
-The existing CLI continues to use the synchronous runtime. Streaming and native async tool registration are separate milestones.
+The existing CLI continues to use the synchronous runtime. The async Python API now supports stream=True with an optional provisional text callback; see [Streamed Responses](streaming.md). Native async tool registration is separate work.
 
 ## Model Client Ownership
 
@@ -75,6 +75,8 @@ RunState, histories, counters, generated run IDs, default signals, and helper-ow
 
 ## Verification
 
-On 2026-10-26, all 495 offline tests passed with none skipped. The 38 async tests cover SDK mocks and ownership helpers, unpatched end-to-end request/retry/tool execution, cancellation races, repeated cancellation, default-signal and shared-client run isolation, synchronous/async result and normalized event equivalence, compaction reuse, and original exception propagation. Two real Bash tests verify that cooperative and external cancellation reap parent and child processes before completion; neither required the emergency watchdog.
+At the P9a checkpoint on 2026-10-26, all 495 offline tests passed with none skipped. The 38 async tests cover SDK mocks and ownership helpers, unpatched end-to-end request/retry/tool execution, cancellation races, repeated cancellation, default-signal and shared-client run isolation, synchronous/async result and normalized event equivalence, compaction reuse, and original exception propagation. Two real Bash tests verify that cooperative and external cancellation reap parent and child processes before completion; neither required the emergency watchdog.
 
 All 495 tests also passed from an extracted source archive against its wheel rebuilt and installed with locked dependencies in a fresh non-editable environment. Async imports, four outside-checkout CLI/module help commands, and dependency consistency checks passed. No real model API was called. Remote CI and live async provider behavior were not exercised, and no Git commit was created for this acceptance.
+
+P9b extends this evidence to 551 passing tests in both setups, including 56 streaming checks. await_cleanup additionally owns and joins stream-close work when cancellation arrives during normal exit; it does not cancel that cleanup operation. Default complete-response behavior remains covered alongside streamed collection. See [Streamed Responses](streaming.md) for payload-dependent retry, callback-error origin, usage, and stream cleanup contracts. No real model API or remote CI was used.

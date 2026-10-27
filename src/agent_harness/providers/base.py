@@ -1,9 +1,12 @@
-from typing import Protocol, Literal
+from typing import Protocol, Literal, runtime_checkable
+from contextlib import AbstractAsyncContextManager
+from collections.abc import AsyncIterator
 
 from openai.types.chat import (
     ChatCompletion,
     ChatCompletionMessageParam,
-    ChatCompletionToolParam
+    ChatCompletionToolParam,
+    ChatCompletionChunk
 )
 
 class ChatModel(Protocol):
@@ -42,4 +45,14 @@ class AsyncChatModel(Protocol):
             *,
             tools: list[ChatCompletionToolParam] | None = None,
     ) -> ChatCompletion:
+        ...
+
+@runtime_checkable
+class AsyncStreamingChatModel(AsyncChatModel, Protocol):
+    def stream(
+            self,
+            messages: list[ChatCompletionMessageParam],
+            *,
+            tools: list[ChatCompletionToolParam] | None = None,
+    ) -> AbstractAsyncContextManager[AsyncIterator[ChatCompletionChunk]]:
         ...
