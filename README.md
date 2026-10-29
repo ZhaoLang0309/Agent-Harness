@@ -1,13 +1,22 @@
 # Agent Harness
 
-A Python agent engineering learning project, built from first principles toward a reusable agent runtime with a practical CLI.
+A Python agent engineering learning project, built from first principles toward a reusable agent runtime with a practical CLI and a local browser UI.
 
-The next training stage applies this runtime to an enterprise internal service
-assistant. The [requirements and architecture draft](docs/enterprise-service-assistant.md)
-describes the target application and its relationship to the implemented Harness.
-Requirements and logical design review come first; enterprise features are not
-implemented by that draft. See the [learning plan](tasks/plan.md) and
-[task checklist](tasks/todo.md) for the current gates and preserved completion history.
+The target is an [enterprise general-purpose Harness](docs/enterprise-harness.md):
+Layer 1 integrates runtime, RAG, context, cross-session memory and workflow
+capabilities with defaults; Layer 2 adds optional functional/business plugins;
+Layer 3 adapts enterprise systems and rules. Layer 1 is the highest priority.
+This is product direction, not a claim that the current runtime implements the
+complete core. The [internal service assistant](docs/enterprise-service-assistant.md)
+is a reference application. See the [learning plan](tasks/plan.md) and
+[task checklist](tasks/todo.md) for review gates and preserved completion history.
+
+The accepted delivery route is **UI baseline first, enterprise enhancements second**.
+The local browser UI now reuses the Python runtime for bounded tool tasks,
+confirmation, cancellation and saved completed conversations. See the
+[UI guide and scope](docs/ui-agent-baseline.md). RAG selection, advanced context,
+memory and workflows are deferred; their previous requirements remain long-term
+design background.
 
 For the full Chinese planning outline, start with [全局规划大纲](docs/roadmap.zh-CN.md).
 For current foundation changes and their limits, see [Foundation Consolidation](docs/foundation-refactor.md).
@@ -17,6 +26,26 @@ ToolArguments, ToolContext, ToolRegistry, and ToolRecoveryPolicy from
 agent_harness. The two drivers share one runtime controller and take a structural
 tool-registry snapshot for each run. Importing the package creates no model clients.
 `python -m agent_harness` also exposes the installed CLI.
+
+## Local Browser UI
+
+Install the optional UI dependencies and start the offline demo:
+
+```bash
+uv sync --locked --extra ui
+uv run --locked --extra ui agent-harness-ui --demo --workspace .
+```
+
+Open the exact local URL printed at startup, including its server access token.
+Try `read README.md`, review the operation and approve or deny it. Send `wait`
+to test cancellation. Demo mode is scripted and makes no model API calls.
+
+For actual model use, configure `DEEPSEEK_API_KEY` in the backend environment or
+workspace `.env`, then omit `--demo`. This makes real model requests when you send
+a task. The service binds only `127.0.0.1`; it is single-user with one active task,
+not a hosted enterprise service. Browser closure does not cancel the task; reopen
+the launch URL to inspect it. Stop the service with Ctrl+C. See the
+[UI guide](docs/ui-agent-baseline.md) for storage, limits and verification.
 
 ## Run
 
@@ -70,13 +99,21 @@ Use `--workspace PATH` to select a directory. `--approval-mode ask` is the defau
 - An async Python runtime with cancellable model requests, owned tool workers, and per-run cancellation isolation.
 - Optional streamed text/tool assembly with provisional text callbacks and tool dispatch only after stream completion.
 
-The synchronous and async Python runtimes support bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and optional context input budgets and compaction. The async API also supports streamed responses. The CLI defaults to synchronous execution and also exposes async/stream execution, MCP tools, explicit instructions, and console confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. All 640 offline tests pass, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting/compaction, session compatibility, reproducible release workflows, async ownership, and streaming safety.
+The synchronous and async Python runtimes support bounded model/tool execution, configurable prompts and registries, session continuation, cancellation, usage tracing, opt-in model retries, tool permission callbacks, and optional context input budgets and compaction. The async API also supports streamed responses. The CLI defaults to synchronous execution and also exposes async/stream execution, MCP tools, explicit instructions, and console confirmation. Tool dispatch, request attempts, history preparation, and run bookkeeping have separate modules; see [Runtime Architecture](docs/architecture.md) for a reading order. At the F1 foundation checkpoint, 640 offline tests passed, covering protocol ordering, error feedback, workspace boundaries, exact edits, retry budgets, cancellation, resource cleanup, bounded output, permissions, terminal confirmation, shared validation, context accounting/compaction, session compatibility, reproducible release workflows, async ownership, and streaming safety.
 
-The same 640 tests also pass from an extracted source distribution against its independently installed wheel. Source packaging includes the demonstration generator and supporting files through MANIFEST.in. The GitHub Actions workflow is configured for offline verification; remote CI execution and live async provider demonstrations have not been run in this acceptance check.
+Those F1 tests also passed from an extracted source distribution against its independently installed wheel. Source packaging includes the demonstration generator and supporting files through MANIFEST.in. The GitHub Actions workflow is configured for offline verification; remote CI execution and live async provider demonstrations have not been run in this acceptance check.
 
 Learner-reported live smoke checks include README inspection, a read/edit/read task in a disposable workspace, conversational recall/reset, session restart, and CLI interruption. These demonstrations do not establish task success rates, real-model recovery reliability, or production isolation. Evaluation remains paused. The earlier arithmetic exercise is not part of the current source tree.
 
 The Bash tool executes local commands. A working directory is not a sandbox. Bash cancellation and timeouts terminate its POSIX process group. Runtime callers can supply a permission policy; the CLI supplies a fresh console policy each turn. Interactive approval and output collection use POSIX descriptor polling. Bash retains at most 20,000 decoded characters per stream while draining excess output. Stronger execution isolation remains future work.
+
+The UI delivery checkpoints add 18 offline tests (658 total, no skips), passing
+both in the checkout and against the source-rebuilt wheel in an independent
+environment. Local Chrome checks cover approval, denial, cancellation, refresh,
+conversation switching and responsive layout. Message presentation also checks
+Markdown/code, safe content, collapsed tools, copy, provisional/final deduplication
+and scroll preservation. This is offline UI/runtime evidence,
+not live-provider effectiveness or a capacity measurement.
 
 ## Async Python Runtime
 

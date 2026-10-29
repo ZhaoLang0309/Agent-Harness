@@ -1,6 +1,6 @@
 # Task Documents
 
-Start with [todo.md](todo.md) for the current checkpoint and next requirements/design task. Use [plan.md](plan.md) for direction, working agreements, and learning gates. The next stage is an enterprise internal service assistant, beginning with top-level requirements and logical design rather than immediate implementation.
+Start with [todo.md](todo.md) for the current checkpoint and next requirements/design task. Use [plan.md](plan.md) for direction and working agreements. The product is a three-layer enterprise general-purpose Harness: integrated core first, functional/business plugins second, enterprise adaptation third. E1/E2 reference reviews and E1a/E2a core requirements/logical architecture are complete; UI1-UI3 now deliver a local service/browser baseline; UI4 retains the learner experience review. The accepted route delivers that usable baseline first, then one enterprise enhancement at a time. E3 RAG/context selection and larger subsystem work are deferred.
 
 ## Ownership
 
@@ -8,7 +8,13 @@ Start with [todo.md](todo.md) for the current checkpoint and next requirements/d
 | --- | --- | --- |
 | [plan.md](plan.md) | Stable goals, collaboration rules, architectural principles, and milestone ordering | Direction or working agreements change |
 | [todo.md](todo.md) | One staged checklist covering completed [x] and outstanding [ ] tasks, with dependencies and validation attached | A slice starts, is reviewed, or is accepted |
-| [Enterprise service assistant](../docs/enterprise-service-assistant.md) | Target business goals, concepts, logical responsibilities, information flow, extension approach, and Harness reuse/gaps | Requirements or target logical architecture change |
+| [Enterprise Harness core](../docs/enterprise-harness.md) | Accepted E1a requirements/CR-1-CR-7 and E2a CO/CX/UB/PC/LC/AS principles plus U1/U2/U3 closure; proposed core progression | Requirements/logical architecture change through review |
+| [Enterprise service assistant](../docs/enterprise-service-assistant.md) | Reference-application goals, concepts, rules and examples, distinct from the whole Harness product | Reference requirements change |
+| [E1 reference requirements](../docs/e1-requirements-review.md) | Accepted reference-application capabilities and acceptance, with scope clarification | The learner accepts a reference-requirements change |
+| [E2 reference architecture](../docs/e2-logical-architecture.md) | Accepted reference responsibilities, information ownership and example, with scope clarification | The learner accepts a reference-design change |
+| [E3 delivery strategy](../docs/e3-delivery-strategy.md) | Public/local environment comparison, capability coverage, proposed slices, and evidence limits | The learner reviews environment strategy and delivery scope |
+| [UI Agent baseline](../docs/ui-agent-baseline.md) | Implemented local browser scope, startup, ownership, acceptance evidence and remaining limits | UI delivery or learner experience review changes |
+| [E3 RAG/context slice](../docs/e3-grounded-assistance.md) | Deferred Phase 2 RAG/context scope, accepted decisions, W1-W8 dependencies, GA acceptance and evidence limits | A concrete enhancement is resumed after UI baseline acceptance |
 | [Chinese global outline](../docs/roadmap.zh-CN.md) | Chinese reading companion for the product, modules, training stages, ownership, and gates | Shared planning decisions change; task status remains in todo.md |
 | [Foundation consolidation](../docs/foundation-refactor.md) | Audited runtime/CLI redundancy, structural tool isolation, supported entry points, and validation boundaries | Foundation architecture changes |
 | [Architecture](../docs/architecture.md) | Current module map and execution flow | Code ownership or orchestration changes |
@@ -37,5 +43,5 @@ Snapshots are historical evidence, not active instructions or current task statu
 5. Preserve deferred work explicitly. Evaluation resumes only when the learner requests it.
 6. Keep completed [x] tasks in their original stage alongside outstanding [ ] tasks. Do not duplicate tasks in separate completed/evidence/backlog sections. Archive detailed historical records; do not rewrite existing snapshots.
 7. Keep target architecture separate from implemented runtime contracts. E0 records the draft; E1/E2 review requirements/design, and E3 plans a later slice. Capability placeholders do not authorize development, detailed workflow/API/database design, or evaluation resumption.
-8. Apply the full engineering loop to each module while delivering and testing complete cross-module behaviors. Keep the responsibility and review model in plan.md authoritative; do not infer that earlier learner-written-code milestones define the current collaboration policy.
+8. Apply the full engineering loop to one need at a time, designing only what its complete behavior requires. Deliver the UI baseline before enterprise enhancements; do not finish every subsystem design first. Keep the responsibility and review model in plan.md authoritative; do not infer that earlier learner-written-code milestones define the current collaboration policy.
 9. The learner explicitly requested roadmap.zh-CN.md as the Chinese companion. Keep code, comments, and other repository documentation in English. Synchronize shared decisions across languages without duplicating task checkboxes or claiming planned capabilities are implemented.

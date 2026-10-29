@@ -1,8 +1,8 @@
 # Agent Harness Task Checklist
 
-Updated: 2026-10-27. Tasks retain their implementation-stage records and task IDs; follow dependencies and the current next step for new work. [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
+Updated: 2026-10-29. Tasks retain their implementation-stage records and task IDs; follow dependencies and the current next step for new work. [x] means accepted and [ ] means outstanding. Completed tasks stay in place when new work is added.
 
-Current foundation verification: 640 offline tests pass with none skipped, both in the checkout and from the source distribution against an independently installed rebuilt wheel. Five outside-checkout help commands and installed dependency consistency checks pass. P10a-P10c is committed as 73b4c68; I1 is committed as 5893fcc. F1 is accepted and consolidates the runtime/CLI alongside the requested Chinese planning outline and enterprise draft. Next: E1 top-level requirements review, then E2 logical architecture review and E3 training-slice planning. Enterprise feature implementation has not started. Remote CI and live provider behavior remain unverified. Evaluation remains paused.
+Foundation verification (F1 checkpoint): 640 offline tests passed with none skipped, both in the checkout and from the source distribution against an independently installed rebuilt wheel. Five outside-checkout help commands and installed dependency consistency checks passed. P10a-P10c is committed as 73b4c68; I1 is committed as 5893fcc; F1 is committed as 101523f. E1/E2 reference-application reviews were accepted on 2026-10-28. E1a core requirements and seven supplements were accepted on 2026-10-28. E2a logical architecture was accepted on 2026-10-29. Current work: UI1-UI3 have been implemented and verified as a local service/browser baseline; UI4 awaits learner experience review before enterprise enhancement. The accepted two-phase route puts UI delivery first and defers E3 RAG/context selection, memory and complex workflows; the long-term three-layer positioning remains. Layer 1 includes RAG, context, memory and workflow; Layer 2 adds functional/business plugins; Layer 3 is enterprise adaptation. Core implementation beyond the existing runtime has not started. Documentation changes are not new runtime verification. Remote CI and live provider behavior remain unverified. Evaluation remains paused.
 
 ## 1. Runtime Foundation
 
@@ -176,56 +176,130 @@ Validation: Outcomes, histories, event payloads/order, usage, and request counts
     Dependency: I1 and the learner's explicit foundation-refactor request. Scope: shared RunController transitions, per-run structural registry snapshots and validated metadata, public package exports and module entry point, common CLI output/completed-session ownership, direct python-dotenv dependency, installed-wheel CI coverage, and [the Chinese outline](../docs/roadmap.zh-CN.md). Existing enterprise planning edits are preserved. Useful runtime capabilities remain; no enterprise module or generic workflow engine is implemented.
     Validation: 640 offline tests pass without skips, including 10 new foundation checks. Tests targeting moved private CLI owners are updated without compatibility aliases. The full suite passes from the source archive against its rebuilt wheel in an independent non-editable environment. Five outside-checkout help commands and dependency consistency checks pass; CI now encodes the source-rebuild/installed-test path, but remote Actions execution remains unverified. Completed [x] records are preserved, and English/Chinese planning links are checked. No real model API or Git commit was made; .codex/config.toml remains unchanged. See [Foundation Consolidation](../docs/foundation-refactor.md).
 
-- [ ] **I2 — Retrieval and grounded answers.** Add a small local corpus and a retrieval tool, then implement chunking/ranking and evidence selection with stable source references.
+- [ ] **I2 — Integrated core RAG and grounded answers.** Select and integrate a mature solution with default context composition, stable evidence references and a replaceable source boundary.
 
-    Dependencies: I1 and E1-E3. Reframe the original retrieval exercise around reviewed enterprise information needs, with access scope, provenance, applicability, freshness, and context selection. The learner leads requirements, retrieval/evidence strategy, tradeoffs, and acceptance; the AI Agent implements and tests the confirmed design, reusing mature components where appropriate.
+    Scheduling: deferred to Phase 2 after UI baseline acceptance (UI4); no framework comparison or implementation is active.
+    Dependencies: I1, E1/E2 reference baselines, E1a/E2a supplements and E3. RAG/context is Layer 1 core scope. Analyze representative knowledge/query needs before selecting reusable frameworks/products and configuring their supported behavior. The learner owns requirements, integration strategy, tradeoffs and acceptance; the AI Agent implements/tests an assigned slice. No custom retrieval algorithm or general pipeline research is required.
     Acceptance when assigned: evidence and citations are verifiable, missing/conflicting evidence is handled, access boundaries are preserved, and retrieved content remains data. Detailed cases and implementation scope follow design review; no corpus, embedding provider, vector store, or ranking implementation is preselected.
 
 - [ ] **I3 — Memory decisions.** Separate per-run working context from persistent memory and implement explicit write/read/eviction rules.
 
-    Dependencies: E1-E3 and the information requirements clarified with I2 where relevant. First justify reusable memory separately from conversation context, continuing case state, and authoritative business facts.
-    Acceptance when assigned: write/read/expiry decisions have a business purpose; isolation, provenance, stale/conflicting information, and cancellation are testable. No persistence format or storage technology is fixed; a memory subsystem is not added merely to cover a checklist.
+    Scheduling: deferred to Phase 2; not a UI baseline prerequisite.
+    Dependencies: E1/E2, E1a/E2a and E3, plus information requirements clarified with I2 where relevant. Cross-session memory is required Layer 1 product scope; review concrete default read/write/update/expiry behavior separately from conversation, task state and external facts.
+    Acceptance when assigned: selective reuse, update/expiry, isolation, provenance, stale/conflicting information and cancellation are testable. Storage and technology remain unselected; later sequencing does not make core memory an optional Layer 2 plugin.
 
 - [ ] **I4 — Run diagnosis drill.** Explain one trace end to end and identify a concrete cost, latency, or reliability issue with evidence.
 
     Dependencies: I1 and the requirements/design gates for new enterprise observations. Reuse existing usage/events and deterministic cases, then diagnose an agreed application behavior as it is implemented.
     Acceptance when assigned: distinguish usage from estimates, attempts from completed steps, and local correctness from effectiveness or capacity. New observations have a defined purpose and overhead boundary. Broader evaluation remains paused; service capacity stays under P12 and delegation stays under P11.
 
-## 13. Enterprise Requirements and Logical Design
+## 13. Enterprise Core Requirements and Logical Design
+
+The three-layer positioning and Layer 1 priority are confirmed. E1/E2 completion
+records below remain reference-application evidence. E1a separately accepted core
+requirements and seven cross-cutting supplements; E2a separately accepted logical architecture and U1/U2/U3 closure on 2026-10-29.
+Neither requirements acceptance nor prior reference reviews imply implementation.
 
 - [x] **E0 — Record the top-level draft.** Capture the enterprise internal service assistant direction without selecting a detailed first workflow.
 
     Dependency: the accepted top-level discussion and the learner's documentation-only request. Scope: [requirements and architecture draft](../docs/enterprise-service-assistant.md), plan, checklist, and navigation links.
     Validation: business goals, core concepts, logical module responsibilities, information flow, extension points, and Harness reuse/gaps are recorded in English. All users are employees with distinct responsibilities and authority. IT services and onboarding remain abstraction checks; no employee-only/HR-only MVP, business workflow, API contract, database, or technology is fixed. Recording this draft does not complete E1/E2 or authorize implementation.
 
-- [ ] **E1 — Review top-level requirements.** Establish the product boundary and observable outcomes before choosing a business implementation slice.
+- [x] **E1 — Review top-level requirements.** Establish the product boundary and observable outcomes before choosing a business implementation slice.
 
     Dependency: E0. Scope: employee needs, supported outcome categories, actor/subject/authority distinctions, sources of truth, continuity expectations, exception obligations, and qualitative quality goals.
+    Confirmed scope: self-initiated and assigned internal service handling and collaboration, excluding general report writing/research. Decisions cover participant recommendation and selection, authorized acting on behalf, task-tree ownership, category-based acceptance including root tasks, correction, unavailable checks, and collaboration exceptions. Existing enterprise workflows supply the rules; delegation or reporting relationships do not expand access to progress, materials, personal information, or subtree details. Full decisions are maintained in [E1 Scope Decisions](../docs/enterprise-service-assistant.md#e1-scope-decisions).
+    Review outcome: accepted by the learner on 2026-10-28 after the Chinese walkthrough. The six assistant capabilities and acceptance criteria establish the target requirements baseline. Enterprise institutions are external constraints, not policies to redesign or exhaustively enumerate. Recursion/cycle handling and multi-agent implementation are not selected. No business implementation is started.
+    Review artifact: [E1 requirements baseline](../docs/e1-requirements-review.md). Each capability states user value, input, expected result, and accepted observable criteria; cross-capability review cases cover normal handling, clarification, collaboration, correction, uncertainty, and resumption. Acceptance is requirements evidence, not implemented capability or model-effectiveness evidence.
+    Rule uncertainty: missing, conflicting, or unavailable rules pause affected operations, preserve progress, and require an explanation and adjudication by an authorized responsible person. Unaffected work with a clear governing basis may continue. The Agent must not invent rules or expand authority.
     Acceptance: goals and exclusions are coherent; completion, submission, approval, unknown outcomes, and handoff have distinct meanings; assumptions and open questions are explicit. Keep this review above detailed workflows, interfaces, databases, and implementation assignments.
 
-- [ ] **E2 — Review logical architecture.** Validate responsibilities, information ownership, flow, and extension boundaries against E1.
+- [x] **E1a — Review enterprise core delivery requirements.** Supplement the accepted reference-app needs with the confirmed complete Layer 1 product scope.
 
+    Dependencies: E1 and the learner-confirmed three-layer positioning. Scope: [accepted core requirements](../docs/enterprise-harness.md#e1a-accepted-layer-1-requirements), including built-in RAG/context/memory/workflow, integrated defaults, enterprise inputs, capability boundaries and observable criteria.
+    Review outcome: accepted on 2026-10-28 after the learner requested CR-1 through CR-7: staged delivery truth, safe continuation, concurrent/stale updates, data/access lifecycle, explicit degradation, aggregate task budgets and representative evidence. Existing completed history is preserved. Configuration/version changes and module lifecycle/replacement mechanisms remain E2a discussion items.
+    Validation: requirements and seven supplements are documented; all four capabilities remain Layer 1; target delivery and actual runtime evidence remain distinct. This is learner requirements acceptance and documentation validation, not new code/test evidence or implementation authorization.
+
+- [x] **E2 — Review logical architecture.** Validate responsibilities, information ownership, flow, and extension boundaries against E1.
+
+    Review outcome: the learner accepted the logical design on 2026-10-28 after the Chinese walkthrough. Eight responsibility units, information ownership, model proposal/case coordination/execution/acceptance boundaries, and extension principles form the target design baseline. No framework, API/database design, business implementation, or Git commit is authorized.
+    Review artifact: [E2 logical architecture baseline](../docs/e2-logical-architecture.md) includes an illustrative room/access task with checker unavailability and root review. The example tests the architecture but does not select the first delivery slice. Design acceptance does not establish implemented enterprise behavior.
     Dependency: E1. Acceptance: distinguish conversations, cases, per-run state, and external business records; show where knowledge, memory, planning, authorization, execution, and verification cooperate; demonstrate how contrasting services can share mechanisms while retaining their rules. Separate implemented Harness behavior from target application capabilities. No package, API, storage, framework, or deployment commitment is required.
 
-- [ ] **E3 — Plan the first workplace training slice.** After requirements/design review, choose one complete observable behavior and its evidence.
+- [x] **E2a — Review integrated core composition and necessary gaps.** Extend the reference architecture to core module collaboration, defaults and adapter boundaries.
 
-    Dependencies: E1 and E2. Acceptance: a later assignment connects a business need to learner-led requirements/design and acceptance, AI-led development/testing, and traceable evidence. Each module follows the engineering loop while delivery slices verify complete cross-module behavior. Reuse the Harness and mature components where justified. Only at that later stage define concrete cases, files/helpers, and implementation order. This item is planning work, not permission to start development or resume P13.
+    Review outcome: completed on 2026-10-29 after the learner accepted [U1/U2/U3 closure](../docs/enterprise-harness.md#e2a-closure-review-before-e3): minimal logical collaboration/result meanings, staged gap allocation and normal/failure responsibility walkthrough. CO/CX/UB/PC/LC/AS principles remain accepted. Frameworks, exact schemas, storage, parameters and implementation mechanisms are explicitly deferred to slice review.
+    Validation: logical design and closure acceptance are documented, with static source evidence for reusable runtime mechanisms and gaps. This is not executable-test or model-effectiveness evidence. Existing [x] records stay unchanged; no code, framework selection or Git commit is assigned.
+    Dependencies: accepted E1a and E2. Scope: [core composition proposal](../docs/enterprise-harness.md), run/conversation/task/memory/source ownership, safe update/recovery/degradation/budget mechanisms, default setup, resource lifecycle, compatibility and evidence-based runtime gaps.
+    Acceptance: evidence, memory and business facts are not conflated; replaceable implementations preserve required core contracts; plugins reuse the core and enterprise adapters supply trusted inputs. Existing runtime code is changed only for a demonstrated reviewed gap, not through an automatic refactor or premature plugin engine.
 
-## 14. Planned Enterprise Application Capabilities
+- [ ] **E3 — Plan progressive enterprise core delivery.** Deferred to Phase 2 after the basic UI Agent; refine one complete need at a time rather than all subsystems up front.
 
-These are capability placeholders to refine after E1-E3, not settled designs or an implementation queue. I2, I3, I4, P11, P12, and P13 retain their single checklist entries above.
+    Scheduling: paused behind UI4. Preserve prior RAG requirements/design decisions and research as background; do not continue framework selection now.
+
+    Progress: W1/W2 semantics accepted: short text, lists/simple tables, citable evidence first, trusted scope, bounded context, distinct result/error meanings and explicit resource ownership. The [delivery review](../docs/e3-grounded-assistance.md) also records the W3 official-documentation comparison of LlamaIndex, Haystack, RAGFlow and Dify; no candidate selected or integration check executed. Corpus language/data, framework/backend, numeric budgets, exact files/helpers/test commands and development assignment remain pending. W1-W8 dependencies and GA-01-GA-15 acceptance remain the delivery proposal; E3 stays unchecked.
+    Design decisions: D1 accepted on 2026-10-28: application-triggered retrieval, preserving later model-directed extension. W1/W2 semantics and an embedded-retrieval default are accepted on 2026-10-29, retaining the independent knowledge-service adaptation boundary without assigning both implementations. LlamaIndex and Haystack comparison is paused; neither framework is selected. D2 covers solution selection and D3 application context integration; the earlier BM25-first recommendation is withdrawn. No custom RAG algorithm or general pipeline research is assigned. Source language/serialization, corpus data, budgets and concrete integration details remain open; no implementation is assigned.
+    Dependencies: E1, E2 and E1a/E2a supplements. Acceptance: a reviewed complete core increment has explicit default behavior, enterprise inputs, reusable-solution selection, integration/replacement boundaries, concrete dependencies/files/helpers and verification evidence. Learner-led requirements/design guide AI-led development/testing; each slice checks cross-module behavior. This planning item does not start development or resume P13.
+
+## 14. Basic UI Agent — Current Phase 1
+
+The learner selected local service + browser and delegated implementation on
+2026-10-29. UI1-UI3 reuse the runtime without changing its loop. See
+[UI baseline guide](../docs/ui-agent-baseline.md). UI4 keeps the experience-review gate.
+
+- [x] **UI1 — Agree the first UI product boundary and client form.**
+
+    Outcome: local-only Starlette/Uvicorn backend and plain HTML/CSS/JS browser client, one user and one active run. The learner delegated design and implementation; no extra UI design participation is required.
+    Dependencies: existing runtime/F1 and the accepted two-phase route; E3/RAG is not a prerequisite.
+    Scope: single-user baseline, web versus desktop and local versus hosted execution, representative tool task, necessary configuration, visible results and errors.
+    Acceptance: the learner reviews minimum scope, exclusions, executable workspace ownership and observable cases; one initial client is chosen without requiring an enterprise platform.
+    Verification: normal tasks, denied operations, cancellation and session separation exercise the existing mechanisms through the new adapter. The implementation was explicitly delegated; no real model call occurred.
+
+- [x] **UI2 — Complete one visible question/tool/result path.**
+
+    Validation: actual run_agent_async integration, per-run owned model resources, visible tools/results and completed-session persistence. Local offline browser checks exercise the real read tool, not a canned tool response.
+    Dependencies: UI1 and the learner's implementation request.
+    Delivered scope: necessary client/backend assembly, one supported model configuration, selected workspace, visible tool requests/results and final run outcome.
+    Acceptance/verification: a bounded read-only task works through the actual UI/backend/runtime path with deterministic offline model coverage and a browser/client check; actual provider effectiveness requires separately authorized evidence.
+
+- [x] **UI3 — Control execution from the UI.**
+
+    Validation: UI-correlated one-shot approval/denial, stale-confirmation rejection, cancellation cleanup, bounded single-run admission, workspace-partitioned saved history and refresh inspection. New offline controller/HTTP checks include actual denied edits, failed persistence and provisional-stream failure without replay.
+    Dependencies: UI2 and the delegated design/implementation request.
+    Delivered scope: correlated approval/denial, stopping model/tool/approval waits, and new/switch/reopen completed conversations.
+    Acceptance/verification: denied or stale confirmation cannot execute a tool; cancellation settles to an honest outcome; duplicate requests and session switches cannot mix runs or histories. Reuse runtime semantics; do not imply durable active-task recovery.
+
+- [ ] **UI4 — Accept the basic UI delivery.**
+
+    Technical checkpoint (2026-10-29): 658 offline tests pass without skips, including 18 UI controller/HTTP checks. Local Chrome smoke checks cover approve/deny/cancel, refresh, conversations and 320/768/1280px layouts with no page errors. Message display now separates user/assistant content, groups tools with observations, renders safe Markdown/code with copy controls, preserves disclosure/scroll state and avoids duplicate completed output. Offline browser regressions cover these states and untrusted HTML/links. Distribution verification is recorded in the UI guide. No real model API was called. The checkbox remains open for learner experience review; technical delivery is implemented.
+    Dependencies: UI2-UI3 and learner experience review.
+    Scope: documented startup, configuration errors, supported-platform limits and representative end-to-end demonstration.
+    Acceptance/verification: a new user can follow setup, complete the agreed task and inspect denial/cancellation/failure behavior; appropriate regression, packaging and client checks pass. Documentation separates offline evidence from any authorized live demonstration. Only then schedule the next concrete enterprise enhancement; do not automatically start all deferred work.
+
+## 15. Planned Layer 1 Core Capabilities — Deferred Phase 2
+
+Scheduling: after UI4, choose one concrete enhancement and complete its engineering
+loop before expanding the queue. RAG, advanced context, memory, complex workflows
+and capacity are not Phase 1 prerequisites.
+
+These are Layer 1 responsibilities delivered through reviewed complete increments,
+not a fixed module-building queue or optional business plugins. I2 (RAG/context),
+I3 (memory), I4 (diagnosis), P11, P12 and P13 retain their single entries above.
+Specific-purpose Layer 2 plugins follow useful core paths; Layer 3 enterprise
+examples validate adaptation. Neither is a prerequisite for building a full
+enterprise platform.
 
 - [ ] **E4 — Need understanding, service routing, and handling plans.** Interpret goals and constraints, clarify gaps, identify supported services, and propose evidence-based approaches.
 
-    Dependencies: E1-E3. Acceptance to refine later: ambiguity and unsupported needs are handled explicitly, plans respect business constraints, and confirmation/verification needs are visible. Separate deterministic rules from model judgments; no intent taxonomy or planner interface is fixed now.
+    Dependencies: E1/E2, E1a/E2a and E3. Acceptance to refine later: ambiguity and unsupported needs are handled explicitly, capabilities can be discovered and matched, plans respect constraints and expose confirmation/verification needs. Service/participant routing is a reference specialization using those core mechanisms. No intent taxonomy, candidate-ranking algorithm, or planner interface is fixed now.
 
 - [ ] **E5 — Continuing cases and workflow coordination.** Coordinate clarification, execution, external waits, handoff, and resumption while retaining observed results.
 
-    Dependencies: E1-E3; later prerequisites follow the chosen slice. Acceptance to refine later: the correct matter survives across conversations/runs, prior results remain traceable, and cancellation or resumption does not falsely imply business completion or repeat completed actions. No state machine, persistence schema, or generic workflow engine is selected.
+    Dependencies: E1/E2, E1a/E2a and E3; later prerequisites follow the chosen slice. This is Layer 1 continuing task/workflow scope. Acceptance to refine later: ownership and acceptance remain distinct from submission and subtree completion; the correct matter survives across conversations/runs, prior results remain traceable, and cancellation/resumption does not falsely imply completion or repeat completed actions. No state machine, persistence schema, or generic workflow engine is selected.
 
 - [ ] **E6 — Service capabilities, business integration, and authority.** Connect service-specific rules and operations to shared execution and governance.
 
-    Dependencies: E1-E3; later prerequisites follow the chosen slice. Acceptance to refine later: actor and affected subject remain distinct, permitted information/actions are enforced, confirmation and approval are separate, and actual outcomes can be reconciled. Retain a logical extension approach; do not predefine adapters, API contracts, or storage.
+    Dependencies: E1/E2, E1a/E2a and E3; later prerequisites follow the chosen slice. Layer 1 owns capability/execution/governance contracts; Layer 2 specializes functions/business behavior and Layer 3 supplies actual enterprise configuration and mappings. Acceptance to refine later: actor and subject remain distinct, access/actions are enforced, confirmation and approval are separate, and outcomes can be reconciled. Do not predefine all adapters, API contracts, or storage.
 
 ## Maintenance
 

@@ -4,21 +4,84 @@
 
 Build a usable, general-purpose open-source Python agent and learn to explain, implement, test, debug, and operate its components independently. The project should demonstrate agent engineering skills as a portfolio and resume project.
 
-The next learning stage applies that foundation to an enterprise internal service assistant. Progress follows requirements analysis -> design -> development -> testing and diagnosis. A working repository and independent learner understanding are separate outcomes to verify.
+The product target is an enterprise general-purpose Harness with integrated core capabilities and usable defaults, plus optional functional/business plugins and enterprise adaptation boundaries. Progress follows requirements analysis -> design -> development -> testing and diagnosis. A working repository and independent learner understanding are separate outcomes to verify.
 
 The learner is a graduate student with Python and machine-learning experience. Conversations use Chinese; code, comments, and repository documentation use English.
 
 At the learner's request, [roadmap.zh-CN.md](../docs/roadmap.zh-CN.md) is the Chinese global planning companion. All other code/comments/documentation retain the English convention; todo.md remains the single task-status source.
 
+## Accepted Two-Phase Delivery Route
+
+Accepted on 2026-10-29: first deliver a usable general-purpose Agent with a UI
+over the existing runtime; then progressively enhance it toward the enterprise
+core target below. RAG, advanced context, memory and workflow design/selection
+are deferred until the UI baseline is accepted. Earlier E1/E2/E1a/E2a reviews
+remain completed design background, not prerequisites to finish every subsystem.
+
+| Phase | Deliverable | Gate |
+| --- | --- | --- |
+| 1. Basic UI Agent | One chosen client form with conversation, visible tool execution, UI approval, cancellation, basic sessions and necessary model/workspace setup | A new user can complete a bounded tool task through the UI, inspect the outcome and handle denial/cancellation/failure |
+| 2. Progressive enterprise enhancements | One useful behavior at a time, such as sourced answers, improved context, selective memory or task continuation | Each need completes requirements -> necessary design -> implementation -> tests and experience review before expansion |
+
+The learner selected a local Python service plus browser UI and delegated this
+engineering slice to the AI Agent on 2026-10-29. UI1-UI3 are implemented and locally
+verified; UI4 retains the learner experience review. The [UI guide](../docs/ui-agent-baseline.md)
+records Starlette/Uvicorn transport and plain browser assets, owned resources,
+single active execution and completed-session persistence. No desktop client,
+hosted multi-user platform or new agent loop is introduced.
+
 ## Product Scope
 
-The existing product is a reusable runtime with configurable prompts, caller-supplied tool registries, model adapters, and a practical CLI. Repository inspection and editing remain accepted demonstrations. Keep this foundation maintainable and reusable while developing the application through composition.
+The [enterprise Harness product/core baseline](../docs/enterprise-harness.md) owns
+accepted E1a requirements/E2a logical architecture and the E3 delivery proposals.
 
-The target application helps employees express internal service needs, obtain grounded guidance, and advance authorized work with verifiable outcomes. All users are employees; requester, subject, handler, owner, and approver responsibilities retain distinct authority. IT services and onboarding are examples for validating the abstraction, not fixed first-version workflows. The product is not restricted to an employee-only or HR-only entry point.
+| Layer | Scope | Priority |
+| --- | --- | --- |
+| 1. Enterprise general-purpose Harness core | Runtime, strong RAG, context management, cross-session memory, planning, continuing workflows, tools, governance and observation, integrated with defaults | Highest |
+| 2. Optional functional/business plugins | Specific functions, business workflows and reusable connectors consuming the core | After useful core paths |
+| 3. Enterprise adaptation/customization | Actual data, credentials, identity/authority, organizational mappings, systems and procedures | Reference adapters and examples; not a complete enterprise platform |
 
-The [enterprise requirements and architecture draft](../docs/enterprise-service-assistant.md) owns business goals, core concepts, logical responsibilities, information flow, extension approach, and the relationship to the Harness. It describes planned capabilities, not implemented behavior. Concrete workflows, interfaces, databases, technologies, and deployment choices remain open.
+The project covers Layers 1 and 2, prioritizing Layer 1. Internal modularity and
+backend replacement do not turn RAG, memory or workflow into optional Layer 2
+plugins. Enterprises supply private environment information rather than assemble
+the core capability stack. Each delivered core path needs usable defaults,
+documented inputs, evidence and replacement boundaries.
 
-Use the existing runtime as the foundation. Add abstractions, infrastructure, or dependencies only when a reviewed application need justifies them. Prefer mature components for commodity capabilities. The learner focuses on requirements, architecture, Agent strategy, integration tradeoffs, and acceptance decisions; the AI Agent implements and tests the agreed design.
+The implemented repository currently supplies runtime/CLI mechanisms described in
+[architecture.md](../docs/architecture.md), not the complete target core.
+[The internal service assistant](../docs/enterprise-service-assistant.md) is a
+reference application. Its accepted [E1 requirements](../docs/e1-requirements-review.md)
+and [E2 logical design](../docs/e2-logical-architecture.md) remain completed
+reference baselines. E1a core requirements and seven cross-cutting supplements
+were accepted on 2026-10-28. E2a composition and U1/U2/U3 logical closure were
+accepted on 2026-10-29. Detailed implementation mechanisms are deferred to slices.
+
+E2a CO-1 through CO-6 are now accepted: centralized logical task-progress
+ownership, applicable updates, duplicate/stale/effect handling, separate facts/
+plans/conclusions, concurrent nonconflicting work, and external reconciliation.
+CX-1 through CX-4 are also accepted: source provenance/limits, trusted scope and
+conditions, context selection/composition after admission, and runtime final
+guards. UB-1 through UB-4 are accepted: block affected use when permission is
+unverified, handle validity by purpose, preserve faithfulness before compression/
+decomposition, and charge extra work to continuing budgets with honest fallback.
+PC-1 through PC-3 are accepted: adapt only for need with faithful reduction first,
+check step/integration feasibility and reserve the finish before splitting, and
+require progress or explicit stop. LC-1 through LC-4 are accepted: stable run
+configuration with current conditions, validated resumption, explicit resource
+ownership and controlled replacement. AS-1 through AS-3 are also accepted:
+composition owns assembly/lifecycle, coordination owns progress, runtime owns
+bounded execution. The [E2a closure review](../docs/enterprise-harness.md#e2a-closure-review-before-e3)
+records accepted U1 logical contracts, U2 staged gap allocation and U3 requirement/
+failure walkthrough. E2a is complete. Numeric budgets and implementation mechanisms
+remain unselected and no framework or implementation is assigned.
+
+Enterprise institutions remain external sources of rules and authority. Preserve
+the reference requirements for evidence, task hierarchy, acceptance, progress,
+handoff and information visibility without hardcoding enterprise policies.
+Prefer mature RAG and other commodity implementations; custom work focuses on
+coherent core integration and necessary enterprise boundaries. No framework or
+storage technology is selected. Do not rewrite working runtime mechanisms without
+a concrete gap in the reviewed core contract.
 
 ## Collaboration
 
@@ -30,7 +93,7 @@ Apply requirements analysis -> design -> development -> testing to each module a
 2. State the involved files, helper functions, interfaces, and acceptance criteria before implementation. Present concrete engineering tasks directly in the chat.
 3. The learner owns problem definition, scope, business meaning, module boundaries, key strategies, design tradeoffs, and acceptance criteria. The AI Agent supplies questions, alternatives, counterexamples, and design review; drafting assistance does not replace the learner's decisions.
 4. Once the design is confirmed and implementation is requested, the AI Agent writes the product code and tests directly, runs appropriate checks, fixes issues, and maintains English documentation. Manual core coding or transcription is optional when the learner explicitly wants that exercise. Reference files, when requested, remain complete files in chat; do not create temporary reference files.
-5. Routine implementation details can be resolved within the agreed design. If implementation evidence requires changing confirmed requirements or logical boundaries, return that decision to requirements/design review. This working agreement does not itself start enterprise development; E1-E3 remain pending. The learner separately authorized F1 foundation consolidation and the Chinese planning companion before E1. Earlier direct foundation and I1 implementation authorizations are historical precedents, not a substitute for a reviewed enterprise task.
+5. Routine implementation details can be resolved within the agreed design. If implementation evidence requires changing confirmed requirements or logical boundaries, return that decision to requirements/design review. This working agreement does not itself start enterprise development; E1/E2 reference reviews remain accepted; E1a requirements and E2a logical architecture are accepted; E3 slice planning remains open. The learner separately authorized F1 foundation consolidation and the Chinese planning companion before E1. Earlier direct foundation and I1 implementation authorizations are historical precedents, not a substitute for a reviewed enterprise task.
 6. Do not call real model APIs automatically. Live provider checks are learner-run unless separately authorized.
 7. Do not create Git commits without an explicit request. Preserve the project-local .codex/config.toml unless the learner requests a change.
 8. Completion requires verified behavior and understanding. Do not infer reliability, performance, or general task success from a smoke check.
@@ -68,13 +131,45 @@ These are capability milestones, not calendar commitments. Detailed statuses and
 | 7 | MCP and reusable instructions | P10a-P10c | A real tool round trip, explicit connection ownership, instruction precedence, and async CLI integration |
 | 8 | Recovery practice checkpoint | I1 | Bounded repairs, execution-origin decisions, replay guards, and offline drills |
 | Preparation | Foundation consolidation and global outline | F1 | Shared runtime transitions, isolated registrations, clear CLI/application boundaries, regression and installation evidence, and a Chinese planning companion |
-| 9 | Enterprise requirements and logical design | E0-E3 | Recorded draft, reviewed requirements, reviewed boundaries, and a justified first training slice |
-| Later | Application capabilities | I2-I4, E4-E6 | Grounded information, justified memory, service understanding, continuing cases, authorized integrations, and diagnosable outcomes |
+| 9 | Enterprise core requirements and logical design | E0-E3, including E1a/E2a | Preserve accepted reference baselines; review core delivery and composition, then plan a complete core slice |
+| Current next | Basic UI Agent | UI1-UI4 | Reviewed client/scope, complete tool task, approval/cancellation, sessions and documented setup; no enterprise subsystem prerequisite |
+| Phase 2, deferred | Layer 1 core capabilities | I2-I4, E4-E6 | Integrated default RAG/context, memory, continuing coordination, tools and diagnosable outcomes; logical responsibilities guide slices, not isolated module building |
 | Later | Service operation and capacity | P12 | Reviewed workload, isolation and ownership requirements, bounded admission, cancellation/degradation behavior, and measured capacity |
 | Conditional | Bounded delegation | P11 | A demonstrated need plus isolated child history, aggregate budgets, and propagated cancellation |
 | Separate track | Reproducible evaluation | P13 | Resume only on learner request; versioned cases, graders, and measured baselines |
 
-The runtime foundations, I1, and F1 are accepted checkpoints. Next comes E1 requirements review, followed by E2 logical design review and E3 training-slice planning. Application implementation waits for those gates. The ordering and acceptance cases of later capabilities will follow the reviewed needs; they are not a fixed module-building sequence. A hosted service starts only when a concrete workload is defined, and delegation requires evidence that it adds value. Progress on these tracks does not automatically resume evaluation.
+The runtime foundations, I1 and F1 are accepted code checkpoints; E1/E2 are
+accepted reference-application reviews. E1a core requirements and E2a logical
+architecture are accepted. E3 RAG/context planning is deferred behind UI baseline acceptance.
+UI1-UI3 now have implementation evidence; UI4 awaits the learner's experience review. No business code,
+framework selection, hosted-capacity claim or evaluation resumption is implied.
+
+## Phase 1 UI Baseline and Deferred E3
+
+The [UI baseline guide](../docs/ui-agent-baseline.md) records the selected local
+service/browser form, implemented scope, observable cases and current limits. It reuses the existing runtime,
+streaming/events, tool policies, cancellation and completed-session mechanisms.
+UI integration gaps must be verified rather than assuming CLI interactions work
+unchanged in a browser or desktop shell.
+
+Deliver one complete behavior at a time: first a visible question/tool/result
+path, then interactive control and session continuity. Each slice receives only
+the design needed for its own acceptance; do not implement all API, storage and
+UI layers separately before integration. Exact files/helpers/test commands follow
+client selection and the assigned slice, not this planning update.
+
+The [E3 RAG/context review](../docs/e3-grounded-assistance.md) and
+[environment comparison](../docs/e3-delivery-strategy.md) remain deferred Phase 2
+background. Preserve accepted D1 application-triggered retrieval, W1/W2 semantics
+and embedded retrieval as the future default with a knowledge-service adapter
+boundary. No framework, embedding model, vector store or retrieval strategy is
+selected. Framework comparison is paused, not the next activity.
+
+Phase 2 starts from a concrete user-visible need, not a complete subsystem design.
+For each component decision, explain the problem, alternatives, expected benefit,
+verification and limitations. Diagnose the failing stage before adding complexity.
+Do not require an optimal RAG pipeline, generic memory system or workflow engine
+before delivering a baseline. P13 remains paused; no real model calls are authorized.
 
 ## Workplace Practice Method
 
@@ -133,7 +228,8 @@ continue when behavior is implemented.
 
 - Weekly time available and target interview timeline remain uncertain; use evidence-based gates rather than dates.
 - Budget for learner-run DeepSeek API checks.
-- Top-level business scope, authoritative information ownership, and quality expectations to resolve in E1.
-- Logical boundary and extension questions to resolve in E2 before choosing a first implementation slice in E3.
+- E1/E2 reference baselines and E1a/E2a core requirements/logical architecture are accepted; remaining mechanism choices belong to delivery slices.
+- UI4 awaits the learner's local UI experience review; any changes should address a concrete observed need.
+- E3 solution/component selection is deferred until UI acceptance and a concrete Phase 2 need.
 
 These questions guide the requirements/design queue; no enterprise implementation is started by this plan update. Earlier decisions and dated evidence remain available in the [archived plan](archive/plan-through-2026-10-16.md).

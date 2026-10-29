@@ -3,3 +3,4 @@ include uv.lock
 recursive-include examples *.py
 recursive-include docs *.md
 recursive-include tasks *.md
+recursive-include tests *.cjs

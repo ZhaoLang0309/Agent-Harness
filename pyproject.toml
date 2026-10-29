@@ -18,6 +18,10 @@ dependencies = [
 
 [project.scripts]
 agent-harness="agent_harness.cli:main"
+agent-harness-ui="agent_harness.web.__main__:main"
+
+[project.optional-dependencies]
+ui = ["starlette>=1,<2", "uvicorn>=0.30,<1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -25,4 +29,4 @@ include = ["agent_harness*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-agent_harness = ["py.typed"]
+agent_harness = ["py.typed", "web/static/*.html", "web/static/*.css", "web/static/*.js", "web/static/*.txt"]

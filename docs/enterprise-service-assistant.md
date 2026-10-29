@@ -1,9 +1,33 @@
 # Enterprise Internal Service Assistant: Requirements and Architecture Draft
 
+Scheduling update, 2026-10-29: this enterprise reference remains long-term design
+background. Deliver the [basic UI Agent](ui-agent-baseline.md) first; then select
+one concrete enterprise enhancement. Prior accepted reference reviews remain
+complete, but do not require enterprise workflows or RAG before the UI baseline.
+
+Current role, 2026-10-28: reference application for the
+[enterprise general-purpose Harness](enterprise-harness.md). The confirmed
+product includes Layer 1 integrated runtime/RAG/context/memory/workflow/governance,
+Layer 2 optional functional/business plugins, and Layer 3 enterprise adaptation.
+Layer 1 has highest priority. This application's business scope and examples do
+not limit the reusable core or require a full enterprise platform implementation.
+
 Status: top-level discussion draft, recorded on 2026-10-27. This document describes
 the target application and its logical boundaries. It does not claim these
 enterprise capabilities are implemented. Detailed workflows, API contracts,
 database design, deployment topology, and technology selection remain open.
+
+The [E1 requirements baseline](e1-requirements-review.md) was accepted by the
+learner on 2026-10-28. It owns capability-led user value, inputs, expected results,
+and accepted observable criteria. This document retains scope decisions and the
+architecture overview. The learner accepted the E2 logical design on 2026-10-28.
+The overview tables below are introductory; the E2 baseline owns the reviewed
+logical boundaries. Neither document claims implemented enterprise capabilities.
+
+The accepted [E2 logical architecture baseline](e2-logical-architecture.md) defines
+module responsibilities, information ownership, collaboration boundaries, and an
+illustrative complete task. E3 slice planning is deferred behind the UI baseline; the example
+does not select one or authorize development.
 
 ## Context and Direction
 
@@ -42,16 +66,104 @@ A useful outcome may be a grounded answer, analysis, a proposed approach, a
 business request, or a verified progress update. Each service defines its own
 completion criteria. Submission and approval are different business facts.
 
+## E1 Scope Decisions
+
+Confirmed during requirements discussion on 2026-10-27:
+
+- Focus on internal service handling and collaboration around those services.
+- Needs can be self-initiated or assigned by another employee. Collaboration can
+  occur with either origin; these are not separate permission models.
+- Handling includes finding the appropriate service, understanding rules,
+  identifying required information/materials and human steps, and using authorized
+  business operations to initiate and track work.
+- Collaboration includes following progress and retaining traceable requirements,
+  changes, actions, and outcomes to support responsibility review. Recording
+  evidence does not itself establish fault or guarantee that disputes disappear.
+- A task can require work by another organizational responsibility or department
+  before a specific employee is known. The assistant identifies the relevant
+  responsibility, suggests candidates using available enterprise information,
+  and lets the initiating employee confirm whom to ask. The candidate is not
+  assumed to be a single predetermined person.
+- When the selected employee receives the collaboration request, it becomes work
+  to be handled in that employee's assistant context, reusing the same need
+  understanding and service-handling capabilities. The initiating side also needs
+  progress visibility and traceable handoff. Task hierarchy is a business concept;
+  recursion/cycle handling and technical multi-agent implementation are not
+  specified at this stage.
+- The assistant may submit on an employee's behalf once authorized. Enterprise
+  regulations, responsibility definitions, and workflow platforms supply the
+  governing rules and allowed operations; the product exposes these to the
+  assistant to advance work. Candidate recommendation, participant selection,
+  acting-on-behalf authority, and business approval retain different meanings.
+  Model inference alone is not a grant of authority.
+- Work is organized as a task tree. Each node represents part of the work and
+  its responsible employee. A completed leaf or subtree does not itself establish
+  completion of the whole tree or satisfaction of an ancestor's criteria.
+- Acceptance depends on task category. Where fixed review tools or test code
+  provide the required acceptance check, the assistant can invoke them when the
+  responsible employee submits the result. Otherwise, the assistant notifies the
+  parent node's responsible employee for human acceptance. Submission, checking,
+  and accepted completion remain distinguishable business facts, with evidence
+  retained for review. Root tasks follow the same principle: task category and
+  existing enterprise workflows determine the acceptance method and reviewer.
+  Tools perform applicable automatic acceptance; otherwise, the assistant notifies
+  the rule-designated responsible person. Reviewer selection is not hardcoded in
+  the Agent, and a root task does not require a parent to establish its reviewer.
+- When acceptance fails or a submission is returned, the assistant explains the
+  reason to the current responsible employee and helps them correct and resubmit
+  the work. If an acceptance tool is unavailable, that is neither acceptance nor
+  rejection: preserve current progress and notify the responsible person or route
+  to human handling according to enterprise rules. Correction, escalation, and
+  notification policies belong to enterprise workflows, not hardcoded Agent logic.
+- If a selected employee declines, does not respond within the enterprise-defined
+  period, or is not responsible for the work, the assistant explains the situation
+  and follows enterprise workflows for reminders, alternative recommendations,
+  or escalation. Automatic reassignment requires explicit workflow authority;
+  otherwise, the initiator confirms the change. Preserve handoff records and
+  existing progress. These policies are not hardcoded in the Agent.
+- If governing rules are missing, conflicting, or unavailable, pause affected
+  operations, preserve progress, explain the missing or conflicting basis, and
+  request a decision from an authorized responsible person. Work with a clear
+  governing basis that is unaffected may continue. The Agent must not invent
+  rules or expand its authority to resolve the uncertainty.
+- Task relationships do not grant unrestricted information access. Progress,
+  materials, personal information, and subtree details remain subject to existing
+  enterprise access rules. Delegation or reporting relationships do not allow the
+  Agent to expand visibility.
+- Enterprise institutions are external constraints, not a policy-design workstream
+  for this product. Requirements analysis focuses on how the assistant proactively
+  and reactively helps employees work more efficiently within those institutions.
+  Detailed enterprise rules are supplied by the organization rather than designed
+  exhaustively during E1.
+- General report writing, research/analysis assignments, and other open-ended
+  content-production work are outside the current scope. Supporting those would
+  require additional domain capabilities beyond the runtime foundation.
+
+This scope still allows explanations and evidence-based analysis needed to handle
+a service. It does not select a detailed service workflow. The source of authority
+and initiator-confirmed participant selection are now established at the business
+level; individual enterprise rules are not reinvented here. Task hierarchy and
+category-based acceptance are also established, including rule-designated root
+reviewers. Acceptance correction and unavailable-tool handling are established.
+Collaboration exceptions follow enterprise workflows, with explicit authority for
+automatic reassignment and retained handoff evidence. Rule uncertainty pauses
+affected operations pending authorized adjudication while unaffected work with a
+clear governing basis may continue. Information visibility follows existing access
+rules independently of task relationships. E1 was accepted on 2026-10-28 through
+the six-capability requirements baseline. E2 logical design was also accepted on
+2026-10-28. E3 planning proceeds without reopening enterprise policy details or
+authorizing implementation.
+
 ## Top-Level Functional Requirements
 
 | Capability | Requirement |
 | --- | --- |
 | Need understanding | Identify the goal, objects, constraints, ambiguity, missing information, and changes in intent. |
-| Service discovery and routing | Determine whether available services can handle the need and which capabilities must cooperate. |
+| Service discovery and routing | Determine which services and organizational responsibilities can handle the need, recommend candidate participants where needed, and obtain the initiator's selection. |
 | Information acquisition | Obtain applicable knowledge, business facts, and relevant history with source, scope, and freshness information. |
 | Analysis and planning | Propose a handling approach, action dependencies, confirmation needs, and verification conditions. |
-| Case progression | Coordinate execution, clarification, external waits, handoff, interruption, and resumption. |
-| Outcome verification | Use evidence to distinguish completed, failed, unknown, and pending business outcomes. |
+| Case progression | Coordinate hierarchical tasks with responsible employees, clarification, waits, handoff, interruption, and resumption. |
+| Outcome verification | Apply task-category acceptance using fixed review/test tools or parent-owner human review; distinguish submission, verification, and accepted completion without treating subtree completion as whole-task completion. |
 | Interaction continuity | Continue the right matter across turns and conversations without mixing people, objects, or cases. |
 | Runtime governance | Enforce authority and execution bounds, record decisions and outcomes, and support diagnosis and quality assessment. |
 
@@ -69,6 +181,7 @@ or uncertainty handling is needed.
 | Service request | A goal and constraints expressed at a particular time; it may need clarification or involve multiple services. |
 | Conversation | Interaction used to express, clarify, confirm, and explain work. |
 | Service case | The continuing handling record for a concrete need, including goals, progress, external business references, and unresolved issues. |
+| Task tree and node | A hierarchy of work parts with responsible employees; each node's acceptance follows its task category and does not automatically establish ancestor completion. |
 | Handling plan | The proposed actions, dependencies, constraints, and verification approach; it can change as evidence changes. |
 | Execution action and observation | An actual attempted operation and the evidence returned by a tool or business system. |
 | Knowledge and memory | Knowledge supplies domain guidance; memory retains selected information for justified reuse in later tasks. |
@@ -194,11 +307,11 @@ agreement supersedes the earlier manual-coding default and does not begin featur
 development. The detailed responsibility model lives in
 [the learning plan](../tasks/plan.md#workplace-practice-method).
 
-Next review the top-level requirements and logical architecture, then decide the
-first observable training slice. Weekly availability and interview timing remain
+Next review UI1 scope and client form, then deliver a basic UI Agent before
+resuming a concrete enterprise enhancement. Weekly availability and interview timing remain
 unknown; progress uses evidence-based gates rather than calendar commitments.
 
-Open decisions include service scope, authoritative information ownership,
+Open decisions include the specific service boundaries within the confirmed scope, authoritative information ownership,
 representative cases, quality targets, implementation boundaries, and justified
 memory use. Concrete business workflows, API signatures, database schemas,
 vendors, and deployment choices are deferred.

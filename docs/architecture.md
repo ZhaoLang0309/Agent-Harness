@@ -1,9 +1,12 @@
 # Runtime Architecture
 
-This document describes implemented runtime ownership. The planned enterprise
-application is described separately in the [requirements and architecture draft](enterprise-service-assistant.md).
-Its continuing service cases and business responsibilities are future application
-capabilities, distinct from the current per-invocation RunState and completed-session storage.
+This document describes implemented runtime ownership. The target
+[enterprise Harness core](enterprise-harness.md) includes RAG, context, memory and
+workflow as Layer 1 capabilities; functional/business plugins belong to Layer 2
+and enterprise adaptation to Layer 3. Those target capabilities are not implied
+by current per-invocation RunState or completed-session storage. The
+[internal service assistant](enterprise-service-assistant.md) is a reference
+application, not the whole product scope.
 
 The synchronous and async Python runtimes share runtime_controller.RunController for state transitions. The entry-point drivers retain synchronous/awaited I/O and cancellation ownership. The post-P4 refactor established these boundaries while preserving CLI/session contracts. Caller-owned permission decisions sit at the dispatch boundary; the CLI supplies a console policy. P9a adds an async entry point using the same result/configuration/history contracts. Evaluation remains paused.
 
@@ -110,3 +113,20 @@ All 640 offline tests pass on 2026-10-27, including 56 streaming checks, 38 earl
 Packaging uses the existing cli.main as the installed agent-harness entry point without an extra wrapper. examples/prepare_demo.py creates fixed input workspaces independently of the runtime. MANIFEST.in includes that generator, documentation, lock file, and environment template in the source archive; the runtime wheel contains package modules and entry-point metadata, including async and streaming modules. The extracted archive's 640 tests also pass against a wheel rebuilt from that archive and installed with locked dependencies into a fresh non-editable environment. Command help works outside the checkout with no PYTHONPATH or credentials. The workflow is configured for offline CI, but remote Actions execution and live provider demonstrations were not run. See [CLI Installation and Demonstrations](cli-release.md) for commands and the exact validation boundary.
 
 During the post-P4 refactor, an additional comparison with its committed baseline covered 11 scenarios: direct completion, a tool round trip, step exhaustion, incomplete response, cancellation before dispatch and at request/response/tool checkpoints, retry recovery, retry exhaustion, and an unexpected model exception. Outcomes, histories, event payloads/order, usage, and request counts matched after normalizing run IDs and elapsed time. This is focused historical equivalence evidence, not a claim about all possible inputs or provider reliability. No provider API requests were made.
+
+
+## Local Browser Application
+
+The optional `web` package is an application adapter, not a second agent loop.
+`web.__main__` loads explicit backend configuration, binds Uvicorn to loopback
+and supplies owned model factories. `web.app` serves bundled assets and validates
+authenticated same-origin API calls. `web.controller` admits one active run,
+bridges synchronous permission callbacks to UI decisions and invokes
+`run_agent_async`; it never duplicates RunController transitions. Completed
+history uses the existing session schema/atomic save, partitioned by workspace.
+Static message presentation is isolated in message-renderer.js: user/tool data
+remains text; Marked tokens become allowlisted DOM elements for assistant Markdown.
+The browser groups calls and observations by call ID, keeps live output provisional,
+and moves completed output into history without duplicating the turn. No HTML
+from model/tool content is inserted into the DOM as markup. See [the UI guide](ui-agent-baseline.md)
+for cancellation, reconnect, resource ownership and scope limits.

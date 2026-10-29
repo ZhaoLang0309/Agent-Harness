@@ -20,6 +20,12 @@ dependencies = [
     { name = "python-dotenv" },
 ]
 
+[package.optional-dependencies]
+ui = [
+    { name = "starlette" },
+    { name = "uvicorn" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "jsonschema", specifier = ">=4.23,<5" },
@@ -27,7 +33,10 @@ requires-dist = [
     { name = "openai", specifier = ">=3.26.1" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "python-dotenv", specifier = ">=1.2,<2" },
+    { name = "starlette", marker = "extra == 'ui'", specifier = ">=1,<2" },
+    { name = "uvicorn", marker = "extra == 'ui'", specifier = ">=0.30,<1" },
 ]
+provides-extras = ["ui"]
 
 [[package]]
 name = "annotated-types"
