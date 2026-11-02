@@ -40,7 +40,8 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_module_and_demo_references_are_valid(self):
         modules = {m["id"]: m for m in self.data["modules"]}
-        self.assertEqual(modules["rag"]["status"], "development")
+        self.assertEqual(modules["rag"]["status"], "implemented")
+        self.assertEqual(modules["dashboard"]["status"], "implemented")
         self.assertEqual(modules["runtime"]["status"], "implemented")
         self.assertEqual(modules["memory"]["status"], "planned")
         for flow in self.data["flows"]:
@@ -49,13 +50,14 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(m["status"] in {"implemented", "development", "planned"} for m in modules.values()))
 
     async def test_export_does_not_promote_uncommitted_code_or_measurements(self):
-        files = {p for m in self.data["modules"] if m["status"] == "implemented" for p in m["sources"]}
+        original_revision = self.data["revision"]
+        files = {p for m in self.data["modules"] if m["status"] == "implemented" and m["id"] not in {"rag", "dashboard"} for p in m["sources"]}
         stamped = stamp_snapshot(self.data, "a" * 40, files, "2026-11-02")
         modules = {m["id"]: m for m in stamped["modules"]}
         self.assertEqual(modules["rag"]["status"], "development")
         self.assertEqual(modules["runtime"]["status"], "implemented")
         self.assertEqual(stamped["evidence"]["scope"], self.data["evidence"]["scope"])
-        self.assertEqual(self.data["revision"], "9c82ebdf42d69609d52cbb77e066d6f49d23dd24")
+        self.assertEqual(self.data["revision"], original_revision)
         files.update(modules["rag"]["sources"])
         delivered = stamp_snapshot(self.data, "b" * 40, files, "2026-11-02")
         self.assertEqual(next(m for m in delivered["modules"] if m["id"] == "rag")["status"], "implemented")

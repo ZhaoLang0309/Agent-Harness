@@ -59,8 +59,9 @@ and recorded evaluation evidence. It does not execute the Agent:
 uv run --locked --extra ui agent-harness-dashboard
 ```
 
-The selected Git commit identifies delivered content. Uncommitted RAG/dashboard
-work is explicitly labeled in development; planned capabilities remain separate.
+The selected Git commit identifies delivered content. The default snapshot now
+targets `c0c1325`, including the implemented RAG and dashboard modules. Planned
+capabilities remain separate; recorded evaluation dates and limits are retained.
 
 ## Local Knowledge Answers
 

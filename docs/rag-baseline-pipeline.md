@@ -176,4 +176,8 @@ Answer-model correctness/faithfulness have not been measured.
 Detailed observations/scores remain Git ignored at
 `.local-knowledge/mlx-rag-observations.json` and `mlx-rag-scores.json`. Historical
 R2b/R2c reports, frozen labels, completed task records and `.codex/config.toml`
-remain unchanged. No external model API or Git commit was made.
+remain unchanged. These original measurements made no external model API call
+or Git commit. Git delivery subsequently completed on 2026-11-02 in
+`c0c1325`; the synchronized Dashboard now presents RAG as implemented. The
+version association was checked against the five recorded runtime file hashes,
+without rerunning or redating the experiment.

@@ -21,7 +21,7 @@ database, Node build or external web service is needed. Stop with Ctrl+C.
 ## Pages
 
 - **Overview:** selected Git baseline, delivered modules, clearly separated
-  development previews, test records and the current execution structure.
+  any explicitly pending development previews, test records and the current execution structure.
 - **Architecture:** business/data/control explanations over preset task paths;
   clickable stages lead to their owning module. Planned capabilities are outside
   the current execution path.
@@ -32,7 +32,7 @@ database, Node build or external web service is needed. Stop with Ctrl+C.
   step/back/reset and optional playback. All interactions modify browser state
   only. The RAG scenario explicitly separates recorded P02 rank changes from
   illustrative ingestion, model answering and persistence.
-- **Evaluation:** development retrieval metrics, within-pipeline RRF/rerank
+- **Evaluation:** recorded retrieval metrics, within-pipeline RRF/rerank
   comparison, P02, dataset denominators, resource observations and interpretation
   limits. No retired model/architecture history is included.
 - **Roadmap:** only confirmed unimplemented capabilities, without fake APIs,
@@ -44,9 +44,13 @@ is not described as enterprise concurrency or child-agent delegation.
 
 ## Git and Delivery Status
 
-The packaged snapshot is deliberately pinned to committed baseline
-`9c82ebdf42d69609d52cbb77e066d6f49d23dd24`. Runtime, tools and user UI belong to that
-baseline. RAG and this dashboard remain development previews until committed.
+The packaged snapshot is deliberately pinned to implementation commit
+`c0c1325873d6fcc490b4ff06e736b7353405a898`, which includes the RAG pipeline and
+dashboard. All ten delivered modules are implemented; five future capabilities
+remain planned. There are no uncommitted-module notices in this default snapshot.
+The subsequent snapshot-synchronization commit changes presentation metadata,
+tests and documentation; the displayed revision identifies the implementation
+being presented, avoiding a circular self-referencing commit hash.
 The current working tree is not silently represented by that Git revision.
 
 `web/static/dashboard.json` is the reviewed presentation catalog and packaged
@@ -75,10 +79,13 @@ is no inactive-module status or retired-component browser.
 
 ## Evidence and Maintenance
 
-The committed test record is 658 checks on 2026-10-29. The development checkpoint
-is 801 checks on 2026-11-02; neither count is a dashboard-triggered test run or
-a module-specific count. RAG observations remain the 2026-10-30 development
-measurement, with 68 questions, 59 eligible answers and nine N/A references.
+The committed test record is 801 checks, verified on 2026-11-02 before the
+implementation commit. It is not a dashboard-triggered or module-specific count.
+RAG observations retain their original 2026-10-30 measurement date, with 68
+questions, 59 eligible answers and nine N/A references. All five recorded RAG
+runtime hashes match the displayed implementation commit; that association is
+limited to the recorded files and does not claim a new experiment or complete
+dependency/repository equivalence.
 Generated-answer quality is unmeasured. Labels are assistant-reviewed, post-hoc
 and pending learner review. RSS/MLX memory are not added, and retrieval preparation
 p95 is not presented as whole-Agent response latency.
@@ -106,4 +113,4 @@ module filters, architecture explanations, keyboard/step/playback/reset controls
 evaluation, refresh and 320/768/1440px layouts. The browser observes local GET
 requests only, with no page errors. Distribution checks ensure snapshot/assets
 and the standalone entry point are included without local sources, weights or
-credentials. No model API or Git commit is part of this delivery.
+credentials. The authorized Git delivery is complete; no model API was called.

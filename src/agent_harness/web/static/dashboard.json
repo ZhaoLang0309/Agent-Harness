@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "revision": "9c82ebdf42d69609d52cbb77e066d6f49d23dd24",
+  "revision": "c0c1325873d6fcc490b4ff06e736b7353405a898",
   "title": "Agent Harness",
   "prepared": "2026-11-02",
-  "scope": "Committed baseline with explicitly labeled development previews",
+  "scope": "Committed implementation snapshot",
   "modules": [
     {
       "id": "runtime",
@@ -299,7 +299,7 @@
       "name": "Local RAG pipeline",
       "layer": "Core",
       "readiness": "ready",
-      "status": "development",
+      "status": "implemented",
       "description": "Structural chunks, local MLX models, hybrid retrieval, reranking and validated grounded answers.",
       "purpose": "Prepares current evidence before the model loop and validates answers afterward.",
       "components": [
@@ -362,7 +362,7 @@
       "name": "Development showcase",
       "layer": "Developer experience",
       "readiness": "ready",
-      "status": "development",
+      "status": "implemented",
       "description": "Versioned architecture, module explanations, preset walkthroughs and evaluation evidence.",
       "purpose": "Presents the project without executing models or tools.",
       "components": [
@@ -629,13 +629,13 @@
     }
   ],
   "evidence": {
-    "scope": "Development worktree measurements; not validation of the committed baseline",
+    "scope": "Recorded local retrieval measurements; all five recorded RAG runtime files match the selected implementation commit",
     "date": "2026-10-30",
     "tests": {
-      "committed": 658,
-      "committed_date": "2026-10-29",
-      "development": 801,
-      "development_date": "2026-11-02"
+      "committed": 801,
+      "committed_date": "2026-11-02",
+      "development": null,
+      "development_date": null
     },
     "dataset": {
       "total": 68,
@@ -682,6 +682,15 @@
       ".local-knowledge/mlx-rag-observations.json",
       ".local-knowledge/mlx-rag-scores.json",
       "docs/rag-baseline-pipeline.md"
+    ],
+    "baseline_test_revision": "c0c1325873d6fcc490b4ff06e736b7353405a898",
+    "code_revision": "c0c1325873d6fcc490b4ff06e736b7353405a898",
+    "recorded_code_files": [
+      "mlx_models.py",
+      "pipeline.py",
+      "vector_store.py",
+      "context.py",
+      "answer.py"
     ]
   }
 }

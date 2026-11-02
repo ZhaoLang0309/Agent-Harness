@@ -50,14 +50,15 @@ function overview(root) {
   const summary = el("div", null, "cards");
   summary.append(metric("COMMITTED BASELINE", data.revision.slice(0, 7), "Git revision · versioned implementation"),
     metric("DELIVERED MODULES", String(data.modules.filter(m => m.status === "implemented").length), "Within the selected commit"),
-    metric("RAG nDCG@8", "0.9151", "Development result · 59 answerable cases"),
-    metric("OFFLINE TEST RECORD", `${data.evidence.tests.committed} / ${data.evidence.tests.development}`, `Commit record / development record (${data.evidence.tests.development_date})`));
-  root.append(summary, notice("The selected commit is the delivered baseline. Uncommitted RAG and dashboard work is shown separately as development previews. Simulations never execute models or tools."));
+    metric("RAG nDCG@8", "0.9151", "Recorded retrieval result · 59 answerable cases"),
+    metric("OFFLINE TEST RECORD", data.evidence.tests.development === null ? String(data.evidence.tests.committed) : `${data.evidence.tests.committed} / ${data.evidence.tests.development}`, data.evidence.tests.development === null ? `Committed verification record · ${data.evidence.tests.committed_date}` : `Commit record / development record (${data.evidence.tests.development_date})`));
+  root.append(summary, notice("The selected Git commit defines the delivered implementation. Planned capabilities remain separate. Simulations explain the design and never execute models or tools."));
   root.append(section("The execution architecture", ["Explore the full architecture", "architecture"]));
   const architectural = panel("A shared runtime, clear ownership", el("p", "Applications assemble dependencies. The runtime advances one model–tool loop. Context, permission and persistence retain their own boundaries.", "muted"));
   architectural.append(flowNodes(data.flows[0], false)); root.append(architectural);
   root.append(section("Current modules", ["Browse all modules", "modules"]), cards(data.modules.filter(m => m.status === "implemented")));
-  root.append(section("Development previews"), cards(data.modules.filter(m => m.status === "development")));
+  const previews = data.modules.filter(m => m.status === "development");
+  if (previews.length) root.append(section("Development previews"), cards(previews));
 }
 function flowNodes(flow, interactive) {
   const node = el("div", null, "flow");
@@ -84,7 +85,7 @@ function architecture(root) {
 function modules(root) {
   root.append(heading("Modules", "Responsibilities, components, parameters and design decisions, organized by capability."));
   const toolbar = el("div", null, "toolbar"), grid = el("div", null, "cards");
-  const filter = value => { grid.replaceChildren(...data.modules.filter(m => value === "all" || m.status === value).map(moduleCard)); };
+  const filter = value => { const matches = data.modules.filter(m => value === "all" || m.status === value); grid.replaceChildren(...matches.map(moduleCard)); if (!matches.length) grid.append(el("p", "No modules in this status for the selected commit.", "muted")); };
   toolbar.append(select([["all", "All modules"], ...Object.entries(labels)], "all", filter, "Filter modules by status"));
   filter("all"); root.append(toolbar, grid);
 }
@@ -126,14 +127,14 @@ function walkthrough(root) {
 }
 function evaluation(root) {
   const evidence = data.evidence;
-  root.append(heading("Evaluation evidence", "Measured retrieval results from the current development pipeline, with explicit scope and limitations."), notice(evidence.scope + ". Recorded " + evidence.date + ". No generated-answer quality result is claimed."));
+  root.append(heading("Evaluation evidence", "Recorded retrieval results for the selected pipeline, with explicit scope and limitations."), notice(evidence.scope + ". Recorded " + evidence.date + ". No generated-answer quality result is claimed."));
   const summary = el("div", null, "cards");
   summary.append(metric("REQUIRED EVIDENCE COMPLETE", "59 / 59", "Answerable subset · 68 total queries"), metric("PREPARATION p95", evidence.p95.toFixed(3) + " s", "Retrieval + reranking + packing"), metric("PROCESS PEAK RSS", evidence.rss.toFixed(2) + " GiB", "Not added to MLX allocation")); root.append(summary);
   root.append(section("Before and after reranking · the same pipeline"));
   const grid = el("div", null, "cards");
   evidence.metrics.forEach(m => { const card = panel(m.name, el("p", m.note, "caption")); for (const [label, value, before] of [["RRF top-8", m.before, true], ["Reranked top-8", m.after, false]]) { const row = el("div", null, "bar-row"), bar = el("div", null, "bar"), fill = el("div", null, "bar-fill" + (before ? " before" : "")); fill.style.width = (value * 100) + "%"; bar.append(fill); row.append(el("span", label), bar, el("strong", value.toFixed(4))); card.append(row); } grid.append(card); }); root.append(grid);
   root.append(section("A concrete failure, traced through the stages"), panel("P02 · mandatory policy clauses", el("p", "Both required clauses were in the candidate union, but RRF placed them at ranks 9 and 17. Reranking placed them at 7 and 4; both entered the final context.", "muted"), link("Replay the illustrative RAG flow ↗", "walkthrough/rag", "small")));
-  root.append(section("Interpretation boundaries"), panel("What these numbers establish", list(evidence.limitations)), section("Evidence locations"), panel("Recorded development artifacts", list(evidence.sources)));
+  root.append(section("Interpretation boundaries"), panel("What these numbers establish", list(evidence.limitations)), section("Evidence locations"), panel("Recorded evaluation artifacts", list(evidence.sources)));
 }
 function roadmap(root) {
   root.append(heading("Capability roadmap", "Confirmed future capabilities, separated from delivered implementation."), notice("Planned modules are not part of the current execution path. No placeholder APIs or simulated implementation are presented as delivered."), cards(data.modules.filter(m => m.status === "planned")));
