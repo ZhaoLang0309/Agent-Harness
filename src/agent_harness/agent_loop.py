@@ -29,12 +29,14 @@ def run_agent(
     permission_policy: ToolPermissionPolicy | None = None,
     context_estimator: ContextEstimator | None = None,
     tool_recovery_policy: ToolRecoveryPolicy | None = None,
+    reference_text: str | None = None,
 ) -> AgentRun:
     controller = RunController(
         user_input=user_input, system_prompt=system_prompt, context=context,
         tool_registry=tool_registry, limits=limits, on_event=on_event,
         previous_run=previous_run, cancel_event=cancel_event,
         context_estimator=context_estimator, recovery=create_recovery_state(tool_recovery_policy),
+        reference_text=reference_text,
     )
     state = controller.state
     for _ in range(limits.max_steps):
@@ -42,7 +44,7 @@ def run_agent(
         if stopped is not None:
             return stopped
         result = generate_with_retries(
-            model=model, messages=state.messages, tools=controller.tools,
+            model=model, messages=controller.request_messages, tools=controller.tools,
             run_id=state.run_id, step=state.model_calls + 1,
             retry_policy=limits.retry, on_event=on_event, cancel_event=cancel_event,
         )

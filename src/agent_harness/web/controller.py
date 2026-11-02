@@ -13,6 +13,7 @@ from threading import Event
 from uuid import uuid4
 
 from agent_harness.async_agent_loop import run_agent_async
+from agent_harness.async_support import OperationCancelled, run_sync_owned
 from agent_harness.cli_args import SYSTEM_PROMPT
 from agent_harness.compaction import CompactionPolicy
 from agent_harness.config import RunLimits
@@ -22,6 +23,9 @@ from agent_harness.run_state import AgentRun
 from agent_harness.session import load_session, save_session
 from agent_harness.tool_registry import ToolContext, ToolRegistry
 from agent_harness.trace import serialize_agent_event
+from agent_harness.rag.context import Knowledge
+from agent_harness.rag.answer import STRUCTURED_INSTRUCTIONS, validate_answer
+from agent_harness.web.knowledge import GROUNDING_INSTRUCTIONS, load_knowledge_session, save_knowledge_session
 
 type ModelFactory = Callable[[], AbstractAsyncContextManager[AsyncChatModel]]
 
@@ -45,12 +49,13 @@ class RunRecord:
     result: AgentRun | None = None
     error: str | None = None
     text: str = ""
+    knowledge: dict | None = None
     events: deque = field(default_factory=lambda: deque(maxlen=200))
 
     def snapshot(self) -> dict:
         return {"id": self.id, "session_id": self.session_id, "prompt": self.prompt,
                 "status": self.status, "pending": self.pending, "text": self.text,
-                "events": list(self.events), "error": self.error,
+                "events": list(self.events), "error": self.error, "knowledge": self.knowledge,
                 "result": None if self.result is None else {
                     "answer": self.result.answer, "termination_reason": self.result.termination_reason,
                     "messages": self.result.messages[1:], "usage": self.result.usage.model_dump(),
@@ -61,13 +66,25 @@ class UIController:
     """Own one active run and completed histories, partitioned by workspace."""
 
     def __init__(self, *, workspace: Path, data_dir: Path, model_factory: ModelFactory,
-                 registry: ToolRegistry, stream: bool = False) -> None:
+                 registry: ToolRegistry, stream: bool = False, knowledge: Knowledge | None = None,
+                 structured_answers: bool = False) -> None:
         self.workspace = ToolContext(workspace).workspace
-        scope = hashlib.sha256(str(self.workspace).encode()).hexdigest()[:24]
+        self.knowledge = knowledge
+        if structured_answers and knowledge is None:
+            raise ValueError("Structured grounded answers require a knowledge source.")
+        self.structured_answers = structured_answers
+        self.system_prompt = SYSTEM_PROMPT + GROUNDING_INSTRUCTIONS if knowledge else SYSTEM_PROMPT
+        if structured_answers:
+            self.system_prompt += STRUCTURED_INSTRUCTIONS
+        identity = str(self.workspace) + (":rag-v1:" + knowledge.corpus.fingerprint if knowledge else "")
+        if structured_answers:
+            identity += ":structured-v1"
+        scope = hashlib.sha256(identity.encode()).hexdigest()[:24]
         self.directory = data_dir / scope
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.model_factory, self.registry, self.stream = model_factory, registry.snapshot(), stream
         self._sessions: dict[str, AgentRun | None] = {}
+        self._knowledge_turns: dict[str, list[dict]] = {}
         self._runs: dict[str, RunRecord] = {}
         self._active: RunRecord | None = None
         self._closing = False
@@ -76,10 +93,14 @@ class UIController:
             if len(path.stem) != 32 or any(c not in "0123456789abcdef" for c in path.stem) or path.is_symlink():
                 continue
             try:
-                saved = load_session(path=path)
-                if saved.termination_reason != "completed" or saved.messages[0]["content"] != SYSTEM_PROMPT:
+                if knowledge:
+                    saved, turns = load_knowledge_session(path)
+                else:
+                    saved, turns = load_session(path=path), []
+                if saved.termination_reason != "completed" or saved.messages[0]["content"] != self.system_prompt:
                     raise ValueError("Incompatible completed session")
                 self._sessions[path.stem] = saved
+                self._knowledge_turns[path.stem] = turns
             except (OSError, ValueError):
                 self.unreadable_sessions += 1
 
@@ -103,6 +124,7 @@ class UIController:
             raise UIError("Session limit reached or application is closing.")
         key = uuid4().hex
         self._sessions[key] = None
+        self._knowledge_turns[key] = []
         return {"id": key, "title": "New conversation"}
 
     def session(self, key: str) -> dict:
@@ -111,7 +133,8 @@ class UIController:
         previous = self._sessions[key]
         run = self._runs.get(key)
         return {"id": key, "messages": [] if previous is None else previous.messages[1:],
-                "run": None if run is None else run.snapshot()}
+                "run": None if run is None else run.snapshot(),
+                "knowledge_turns": self._knowledge_turns.get(key, [])}
 
     def start(self, key: str, prompt: str) -> RunRecord:
         self.session(key)
@@ -183,24 +206,66 @@ class UIController:
             run.events.append(payload)
 
         try:
+            evidence = None
+            if self.knowledge is not None:
+                run.knowledge = {"status": "retrieving"}
+                try:
+                    evidence = await run_sync_owned(
+                        lambda: self.knowledge.prepare(run.prompt, cancel_event=run.signal),
+                        cancel_event=run.signal,
+                    )
+                except (InterruptedError, OperationCancelled):
+                    run.status = "cancelled"
+                    run.knowledge = {"status": "cancelled"}
+                    return
+                except Exception:
+                    run.knowledge = {"status": "error"}
+                    raise
+                run.knowledge = evidence.snapshot()
+            if run.signal.is_set():
+                run.status = "cancelled"
+                return
             async with self.model_factory() as model:
                 result = await run_agent_async(
-                    user_input=run.prompt, system_prompt=SYSTEM_PROMPT, model=model,
-                    context=ToolContext(self.workspace), tool_registry=self.registry,
+                    user_input=run.prompt, system_prompt=self.system_prompt, model=model,
+                    context=ToolContext(self.workspace), tool_registry=ToolRegistry() if self.knowledge else self.registry,
                     limits=RunLimits(max_history_turns=20, max_input_tokens=16_000,
                                      compaction=CompactionPolicy(mode="drop_oldest_turns")),
                     previous_run=self._sessions[run.session_id], cancel_event=run.signal,
                     permission_policy=permission, on_event=on_event,
-                    stream=self.stream, on_text_delta=on_text if self.stream else None,
+                    stream=self.stream and not self.structured_answers,
+                    on_text_delta=on_text if self.stream and not self.structured_answers else None,
+                    reference_text=evidence.reference_text if evidence else None,
                 )
+            structured_answer = None
+            if self.structured_answers and result.termination_reason == "completed":
+                try:
+                    structured_answer = validate_answer(result.answer or "", evidence.admitted)
+                except ValueError:
+                    run.status, run.error = "error", "The answer failed JSON or citation validation. No answer was saved."
+                    return
+                result.answer = structured_answer.display()
+                result.messages[-1]["content"] = result.answer
             run.result = result
+            if evidence is not None:
+                run.knowledge = evidence.snapshot(result.answer or "")
             if result.termination_reason == "completed":
-                save_session(path=self.directory / f"{run.session_id}.json", run=result)
+                path = self.directory / f"{run.session_id}.json"
+                if evidence is not None:
+                    turns = (self._knowledge_turns.get(run.session_id, []) +
+                             [{"prompt": run.prompt, "retrieval": run.knowledge,
+                               "structured_answer": structured_answer.model_dump() if structured_answer else None}])[-20:]
+                    save_knowledge_session(path, result, turns)
+                    self._knowledge_turns[run.session_id] = turns
+                else:
+                    save_session(path=path, run=result)
                 self._sessions[run.session_id] = result
             run.status = result.termination_reason
         except asyncio.CancelledError:
             run.signal.set()
             run.status = "cancelled"
+            if run.knowledge is not None and run.knowledge.get("status") == "retrieving":
+                run.knowledge = {"status": "cancelled"}
             raise
         except Exception:
             # Provider exceptions may contain credentials, request bodies or private URLs.

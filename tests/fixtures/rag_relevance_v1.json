@@ -1,0 +1,2015 @@
+{
+  "version": 1,
+  "date": "2026-10-30",
+  "r2c_recipe_sha256": "34b178cbdbe0bb2974914b9a50a3cfc4f5bea0eaf083e6c1d080373ce12e4727",
+  "review": {
+    "reviewer": "assistant",
+    "learner_review": "pending",
+    "method": "query-and-source review of all canonical evidence for answerable cases",
+    "configuration_blinded": false,
+    "timing": "after R2c outcomes, before these precision/nDCG scores",
+    "limitation": "Author-curated same-corpus relevance judgments, not independent authoritative gold or a blind benchmark."
+  },
+  "rubric": {
+    "0": "Reviewed but irrelevant, wrong entity/platform/condition, or only broadly related.",
+    "1": "Applicable supplementary constraint, prerequisite, alternative or recovery context; not merely same-topic text.",
+    "2": "Direct support for the explicitly requested answer or conditions.",
+    "unjudged": "Explicitly not assessed; never silently counted as irrelevant.",
+    "compression": "For answerable cases the complete catalog was reviewed. Positive grades are explicit; other_reviewed_grade=0 explicitly labels remaining reviewed IDs, except explicit unjudged IDs. Missing scope/default is an error.",
+    "required": "Inherited unchanged from R2c; mandatory coverage and graded relevance serve different purposes."
+  },
+  "corpora": {
+    "gdut": {
+      "fingerprint": "f7b2f393e5b35ad492f0ae45945ab06f806ae431074678749c658a0c9dc78731",
+      "reviewed_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "units": [
+        {
+          "id": "Ef71c6427acbfbd57",
+          "source_id": "P1",
+          "location": "第一章  托管服务对象 / 第一条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "17a7851c2457f9e1283c9c272c957d015c1c4c85537c7bc0ff99809c9611341f"
+        },
+        {
+          "id": "E5e4b6ad1c1ca29f8",
+          "source_id": "P1",
+          "location": "第一章  托管服务对象 / 第二条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "94fcec7006bf1e56ee37842c3aacc134f66b234346ce85a76e115fda65615e7c"
+        },
+        {
+          "id": "E1e1705db2617e59d",
+          "source_id": "P1",
+          "location": "第一章  托管服务对象 / 第三条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "fe2655b610b76de19c249602415be249161579d443456bff90c120981698fef5"
+        },
+        {
+          "id": "E7615475581f8cad0",
+          "source_id": "P1",
+          "location": "第二章  托管服务申请 / 第四条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "db7764f5efc0838651f7a3d49c5016f62d6e39e30f7f727315fe16841a6e9f13"
+        },
+        {
+          "id": "Ef86ca3166a00363f",
+          "source_id": "P1",
+          "location": "第二章  托管服务申请 / 第五条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "40c201de0f4d9efbf218782937c58f78fb957c2358cb433bbeb8bf263af51af4"
+        },
+        {
+          "id": "E97caa022485aea1e",
+          "source_id": "P1",
+          "location": "第二章  托管服务申请 / 第六条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "3b2e00eec8203693af5803da37a5a2b99282c5290c8657332f2cb252e6937907"
+        },
+        {
+          "id": "Eab1c09d1ad2ff0bc",
+          "source_id": "P1",
+          "location": "第三章  托管单位责权 / 第七条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "903be815285feb186e3dda8e6f63015e02f3522079ab6f773985e13c0316d4ed"
+        },
+        {
+          "id": "Ebcf2dfca78dd756d",
+          "source_id": "P1",
+          "location": "第三章  托管单位责权 / 第八条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "eda79114e740b5df60f8401395e0b2fce5b0ab9e937e2c56757ef789ab4dfb9e"
+        },
+        {
+          "id": "E55ffb197152b5c29",
+          "source_id": "P1",
+          "location": "第三章  托管单位责权 / 第九条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "405e49c5b08caf11944e297dde041bc0c2eb4d9a380acaf5af5ec5b203667a5a"
+        },
+        {
+          "id": "E55e4ee2e32b42aa7",
+          "source_id": "P1",
+          "location": "第四章  网络中心责权 / 第十条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "099225f70b586b36dafe9aadeb5ef7756b40f6a19796035f6a53544fd8f38d99"
+        },
+        {
+          "id": "E1058049b819f37dc",
+          "source_id": "P1",
+          "location": "第四章  网络中心责权 / 第十一条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "0139e69bf831b27da77d0148726b714314f599dc7b63c85a828984d3160f39d0"
+        },
+        {
+          "id": "E2cbe26df22fdea11",
+          "source_id": "P1",
+          "location": "第四章  网络中心责权 / 第十二条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "69763176ec4e5655b9e05da9efd69eac688d3d96b5769c46dcdb456e4daf2976"
+        },
+        {
+          "id": "Efa036f90be587914",
+          "source_id": "P1",
+          "location": "第四章  网络中心责权 / 第十三条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "58f1e137b344b71d36c421d3bb8ba9edb227d2e82dc7df142e43d23bd431d2e7"
+        },
+        {
+          "id": "E69ea9879663c490c",
+          "source_id": "P1",
+          "location": "第五章  托管服务器管理 / 第十四条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "220b8ce449ab17c48f668385bf6405508d03cf063d64884dddb96b7cb4f91f12"
+        },
+        {
+          "id": "Ec90932e1bd116df0",
+          "source_id": "P1",
+          "location": "第五章  托管服务器管理 / 第十五条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "e9e15c8dd9db553ae947d579fa87c3ae236c9b3fe93ec0f06ed46fbf944634cc"
+        },
+        {
+          "id": "E4116d94bb6684b48",
+          "source_id": "P1",
+          "location": "第五章  托管服务器管理 / 第十六条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "212ba3e11b8b91da6d47155c40873c55508fa2432474eaaba2dab705246e005b"
+        },
+        {
+          "id": "E19e0e8c7519a07ce",
+          "source_id": "P1",
+          "location": "第五章  托管服务器管理 / 第十七条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "1171ac1c8ddef276beb9c43b09e422646563ab466d68b91b46d7149b3b141830"
+        },
+        {
+          "id": "Ed1d47d0f77cb8b53",
+          "source_id": "P1",
+          "location": "第五章  托管服务器管理 / 第十八条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "cf57673aa85ff3ceff18c7fb03b8a3607fb1bbaf725f5c986fcc4e59796f3fa7"
+        },
+        {
+          "id": "E3a9c946684872d3f",
+          "source_id": "P1",
+          "location": "第五章  托管服务器管理 / 第十九条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "40847d0862997f6016a7f91ca285aee8811009da31f99e438c7b481969cd5cb8"
+        },
+        {
+          "id": "E0f4cc4641507330f",
+          "source_id": "P1",
+          "location": "第五章  托管服务器管理 / 第二十条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "f723910c54ae6667bbb8515cfa92c9e5363012a0451e49b0325d04357307823d"
+        },
+        {
+          "id": "E494aabb1106f6ada",
+          "source_id": "P1",
+          "location": "第五章  托管服务器管理 / 第二十一条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "a0dff7659d11b6fec6ada756b8c6e873b549edfc1d6b21c7a6a63cc6997147bc"
+        },
+        {
+          "id": "E79cb51b9702b9c76",
+          "source_id": "P1",
+          "location": "第六章  附则 / 第二十二条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "0d44a5e5a6529ec65539f9ab2f6dc54333e2560e9d14779f28c81f403ff2789e"
+        },
+        {
+          "id": "E35c3fef330df38f6",
+          "source_id": "P1",
+          "location": "第六章  附则 / 第二十三条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "1dae5d7e6f1c6ba0df028b4a9abfc884e926eaf08c4f23013bace3a44e29e5be"
+        },
+        {
+          "id": "E6c5903c38eac94ef",
+          "source_id": "P1",
+          "location": "第六章  附则 / 第二十四条",
+          "url": "https://nic.gdut.edu.cn/info/1005/2653.htm",
+          "text_sha256": "6c5cd9e2ba58b5d20660091a7f07ee0e6de6467b46c982201d21e1e2bff14c5f"
+        },
+        {
+          "id": "E961cc646824c8291",
+          "source_id": "S1",
+          "location": "一、浏览器直接访问",
+          "url": "https://nic.gdut.edu.cn/info/1210/2686.htm",
+          "text_sha256": "1ebbf5f2b22d29259a157631f9efb3fa712d3cd76454e8e2cc8bf1c2053108fe"
+        },
+        {
+          "id": "E1f85844cc7c2ac3e",
+          "source_id": "S1",
+          "location": "二、电脑端客户端使用",
+          "url": "https://nic.gdut.edu.cn/info/1210/2686.htm",
+          "text_sha256": "21320d98981699e506fbc834e0ddbd1d264dfbc1e389759cab876c6421e29c04"
+        },
+        {
+          "id": "E7f2154edab6d920a",
+          "source_id": "S1",
+          "location": "三、移动端使用",
+          "url": "https://nic.gdut.edu.cn/info/1210/2686.htm",
+          "text_sha256": "d59805738da7667a22c65b3d94be7adfa9ccbabca860fad778080bdfe03db1d3"
+        },
+        {
+          "id": "Ebe7f1d582187201e",
+          "source_id": "S2",
+          "location": "Full procedure",
+          "url": "https://nic.gdut.edu.cn/info/1210/2693.htm",
+          "text_sha256": "39794f76792d46d3dd9d146c0a11f795bdd2f2e010d142b588afb0a26e29fddb"
+        },
+        {
+          "id": "E05fde5a3f948cb4c",
+          "source_id": "S3",
+          "location": "一、提示账号密码错误",
+          "url": "https://nic.gdut.edu.cn/info/1210/2694.htm",
+          "text_sha256": "8b403331486d5e5c3b1eb7cded9769d453e5e2c9522f2f3e658d54753130ce61"
+        },
+        {
+          "id": "E113c8d112037327a",
+          "source_id": "S3",
+          "location": "二、客户端无法正常使用",
+          "url": "https://nic.gdut.edu.cn/info/1210/2694.htm",
+          "text_sha256": "d668317c7616d2df5100b7c63592161551c06dc79a5e941b94f78ca925ce9c23"
+        },
+        {
+          "id": "E5095ba6d6ccb76b3",
+          "source_id": "S3",
+          "location": "三、某个资源无法访问",
+          "url": "https://nic.gdut.edu.cn/info/1210/2694.htm",
+          "text_sha256": "2e299bc0a4efda24e4488eacd38f10def85867bd495b1239db225a083541e7fa"
+        },
+        {
+          "id": "Eb1b4edc07c3a39c1",
+          "source_id": "S3",
+          "location": "四、误删令牌配置",
+          "url": "https://nic.gdut.edu.cn/info/1210/2694.htm",
+          "text_sha256": "d53adb408655e30b9b963c74041b1caf40c8cac4af4508341ab7619a15ec1732"
+        },
+        {
+          "id": "E1ef4bc18198dcbf4",
+          "source_id": "S3",
+          "location": "五、令牌出现多组口令密码",
+          "url": "https://nic.gdut.edu.cn/info/1210/2694.htm",
+          "text_sha256": "5ae0dd3c6609c4972e385960e445971fd4615293a594b5ba8cf925d6f90c73c7"
+        }
+      ]
+    },
+    "exact": {
+      "fingerprint": "95df5a6388aee27ad8c017c0ccfcdf740db231a098300e3e54a8b64d307ba998",
+      "reviewed_evidence_ids": [
+        "Ec0ec410c6d4d5ce7",
+        "E7789294356e049dd",
+        "E7163c4c56929f75e",
+        "E8b331d5e0a9f6ccd",
+        "E5ccc669032fad983",
+        "Ea88895f31f4f3934",
+        "E1d08d324eff9c56a",
+        "E18f74bd21e786aa8",
+        "Ebad7f669322a8571",
+        "Ed371f298aa3761fa",
+        "Eb6f69168186cdb14",
+        "E59f76c7aa2291ac7"
+      ],
+      "units": [
+        {
+          "id": "Ec0ec410c6d4d5ce7",
+          "source_id": "X01",
+          "location": "Code VPN-101",
+          "url": "https://example.invalid/X01",
+          "text_sha256": "a1217e32a0b5fdebdcd62bc245763d8730e45621dc20910fa24aa1f4fe3b0e96"
+        },
+        {
+          "id": "E7789294356e049dd",
+          "source_id": "X02",
+          "location": "Code VPN-1101",
+          "url": "https://example.invalid/X02",
+          "text_sha256": "887029fb59a6549de12098e6a212cfcc291eb6c56eccef30a4c4c270b5907663"
+        },
+        {
+          "id": "E7163c4c56929f75e",
+          "source_id": "X03",
+          "location": "Ticket SRV-042",
+          "url": "https://example.invalid/X03",
+          "text_sha256": "1ae82fa856709e047695601035e947e887bd9fed567fe60cb338a2cb7d2173f6"
+        },
+        {
+          "id": "E8b331d5e0a9f6ccd",
+          "source_id": "X04",
+          "location": "Ticket SRV-0420",
+          "url": "https://example.invalid/X04",
+          "text_sha256": "ece75a343acb07d1a72c4bd9e79d87895d0c7ad6373595371dfcd010da4ccc72"
+        },
+        {
+          "id": "E5ccc669032fad983",
+          "source_id": "X05",
+          "location": "Client aTrust",
+          "url": "https://example.invalid/X05",
+          "text_sha256": "373ba991e76a35003223f48ed48742312da877d6ddc9a844c89e560a117f78f6"
+        },
+        {
+          "id": "Ea88895f31f4f3934",
+          "source_id": "X06",
+          "location": "Client aTrustPlus",
+          "url": "https://example.invalid/X06",
+          "text_sha256": "6309ae1e82579fe3653417d5297824347ab49f49f877cea356d4b63f7de8428c"
+        },
+        {
+          "id": "E1d08d324eff9c56a",
+          "source_id": "X07",
+          "location": "Method CAS",
+          "url": "https://example.invalid/X07",
+          "text_sha256": "a03f1897072e4f4fcaebc26919d9b3601e98a7e57a48a4bc1f4e5a229e329f14"
+        },
+        {
+          "id": "E18f74bd21e786aa8",
+          "source_id": "X08",
+          "location": "Method CAS-LOCAL",
+          "url": "https://example.invalid/X08",
+          "text_sha256": "6d897d68afdd0d83b723017d84add83c4aa9563b15a43902c54622ea9861698b"
+        },
+        {
+          "id": "Ebad7f669322a8571",
+          "source_id": "X09",
+          "location": "Field AuthX",
+          "url": "https://example.invalid/X09",
+          "text_sha256": "198e7f87cd6f12d7f53fb617a923283d952897622958cc229715d3cea40768b5"
+        },
+        {
+          "id": "Ed371f298aa3761fa",
+          "source_id": "X10",
+          "location": "Field authx",
+          "url": "https://example.invalid/X10",
+          "text_sha256": "7697d7a1b48f853226d9d7809ffc71cc173f74ef0ec46fc21718745090798336"
+        },
+        {
+          "id": "Eb6f69168186cdb14",
+          "source_id": "X11",
+          "location": "Form RES-07",
+          "url": "https://example.invalid/X11",
+          "text_sha256": "5815088c39fe58dfc80f96dc2a9e3fbc0b220caa3531c900df14138218f15bec"
+        },
+        {
+          "id": "E59f76c7aa2291ac7",
+          "source_id": "X12",
+          "location": "Form RES-70",
+          "url": "https://example.invalid/X12",
+          "text_sha256": "4eca1675f5827cafadc8304bec55e42878bb5e71e56e6aa5b42d2ab0157a5318"
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "B1",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "哪些单位可以申请服务器托管，个人服务器可以吗？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E5e4b6ad1c1ca29f8"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E5e4b6ad1c1ca29f8": 2,
+        "E1e1705db2617e59d": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Unit eligibility is direct; the university-wide service restriction qualifies applicability. Hardware and operational clauses do not answer this question."
+    },
+    {
+      "id": "B2",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "申请服务器托管需要准备哪些人员和设备信息？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ef86ca3166a00363f": 2,
+        "E97caa022485aea1e": 2,
+        "Ef71c6427acbfbd57": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Personnel and equipment declarations directly answer preparation; rack/rail/environment eligibility is useful preparation context. Change-notification rules do not describe initial application fields."
+    },
+    {
+      "id": "B3",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "服务器托管从哪里申请，提交后就能实施吗？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E7615475581f8cad0"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E7615475581f8cad0": 2,
+        "E69ea9879663c490c": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The entry and approval-before-implementation rule is direct. Center-assigned placement is useful post-approval context, not permission to proceed before approval."
+    },
+    {
+      "id": "B4",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "托管服务器需要到机房现场维护时怎么办？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ec90932e1bd116df0"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ec90932e1bd116df0": 2,
+        "E2cbe26df22fdea11": 1,
+        "Efa036f90be587914": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Onsite entry procedure is direct; remote-access availability and maintenance cooperation are applicable supporting context."
+    },
+    {
+      "id": "B5",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "在校外访问图书馆电子资源，一定要下载 VPN 客户端吗？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E961cc646824c8291"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E961cc646824c8291": 2,
+        "E1f85844cc7c2ac3e": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The browser option directly disproves mandatory client installation; desktop-client guidance provides the applicable alternative. Mobile-specific steps are not assumed."
+    },
+    {
+      "id": "B6",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "手机访问 VPN 使用什么应用、选什么登录方式？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E7f2154edab6d920a"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E7f2154edab6d920a": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Only the mobile aTrust/CAS instructions answer the stated platform. Desktop and local-password token branches must not be substituted."
+    },
+    {
+      "id": "B7",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "本地密码登录后，首次绑定动态令牌需要完成什么？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ebe7f1d582187201e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ebe7f1d582187201e": 2,
+        "E1ef4bc18198dcbf4": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The initial binding procedure is direct; the multiple-token FAQ corroborates why the initial connection must be completed correctly, as a supplementary troubleshooting caveat."
+    },
+    {
+      "id": "B8",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "误删 VPN 令牌配置后，直接重新扫码就行吗？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Eb1b4edc07c3a39c1",
+        "Ebe7f1d582187201e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Eb1b4edc07c3a39c1": 2,
+        "Ebe7f1d582187201e": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Deleted-binding recovery is direct; the initial procedure supports the subsequent rebind. Existing mandatory IDs are inherited unchanged even when their relevance is supplementary."
+    },
+    {
+      "id": "B9",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "VPN 本地登录提示密码错误，可以用忘记密码自助找回吗？",
+      "kind": "reference",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E05fde5a3f948cb4c"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E05fde5a3f948cb4c": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The local-login password reset rule is direct. CAS and second-factor setup answer different authentication problems."
+    },
+    {
+      "id": "B10",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "服务器托管审批需要几个工作日？",
+      "kind": "unanswerable",
+      "intent_family": null,
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "P01",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "我个人买的电脑可以放学校机房托管吗？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E5e4b6ad1c1ca29f8"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E5e4b6ad1c1ca29f8": 2,
+        "Ef71c6427acbfbd57": 1,
+        "E1e1705db2617e59d": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Personal ownership is disallowed; rack-form and service-scope restrictions are applicable supplementary eligibility context."
+    },
+    {
+      "id": "P02",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "我们部门计划把服务器放到学校机房，需要交代哪些人员和硬件信息？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ef86ca3166a00363f": 2,
+        "E97caa022485aea1e": 2,
+        "Ef71c6427acbfbd57": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Personnel and equipment declarations directly answer preparation; rack/rail/environment eligibility is useful preparation context. Change-notification rules do not describe initial application fields."
+    },
+    {
+      "id": "P03",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "申请托管时，联系人和机器规格都需要填哪些？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ef86ca3166a00363f": 2,
+        "E97caa022485aea1e": 2,
+        "Ef71c6427acbfbd57": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Personnel and equipment declarations directly answer preparation; rack/rail/environment eligibility is useful preparation context. Change-notification rules do not describe initial application fields."
+    },
+    {
+      "id": "P04",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "托管表单交上去，能马上把设备搬过去吗？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E7615475581f8cad0"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E7615475581f8cad0": 2,
+        "E69ea9879663c490c": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The entry and approval-before-implementation rule is direct. Center-assigned placement is useful post-approval context, not permission to proceed before approval."
+    },
+    {
+      "id": "P05",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "外包维修师傅能独自进机房修托管机器吗？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ec90932e1bd116df0"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ec90932e1bd116df0": 2,
+        "Efa036f90be587914": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Third-party accompaniment is direct; center maintenance cooperation is supporting. Other installation requirements do not establish entry authority."
+    },
+    {
+      "id": "P06",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "人在校外想查学校图书馆的论文，非得装软件吗？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E961cc646824c8291"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E961cc646824c8291": 2,
+        "E1f85844cc7c2ac3e": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The browser option directly disproves mandatory client installation; desktop-client guidance provides the applicable alternative. Mobile-specific steps are not assumed."
+    },
+    {
+      "id": "P07",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "苹果手机连学校内网，应该装啥、怎么登？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E7f2154edab6d920a"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E7f2154edab6d920a": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Only the mobile aTrust/CAS instructions answer the stated platform. Desktop and local-password token branches must not be substituted."
+    },
+    {
+      "id": "P08",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "首次用本地密码登录VPN时，验证器扫完二维码就算成功了吗？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ebe7f1d582187201e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ebe7f1d582187201e": 2,
+        "E1ef4bc18198dcbf4": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The initial binding procedure is direct; the multiple-token FAQ corroborates why the initial connection must be completed correctly, as a supplementary troubleshooting caveat."
+    },
+    {
+      "id": "P09",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "VPN验证器里原来的配置被我清掉了，怎么恢复？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Eb1b4edc07c3a39c1",
+        "Ebe7f1d582187201e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Eb1b4edc07c3a39c1": 2,
+        "Ebe7f1d582187201e": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Deleted-binding recovery is direct; the initial procedure supports the subsequent rebind. Existing mandatory IDs are inherited unchanged even when their relevance is supplementary."
+    },
+    {
+      "id": "P10",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "VPN本地登录密码不记得了，能在线找回吗？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E05fde5a3f948cb4c"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E05fde5a3f948cb4c": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The local-login password reset rule is direct. CAS and second-factor setup answer different authentication problems."
+    },
+    {
+      "id": "P11",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "VPN登录没问题，但学校某个网站打不开，怎么排查？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E5095ba6d6ccb76b3"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E5095ba6d6ccb76b3": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "A single inaccessible campus resource requires the resource-specific diagnostic procedure. Generic client failure and setup branches are different conditions."
+    },
+    {
+      "id": "P12",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "动态口令小程序里出现好几条验证码，该怎么处理？",
+      "kind": "paraphrase",
+      "intent_family": null,
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E1ef4bc18198dcbf4"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E1ef4bc18198dcbf4": 2,
+        "Ebe7f1d582187201e": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The multiple-token recovery branch is direct; the binding procedure supports completing the corrected connection."
+    },
+    {
+      "id": "N01",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "每个二级单位最多可以托管多少台服务器？",
+      "kind": "unanswerable",
+      "intent_family": null,
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "N02",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "VPN的会话多久会自动断开？",
+      "kind": "unanswerable",
+      "intent_family": null,
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "C01",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "我登不上去，怎么处理？",
+      "kind": "clarification",
+      "intent_family": null,
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "EN01",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "Our hosted server has a new administrator. Do we need to notify the network center?",
+      "kind": "cross_language",
+      "intent_family": "hosting-contact-change",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E55ffb197152b5c29"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E55ffb197152b5c29": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The contact-change notification clause directly answers this change event; initial-application fields are not the change procedure."
+    },
+    {
+      "id": "EN02",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "How often must the unit inspect its hosted server's operating status?",
+      "kind": "cross_language",
+      "intent_family": "hosting-monthly-check",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E19e0e8c7519a07ce"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E19e0e8c7519a07ce": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The explicit monthly inspection frequency answers the question. Generic security measures do not establish that frequency."
+    },
+    {
+      "id": "EN03",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "Does the selected policy currently charge for server hosting?",
+      "kind": "cross_language",
+      "intent_family": "hosting-cost",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E79cb51b9702b9c76"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E79cb51b9702b9c76": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The selected hosting-fee clause is the only direct fee statement."
+    },
+    {
+      "id": "EN04",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "Who is responsible for software licenses on a hosted server?",
+      "kind": "cross_language",
+      "intent_family": "hosting-software-license",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ebcf2dfca78dd756d"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ebcf2dfca78dd756d": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The software-license responsibility clause answers the requested legal-role allocation; generic management duties are insufficient."
+    },
+    {
+      "id": "EN05",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "We want to place a departmental server in the university machine room. What staff and equipment details must the application contain?",
+      "kind": "cross_language",
+      "intent_family": "hosting-materials",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ef86ca3166a00363f": 2,
+        "E97caa022485aea1e": 2,
+        "Ef71c6427acbfbd57": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Personnel and equipment declarations directly answer preparation; rack/rail/environment eligibility is useful preparation context. Change-notification rules do not describe initial application fields."
+    },
+    {
+      "id": "EN06",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "Must I install a VPN client to read university library resources from off campus?",
+      "kind": "cross_language",
+      "intent_family": "vpn-browser-library",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E961cc646824c8291"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E961cc646824c8291": 2,
+        "E1f85844cc7c2ac3e": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The browser option directly disproves mandatory client installation; desktop-client guidance provides the applicable alternative. Mobile-specific steps are not assumed."
+    },
+    {
+      "id": "EN07",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "Which app and authentication method should staff use for the university VPN on an iPhone?",
+      "kind": "cross_language",
+      "intent_family": "vpn-mobile-login",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E7f2154edab6d920a"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E7f2154edab6d920a": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Only the mobile aTrust/CAS instructions answer the stated platform. Desktop and local-password token branches must not be substituted."
+    },
+    {
+      "id": "EN08",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "I deleted the VPN token configuration. Can I just scan the QR code again, or must the old binding be removed first?",
+      "kind": "cross_language",
+      "intent_family": "vpn-deleted-token",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Eb1b4edc07c3a39c1",
+        "Ebe7f1d582187201e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Eb1b4edc07c3a39c1": 2,
+        "Ebe7f1d582187201e": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Deleted-binding recovery is direct; the initial procedure supports the subsequent rebind. Existing mandatory IDs are inherited unchanged even when their relevance is supplementary."
+    },
+    {
+      "id": "EN09",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "Can a forgotten VPN local-login password be recovered through the forgot-password option?",
+      "kind": "cross_language",
+      "intent_family": "vpn-password-reset",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E05fde5a3f948cb4c"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E05fde5a3f948cb4c": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The local-login password reset rule is direct. CAS and second-factor setup answer different authentication problems."
+    },
+    {
+      "id": "EN10",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "The VPN connects but one campus website is inaccessible. How do I collect diagnostic information?",
+      "kind": "cross_language",
+      "intent_family": "vpn-resource-diagnostic",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E5095ba6d6ccb76b3"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E5095ba6d6ccb76b3": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "A single inaccessible campus resource requires the resource-specific diagnostic procedure. Generic client failure and setup branches are different conditions."
+    },
+    {
+      "id": "MX01",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "托管 server 换了 administrator，需要通知 network center 吗？",
+      "kind": "mixed_language",
+      "intent_family": "hosting-contact-change",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E55ffb197152b5c29"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E55ffb197152b5c29": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The contact-change notification clause directly answers this change event; initial-application fields are not the change procedure."
+    },
+    {
+      "id": "MX02",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "Hosted server 的运行状态 inspection 至少多久做一次？",
+      "kind": "mixed_language",
+      "intent_family": "hosting-monthly-check",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E19e0e8c7519a07ce"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E19e0e8c7519a07ce": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The explicit monthly inspection frequency answers the question. Generic security measures do not establish that frequency."
+    },
+    {
+      "id": "MX03",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "部门要申请 server hosting，staff contacts 和 hardware specifications 需要提供什么？",
+      "kind": "mixed_language",
+      "intent_family": "hosting-materials",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ef86ca3166a00363f": 2,
+        "E97caa022485aea1e": 2,
+        "Ef71c6427acbfbd57": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Personnel and equipment declarations directly answer preparation; rack/rail/environment eligibility is useful preparation context. Change-notification rules do not describe initial application fields."
+    },
+    {
+      "id": "MX04",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "iPhone 上的 aTrust 应该选 CAS 还是别的 login 方式？",
+      "kind": "mixed_language",
+      "intent_family": "vpn-mobile-login",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E7f2154edab6d920a"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E7f2154edab6d920a": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Only the mobile aTrust/CAS instructions answer the stated platform. Desktop and local-password token branches must not be substituted."
+    },
+    {
+      "id": "MX05",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "VPN token configuration 被误删了，rebind 前要先找谁解除旧绑定？",
+      "kind": "mixed_language",
+      "intent_family": "vpn-deleted-token",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Eb1b4edc07c3a39c1",
+        "Ebe7f1d582187201e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Eb1b4edc07c3a39c1": 2,
+        "Ebe7f1d582187201e": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Deleted-binding recovery is direct; the initial procedure supports the subsequent rebind. Existing mandatory IDs are inherited unchanged even when their relevance is supplementary."
+    },
+    {
+      "id": "MX06",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "VPN connected 但一个 campus website 打不开，怎么做 diagnosis？",
+      "kind": "mixed_language",
+      "intent_family": "vpn-resource-diagnostic",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E5095ba6d6ccb76b3"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E5095ba6d6ccb76b3": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "A single inaccessible campus resource requires the resource-specific diagnostic procedure. Generic client failure and setup branches are different conditions."
+    },
+    {
+      "id": "EN-N01",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "How many working days does a server hosting application take to approve?",
+      "kind": "unanswerable",
+      "intent_family": "hosting-duration-absent",
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "MX-N01",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "VPN session timeout 是多少分钟？",
+      "kind": "unanswerable",
+      "intent_family": "vpn-timeout-absent",
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "EN-C01",
+      "split": "gdut_development",
+      "corpus": "gdut",
+      "question": "I cannot log in. What should I do?",
+      "kind": "clarification",
+      "intent_family": "login-ambiguous",
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "EX01",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "代码 `VPN-101` 对应什么问题？",
+      "kind": "exact_string",
+      "intent_family": "vpn-code",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ec0ec410c6d4d5ce7"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ec0ec410c6d4d5ce7": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX02",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "代码 `VPN-1101` 对应什么问题？",
+      "kind": "exact_string",
+      "intent_family": "vpn-code",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E7789294356e049dd"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E7789294356e049dd": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX03",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "工单 `SRV-042` 目前因什么原因等待？",
+      "kind": "exact_string",
+      "intent_family": "ticket-id",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E7163c4c56929f75e"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E7163c4c56929f75e": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX04",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "工单 `SRV-0420` 目前因什么原因等待？",
+      "kind": "exact_string",
+      "intent_family": "ticket-id",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E8b331d5e0a9f6ccd"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E8b331d5e0a9f6ccd": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX05",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "客户端 `aTrust` 使用哪类账号？",
+      "kind": "exact_string",
+      "intent_family": "client-name",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E5ccc669032fad983"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E5ccc669032fad983": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX06",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "客户端 `aTrustPlus` 使用哪类账号？",
+      "kind": "exact_string",
+      "intent_family": "client-name",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ea88895f31f4f3934"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ea88895f31f4f3934": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX07",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "认证方式 `CAS` 使用什么账号？",
+      "kind": "exact_string",
+      "intent_family": "login-method",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E1d08d324eff9c56a"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E1d08d324eff9c56a": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX08",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "认证方式 `CAS-LOCAL` 使用什么账号？",
+      "kind": "exact_string",
+      "intent_family": "login-method",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E18f74bd21e786aa8"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E18f74bd21e786aa8": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX09",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "API 字段 `AuthX` 存放什么？请严格区分大小写。",
+      "kind": "exact_string",
+      "intent_family": "field-case",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ebad7f669322a8571"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ebad7f669322a8571": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX10",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "API 字段 `authx` 存放什么？请严格区分大小写。",
+      "kind": "exact_string",
+      "intent_family": "field-case",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ed371f298aa3761fa"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ed371f298aa3761fa": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX11",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "表单 `RES-07` 用来申请什么？",
+      "kind": "exact_string",
+      "intent_family": "form-id",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Eb6f69168186cdb14"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Eb6f69168186cdb14": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "EX12",
+      "split": "exact_development",
+      "corpus": "exact",
+      "question": "表单 `RES-70` 用来申请什么？",
+      "kind": "exact_string",
+      "intent_family": "form-id",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E59f76c7aa2291ac7"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E59f76c7aa2291ac7": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Exact literal lookup: other identifiers, prefixes, case variants and undocumented client/method associations are irrelevant unless the query explicitly requests those entities."
+    },
+    {
+      "id": "R2C-CN01",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "服务器放到网络中心托管后，我们单位是否仍负责安全管理、补丁更新和重要数据备份？",
+      "kind": "paraphrase",
+      "intent_family": "hosting-security-duties",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Eab1c09d1ad2ff0bc",
+        "Ed1d47d0f77cb8b53"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Eab1c09d1ad2ff0bc": 2,
+        "Ed1d47d0f77cb8b53": 2,
+        "E19e0e8c7519a07ce": 1,
+        "E3a9c946684872d3f": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Unit responsibility and concrete security measures are direct; maintenance ownership and center-required protection software clarify the applicable division of duties."
+    },
+    {
+      "id": "R2C-CN02",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "网络中心的托管支持只包括机柜和供电吗，IP 地址分配与远程访问方式是否也包括？",
+      "kind": "paraphrase",
+      "intent_family": "hosting-provisioning",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E1058049b819f37dc": 2,
+        "E2cbe26df22fdea11": 2,
+        "Ec90932e1bd116df0": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Physical and IP/remote-access services are direct; the remote-first maintenance rule gives useful operational context without adding a service guarantee."
+    },
+    {
+      "id": "R2C-CN03",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "一台托管服务器长期闲置、已经脱离管理，网络中心有权停止给它提供网络服务吗？",
+      "kind": "paraphrase",
+      "intent_family": "hosting-idle-disconnection",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E0f4cc4641507330f"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E0f4cc4641507330f": 2,
+        "E55ffb197152b5c29": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Idle/unmanaged-server shutdown authority is direct; notifying the center when a server is unused is applicable supplementary handling context."
+    },
+    {
+      "id": "R2C-EN01",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "If voltage is unstable and the hosted server's administrator cannot be reached, may the network center shut it down to protect hardware and data?",
+      "kind": "cross_language",
+      "intent_family": "hosting-emergency-shutdown",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E494aabb1106f6ada"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E494aabb1106f6ada": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The emergency-shutdown clause directly states the special circumstances and unreachable-administrator condition. Unrelated liability exclusions are not equivalent authority."
+    },
+    {
+      "id": "R2C-EN02",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "Can the network center require monitoring and host security software on a server placed in its hosting facility?",
+      "kind": "cross_language",
+      "intent_family": "hosting-security-software",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E3a9c946684872d3f"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E3a9c946684872d3f": 2,
+        "Eab1c09d1ad2ff0bc": 1,
+        "Ed1d47d0f77cb8b53": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Center-required monitoring/security software is direct; retained unit responsibility and security measures are applicable supplementary context."
+    },
+    {
+      "id": "R2C-EN03",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "May our team choose any rack position for a hosted server, and are there requirements for power and network cable installation?",
+      "kind": "cross_language",
+      "intent_family": "hosting-rack-placement",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E69ea9879663c490c"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E69ea9879663c490c": 2,
+        "Ef71c6427acbfbd57": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Assigned placement and cable installation are direct; rack/rail/environment compatibility is an applicable installation prerequisite."
+    },
+    {
+      "id": "R2C-MX01",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "托管的 server，network center 会提供 UPS 和 IP allocation 吗？",
+      "kind": "mixed_language",
+      "intent_family": "hosting-provisioning",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "E1058049b819f37dc": 2,
+        "E2cbe26df22fdea11": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "UPS and IP allocation are directly covered by the two provision clauses. Extra remote-maintenance instructions are outside this narrower question."
+    },
+    {
+      "id": "R2C-MX02",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "server 已经托管后，patching 和重要数据 backup 还归我们 unit 管吗？",
+      "kind": "mixed_language",
+      "intent_family": "hosting-security-duties",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Eab1c09d1ad2ff0bc",
+        "Ed1d47d0f77cb8b53"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Eab1c09d1ad2ff0bc": 2,
+        "Ed1d47d0f77cb8b53": 2,
+        "E19e0e8c7519a07ce": 1,
+        "E3a9c946684872d3f": 1
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "Unit responsibility and concrete security measures are direct; maintenance ownership and center-required protection software clarify the applicable division of duties."
+    },
+    {
+      "id": "R2C-N01",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "托管服务器的重要数据备份需要保留多少天？",
+      "kind": "unanswerable",
+      "intent_family": "hosting-backup-retention-absent",
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "R2C-C01",
+      "split": "gdut_validation",
+      "corpus": "gdut",
+      "question": "托管服务器出了点状况，接下来怎么办？",
+      "kind": "clarification",
+      "intent_family": "hosting-problem-unspecified",
+      "status": "not_applicable",
+      "required_evidence_ids": [],
+      "review_scope": "entire_corpus",
+      "grades": {},
+      "other_reviewed_grade": null,
+      "unjudged_evidence_ids": [
+        "Ef71c6427acbfbd57",
+        "E5e4b6ad1c1ca29f8",
+        "E1e1705db2617e59d",
+        "E7615475581f8cad0",
+        "Ef86ca3166a00363f",
+        "E97caa022485aea1e",
+        "Eab1c09d1ad2ff0bc",
+        "Ebcf2dfca78dd756d",
+        "E55ffb197152b5c29",
+        "E55e4ee2e32b42aa7",
+        "E1058049b819f37dc",
+        "E2cbe26df22fdea11",
+        "Efa036f90be587914",
+        "E69ea9879663c490c",
+        "Ec90932e1bd116df0",
+        "E4116d94bb6684b48",
+        "E19e0e8c7519a07ce",
+        "Ed1d47d0f77cb8b53",
+        "E3a9c946684872d3f",
+        "E0f4cc4641507330f",
+        "E494aabb1106f6ada",
+        "E79cb51b9702b9c76",
+        "E35c3fef330df38f6",
+        "E6c5903c38eac94ef",
+        "E961cc646824c8291",
+        "E1f85844cc7c2ac3e",
+        "E7f2154edab6d920a",
+        "Ebe7f1d582187201e",
+        "E05fde5a3f948cb4c",
+        "E113c8d112037327a",
+        "E5095ba6d6ccb76b3",
+        "Eb1b4edc07c3a39c1",
+        "E1ef4bc18198dcbf4"
+      ],
+      "rationale": "No answerable reference set: retrieval metrics are N/A, not automatically perfect or zero. Clarification/refusal behavior is not evaluated."
+    },
+    {
+      "id": "R2C-EX01",
+      "split": "exact_validation",
+      "corpus": "exact",
+      "question": "排查时需要 trace identifier，我应读取 `authx`，还是把它当作一次性身份凭据？",
+      "kind": "exact_string",
+      "intent_family": "field-case",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ed371f298aa3761fa"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ed371f298aa3761fa": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The literal lowercase field is the target. The authorization field with different case is a confusable entity, not a second requested entity."
+    },
+    {
+      "id": "R2C-EX02",
+      "split": "exact_validation",
+      "corpus": "exact",
+      "question": "`aTrustPlus` 的演示资源访问应给 visitor account，还是单位统一账号？",
+      "kind": "exact_string",
+      "intent_family": "client-name",
+      "status": "answerable",
+      "required_evidence_ids": [
+        "Ea88895f31f4f3934"
+      ],
+      "review_scope": "entire_corpus",
+      "grades": {
+        "Ea88895f31f4f3934": 2
+      },
+      "other_reviewed_grade": 0,
+      "unjudged_evidence_ids": [],
+      "rationale": "The literal aTrustPlus client and its visitor account are the target; the employee client is a confusable different entity."
+    }
+  ]
+}

@@ -3,7 +3,8 @@
 Updated: 2026-10-29. The learner selected a local service plus browser UI and
 delegated its design/implementation to the AI Agent. UI1-UI3 are implemented;
 UI4 retains learner experience review. No real model API or Git commit was made.
-RAG and enterprise enhancements remain deferred. The client comparison below
+The opt-in R1 local knowledge mode is now implemented; other enterprise
+enhancements remain deferred. See [RAG operation and verification](rag-local-baseline.md). The client comparison below
 records alternatives rather than an outstanding technology selection.
 
 ## Objective and Delivery Boundary

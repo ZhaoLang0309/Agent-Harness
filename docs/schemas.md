@@ -507,3 +507,21 @@ All 311 offline tests pass. Coverage includes SDK normalization through the adap
 The helper returns a response, that attempt's adapter elapsed time, and attempt number on success; it returns `None` on cooperative cancellation. `run_agent()` turns that cancellation into its existing outcome, or increments response counters and usage before emitting the successful response event. Each step resets retry state. Histories and tool declarations are reused within a step, and tool execution stays outside the retry loop. Failed attempts consume neither the logical step budget nor response usage coverage. Session version 1 and `AgentRun` remain unchanged. Model request/response/failure events add a defaulted `attempt=1`; `ModelRetryEvent` carries `run_id`, `step`, the failed `attempt`, `delay_seconds`, and fixed `kind="model_retry"`. This event describes a plan and does not guarantee another dispatch.
 
 Offline checks cover zero-retry initial dispatch, retry exhaustion and last-exception propagation, per-step resets, capped delays, signal-aware cancellation, actual local SIGINT delivery, unchanged retry inputs, exactly-once prior tool execution, response-only usage, and matching stderr/JSONL attempts. The policy does not implement jitter, Retry-After, or cancellation of an active synchronous model call.
+
+## Grounded UI Results
+
+The MLX knowledge path adds application-level validation after the existing
+runtime completes. `rag.answer.GroundedAnswer` requires `status` (`answered` or
+`insufficient_evidence`), nonblank `answer`, unique `citations`, and
+`missing_information`. Answered results require citations and no unresolved gaps;
+insufficient results require explicit gaps. Every listed/inline evidence ID must
+belong to the current admitted reference set. Invalid output is not published or
+saved and does not trigger a retry. This is structural/ID validation, not semantic
+entailment. Runtime events still describe the model loop; application validation
+can fail after a runtime completed event.
+
+Knowledge session version 1 retains its retrieval snapshots and adds an optional
+`structured_answer` per turn. The UI stores the validated object alongside the
+readable conversation answer. Structured conversations have a separate storage
+scope; ordinary runtime `AgentRun` and CLI session contracts are unchanged. See
+[the complete local RAG baseline](rag-baseline-pipeline.md).

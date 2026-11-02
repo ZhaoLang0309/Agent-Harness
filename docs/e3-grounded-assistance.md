@@ -3,10 +3,58 @@
 Updated: 2026-10-29. E1a requirements and E2a logical architecture are accepted.
 This document is the first core delivery-slice proposal for learner review.
 E3 remains open. W1/W2 semantics below are accepted; W3 comparison is authorized,
-but no framework/product is selected. No business code, model API calls,
-benchmark execution or Git commit is authorized.
+and the narrow GDUT-based R1 implementation is delivered for learner review.
+No full pipeline framework or hosted product is selected. Real model API calls,
+broad benchmark execution and Git commits remain unauthorized.
 
-## Scheduling Update: Deferred Phase 2
+## Current Narrow Slice
+
+The learner explicitly resumed one local grounded-answer requirement and accepted
+its Chinese sample batch on 2026-10-29. See [the active local baseline](rag-local-baseline.md)
+for the selected four-page GDUT policy/procedure/FAQ bundle, initial question
+specifications, engineering cases and auxiliary CMRC2018 IDs. Source selection
+and R1 design are accepted: structural evidence units, BM25S/jieba search mode,
+and per-run reference integration. Concrete extraction/settings are now recorded with the implementation. The learner required
+enterprise document types to drive the baseline; CMRC is no longer the primary
+business corpus. The earlier encyclopedia-driven proposal was withdrawn; the new GDUT-based
+lexical baseline is accepted and implemented after explicit learner assignment.
+R1 is implemented with BM25S/jieba, 33 evidence units, transient request data,
+and browser source cards. Versions/settings and offline verification are recorded
+in the active baseline. Real model effectiveness remains unverified. The broader proposals below remain background rather than an
+all-at-once implementation gate. UI4 keeps its separate experience-review record.
+
+On 2026-10-30 the R1 audit fixed external-cancellation source status. R2a now
+records 25 development queries and stage-level diagnostics; complete evidence
+admission is 20/21 answerable cases. The learner accepted the R2b local resource
+and multilingual/exact-string experiment contract, with BGE-M3 dense as the
+first experimental candidate. R2b is complete: the hook rewrite blocker is fixed,
+all ten files from the pinned BAAI ModelScope source match the canonical artifact,
+and the CPU FP32 experiment passes local resource gates (peak RSS 2.01 GiB,
+warm p95 55.54 ms). English complete admission improves 4/10 -> 10/10 and mixed
+5/6 -> 6/6; P02 and strict case-sensitive identifiers remain unresolved. No
+production retrieval strategy has changed; see the active baseline for case-level
+results and the next review. Broader I2 work remains open. R2c scope is accepted:
+fixed BM25/BGE RRF with route windows 8/8 and 16/16 under the unchanged output
+budget and resource limits. Its input/recipe freeze is delivered with 12 new
+annotated same-corpus queries and preserved R2b inputs. Pure standard fusion and
+immutable trace records are delivered with 14 synthetic checks. Retriever
+composition now adds one-pass context/diagnostics, corpus and budget validation,
+error propagation and cooperative cancellation, covered by 23 additional checks.
+The frozen four-configuration experiment is now complete: hybrid new GDUT
+coverage is 8/8 versus dense 7/8, within resource limits. P02 remains outside
+top-8 at fused ranks 9/17 for RRF16 despite complete candidate coverage, and EX10
+remains a tied-score case-sensitive failure. Experiment delivery is complete;
+production promotion is unapproved. Model reranking, strict-match routing and
+UI integration remain separate work. See the active R2c results before the next
+bounded ranking-quality review.
+
+## Earlier Scheduling Update: Deferred Phase 2
+
+The focused R2c metric follow-up adds [versioned relevance and evaluation semantics](rag-retrieval-evaluation.md),
+with real non-LLM Ragas ID metrics over saved reports. It distinguishes candidate
+coverage, ordering and admitted context without rerunning retrieval or generation.
+Relevance labels are post-hoc assistant judgments pending learner review; this
+does not complete I2, resume P13 or establish answer quality.
 
 The learner accepted a basic UI Agent before enterprise enhancements on
 2026-10-29. This RAG/context proposal and W3 framework comparison are paused,
@@ -296,12 +344,11 @@ proposed, not executed or blanket authorization to install all four candidates.
 
 ## Remaining E3 Decisions
 
-W1/W2 logical semantics and the embedded default above are accepted. W3 comparison
-continues between LlamaIndex and Haystack; its evidence and trade-offs must be
-reviewed before selecting a framework. Corpus
-language, concrete datasets, serialization and numeric budgets remain open.
-After selection, refine concrete files/helpers, test commands, task size/order
-and the development assignment.
+W1/W2 logical semantics and the embedded default above are accepted. The broad
+framework survey is background; no LlamaIndex/Haystack selection is required to
+review R1. The active baseline now records Chinese GDUT material, a local text
+manifest, BM25S/jieba, budgets, code and offline verification. Review that working
+slice before assigning an upgrade; broader enterprise capabilities remain deferred.
 
 E3 stays open until the planning deliverables are reviewed. E2a completion does
 not authorize implementation, real-model/benchmark execution or Git commits.

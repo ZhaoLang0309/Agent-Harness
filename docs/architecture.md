@@ -12,6 +12,14 @@ The synchronous and async Python runtimes share runtime_controller.RunController
 
 ## Reading Order
 
+The opt-in [local RAG baseline](rag-baseline-pipeline.md) assembles MLX models and
+embedded Chroma in `rag.local.local_pipeline`. `RAGPipeline` reuses existing
+BM25/RRF/context packing and adds full-candidate reranking. The composition
+context owns model lifetime; UI shutdown joins the active worker before releasing
+models. `Knowledge` is the shared prepare/corpus boundary consumed by the UI.
+Grounded-answer validation and session envelopes remain application concerns;
+the Agent runtime does not acquire model-specific or database responsibilities.
+
 Applications start with the supported exports in agent_harness.__init__. The two
 drivers delegate state decisions to runtime_controller.RunController. Each run
 uses a structural registry snapshot for both declarations and dispatch. CLI

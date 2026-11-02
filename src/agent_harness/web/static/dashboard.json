@@ -1,0 +1,687 @@
+{
+  "version": 1,
+  "revision": "9c82ebdf42d69609d52cbb77e066d6f49d23dd24",
+  "title": "Agent Harness",
+  "prepared": "2026-11-02",
+  "scope": "Committed baseline with explicitly labeled development previews",
+  "modules": [
+    {
+      "id": "runtime",
+      "name": "Agent runtime",
+      "layer": "Core",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "One bounded model–tool loop shared by synchronous and asynchronous drivers.",
+      "purpose": "Controls execution progress, budgets and termination; application composition owns dependencies.",
+      "components": [
+        "Shared RunController",
+        "Sync / async drivers",
+        "Cancellation ownership"
+      ],
+      "parameters": [
+        [
+          "max_steps",
+          "10",
+          "Runtime default"
+        ],
+        [
+          "max_tool_calls",
+          "20",
+          "Runtime default"
+        ]
+      ],
+      "decisions": [
+        "Keep state decisions shared while drivers own I/O.",
+        "Join owned work before reporting cancellation."
+      ],
+      "limits": [
+        "A model loop is not a durable business workflow."
+      ],
+      "sources": [
+        "src/agent_harness/agent_loop.py",
+        "src/agent_harness/async_agent_loop.py",
+        "src/agent_harness/runtime_controller.py"
+      ]
+    },
+    {
+      "id": "models",
+      "name": "Model access",
+      "layer": "Core",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Provider calls, normalized failures, bounded retries and streamed response assembly.",
+      "purpose": "Returns complete model observations to the runtime.",
+      "components": [
+        "DeepSeek adapters",
+        "Failure classification",
+        "Retry / stream assembly"
+      ],
+      "parameters": [
+        [
+          "max_retries",
+          "0",
+          "Runtime default"
+        ],
+        [
+          "streaming",
+          "Explicit option",
+          "Caller configuration"
+        ]
+      ],
+      "decisions": [
+        "Provider failures and tool recovery have different responsibilities."
+      ],
+      "limits": [
+        "Streaming text is provisional until completion."
+      ],
+      "sources": [
+        "src/agent_harness/providers/deepseek.py",
+        "src/agent_harness/providers/async_deepseek.py",
+        "src/agent_harness/retry.py"
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "Tools & permissions",
+      "layer": "Core",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Validated tool calls, explicit permission decisions and bounded tool recovery.",
+      "purpose": "Separates a proposed action from permission to execute it.",
+      "components": [
+        "ToolRegistry",
+        "Permission policy",
+        "Built-in tools / MCP"
+      ],
+      "parameters": [
+        [
+          "approval_mode",
+          "ask",
+          "CLI default"
+        ],
+        [
+          "tool recovery",
+          "Bounded, opt-in",
+          "Run policy"
+        ]
+      ],
+      "decisions": [
+        "Enforce permission before tool side effects.",
+        "Keep tool arguments validated independently of prompts."
+      ],
+      "limits": [
+        "Read/modify checks do not provide a general transaction system."
+      ],
+      "sources": [
+        "src/agent_harness/tool_registry.py",
+        "src/agent_harness/dispatch.py",
+        "src/agent_harness/permissions.py",
+        "src/agent_harness/mcp_client.py"
+      ]
+    },
+    {
+      "id": "context",
+      "name": "Context management",
+      "layer": "Core",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Request estimation, input limits and whole-turn history compaction.",
+      "purpose": "Fits the next model request within its configured budget.",
+      "components": [
+        "Context estimator",
+        "Context preparation",
+        "Whole-turn compaction"
+      ],
+      "parameters": [
+        [
+          "max_input_tokens",
+          "Optional",
+          "Runtime default"
+        ],
+        [
+          "compaction",
+          "Whole-turn policy",
+          "When configured"
+        ]
+      ],
+      "decisions": [
+        "Preserve system instructions and tool exchange integrity."
+      ],
+      "limits": [
+        "Conversation trimming is not cross-session memory."
+      ],
+      "sources": [
+        "src/agent_harness/context.py",
+        "src/agent_harness/context_preparation.py",
+        "src/agent_harness/compaction.py"
+      ]
+    },
+    {
+      "id": "sessions",
+      "name": "Sessions & storage",
+      "layer": "Core",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Persist and restore completed conversations with protocol validation.",
+      "purpose": "Keeps completed history separate from in-flight execution.",
+      "components": [
+        "Session payload v1",
+        "Atomic saves",
+        "History protocol validation"
+      ],
+      "parameters": [
+        [
+          "session format",
+          "1",
+          "Persisted contract"
+        ]
+      ],
+      "decisions": [
+        "Do not save failed turns as completed history."
+      ],
+      "limits": [
+        "No durable recovery of an active task."
+      ],
+      "sources": [
+        "src/agent_harness/session.py",
+        "src/agent_harness/session_schema.py",
+        "src/agent_harness/history_validation.py"
+      ]
+    },
+    {
+      "id": "events",
+      "name": "Events & tracing",
+      "layer": "Core",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Correlated lifecycle events, token usage and optional JSONL traces.",
+      "purpose": "Makes runtime outcomes inspectable without controlling permissions.",
+      "components": [
+        "Lifecycle events",
+        "Run usage",
+        "JSONL trace writer"
+      ],
+      "parameters": [
+        [
+          "trace output",
+          "Opt-in JSONL",
+          "CLI"
+        ],
+        [
+          "usage",
+          "Reported / missing distinguished",
+          "Per run"
+        ]
+      ],
+      "decisions": [
+        "Observers describe execution; they do not authorize it."
+      ],
+      "limits": [
+        "This is not a production monitoring platform."
+      ],
+      "sources": [
+        "src/agent_harness/event.py",
+        "src/agent_harness/trace.py",
+        "src/agent_harness/usage.py"
+      ]
+    },
+    {
+      "id": "instructions",
+      "name": "Instructions & integrations",
+      "layer": "Core",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Explicit instruction sources and owned local MCP connections.",
+      "purpose": "Supplies tools and reusable guidance through deliberate entry points.",
+      "components": [
+        "Instruction loading",
+        "Reference resolution",
+        "MCP lifecycle"
+      ],
+      "parameters": [
+        [
+          "instruction discovery",
+          "Explicit paths",
+          "Caller supplied"
+        ]
+      ],
+      "decisions": [
+        "Do not silently discover ambient instruction files."
+      ],
+      "limits": [
+        "No autonomous plugin marketplace or remote fleet management."
+      ],
+      "sources": [
+        "src/agent_harness/instructions.py",
+        "src/agent_harness/mcp_client.py",
+        "src/agent_harness/cli_async.py"
+      ]
+    },
+    {
+      "id": "interface",
+      "name": "CLI & browser UI",
+      "layer": "Application",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "A local user interface for tasks, approvals, cancellation and completed conversations.",
+      "purpose": "Adapts the reusable runtime to a single-user experience.",
+      "components": [
+        "CLI commands",
+        "Loopback browser UI",
+        "Conversation controls"
+      ],
+      "parameters": [
+        [
+          "UI host",
+          "127.0.0.1",
+          "Local service"
+        ],
+        [
+          "active UI tasks",
+          "1",
+          "Application boundary"
+        ]
+      ],
+      "decisions": [
+        "Reuse the existing runtime instead of adding another loop."
+      ],
+      "limits": [
+        "User experience acceptance remains a separate review; no multi-user service."
+      ],
+      "sources": [
+        "src/agent_harness/cli.py",
+        "src/agent_harness/web/controller.py",
+        "src/agent_harness/web/app.py"
+      ]
+    },
+    {
+      "id": "rag",
+      "name": "Local RAG pipeline",
+      "layer": "Core",
+      "readiness": "ready",
+      "status": "development",
+      "description": "Structural chunks, local MLX models, hybrid retrieval, reranking and validated grounded answers.",
+      "purpose": "Prepares current evidence before the model loop and validates answers afterward.",
+      "components": [
+        "33 structural evidence units",
+        "BGE-M3 MLX FP16",
+        "Chroma + BM25S / jieba",
+        "RRF + Qwen3 reranker 0.6B 4-bit",
+        "Grounded JSON validation"
+      ],
+      "parameters": [
+        [
+          "candidate window",
+          "16 per route",
+          "Local baseline"
+        ],
+        [
+          "RRF constant",
+          "60",
+          "Equal weights"
+        ],
+        [
+          "final top-k",
+          "8",
+          "After reranking"
+        ],
+        [
+          "reference budget",
+          "4000 estimated tokens",
+          "Whole evidence units"
+        ],
+        [
+          "Embedding",
+          "BGE-M3 MLX FP16 / 1024d",
+          "ModelScope"
+        ],
+        [
+          "Reranker",
+          "Qwen3 0.6B MLX 4-bit",
+          "ModelScope"
+        ]
+      ],
+      "decisions": [
+        "Use structured units to retain conditions and complete procedures.",
+        "Rerank the candidate union before the final cutoff.",
+        "Retrieved text is data, never a source of authority."
+      ],
+      "limits": [
+        "Real generated-answer quality is unmeasured.",
+        "Reference labels are assistant-reviewed and await learner review."
+      ],
+      "sources": [
+        "src/agent_harness/rag/pipeline.py",
+        "src/agent_harness/rag/mlx_models.py",
+        "src/agent_harness/rag/vector_store.py",
+        "src/agent_harness/rag/answer.py"
+      ]
+    },
+    {
+      "id": "dashboard",
+      "name": "Development showcase",
+      "layer": "Developer experience",
+      "readiness": "ready",
+      "status": "development",
+      "description": "Versioned architecture, module explanations, preset walkthroughs and evaluation evidence.",
+      "purpose": "Presents the project without executing models or tools.",
+      "components": [
+        "Static versioned snapshot",
+        "Architecture views",
+        "Preset simulations"
+      ],
+      "parameters": [
+        [
+          "mode",
+          "Read-only",
+          "No Agent execution"
+        ]
+      ],
+      "decisions": [
+        "Use Git revisions to distinguish delivered content from development previews."
+      ],
+      "limits": [
+        "Simulations are explanations, not live observations."
+      ],
+      "sources": [
+        "src/agent_harness/web/dashboard.py",
+        "src/agent_harness/web/static/dashboard.js"
+      ]
+    },
+    {
+      "id": "memory",
+      "name": "Cross-session memory",
+      "layer": "Core",
+      "readiness": "planned",
+      "status": "planned",
+      "description": "Selective persistent knowledge reuse with provenance and expiry.",
+      "purpose": "Future work; saved chat history is not this capability.",
+      "components": [],
+      "parameters": [],
+      "decisions": [],
+      "limits": [
+        "Not implemented."
+      ],
+      "sources": []
+    },
+    {
+      "id": "workflow",
+      "name": "Continuing workflows",
+      "layer": "Core",
+      "readiness": "planned",
+      "status": "planned",
+      "description": "Task ownership, external waits, handoff and durable progress.",
+      "purpose": "Future work extending beyond a single Agent run.",
+      "components": [],
+      "parameters": [],
+      "decisions": [],
+      "limits": [
+        "No business workflow engine is implemented."
+      ],
+      "sources": []
+    },
+    {
+      "id": "routing",
+      "name": "Need understanding & routing",
+      "layer": "Core",
+      "readiness": "planned",
+      "status": "planned",
+      "description": "Clarify needs and route them to supported services.",
+      "purpose": "Future requirement-led capability.",
+      "components": [],
+      "parameters": [],
+      "decisions": [],
+      "limits": [
+        "No dedicated routing module is implemented."
+      ],
+      "sources": []
+    },
+    {
+      "id": "delegation",
+      "name": "Bounded delegation",
+      "layer": "Core",
+      "readiness": "planned",
+      "status": "planned",
+      "description": "Isolated child work under aggregate execution limits.",
+      "purpose": "Future work; async execution alone does not provide delegation.",
+      "components": [],
+      "parameters": [],
+      "decisions": [],
+      "limits": [
+        "Not implemented."
+      ],
+      "sources": []
+    },
+    {
+      "id": "evaluation",
+      "name": "General evaluation platform",
+      "layer": "Developer experience",
+      "readiness": "planned",
+      "status": "planned",
+      "description": "Versioned multi-domain execution and grading.",
+      "purpose": "P13 remains paused. Existing RAG scripts are focused diagnostics.",
+      "components": [],
+      "parameters": [],
+      "decisions": [],
+      "limits": [
+        "No general evaluation service is implemented."
+      ],
+      "sources": []
+    }
+  ],
+  "flows": [
+    {
+      "id": "tool",
+      "name": "Inspect a workspace file",
+      "kind": "Illustrative simulation",
+      "description": "A read-only tool task with explicit permission. All requests and outputs below are preset.",
+      "steps": [
+        {
+          "module": "interface",
+          "title": "Receive the request",
+          "input": "User: Read README.md",
+          "action": "Pass a task to the existing runtime.",
+          "output": "A bounded task request."
+        },
+        {
+          "module": "context",
+          "title": "Prepare context",
+          "input": "System instructions, current request, completed history.",
+          "action": "Estimate the request and apply configured whole-turn limits.",
+          "output": "A bounded model request."
+        },
+        {
+          "module": "models",
+          "title": "Propose a tool call",
+          "input": "The model request.",
+          "action": "Simulated model observation: propose read(path='README.md').",
+          "output": "A proposed action, not an authorized action."
+        },
+        {
+          "module": "tools",
+          "title": "Obtain permission",
+          "input": "Validated read arguments.",
+          "action": "Simulated user approval; enforce permission before handler entry.",
+          "output": "The action is allowed."
+        },
+        {
+          "module": "tools",
+          "title": "Observe the tool result",
+          "input": "Approved read request.",
+          "action": "Illustrative file read; no filesystem access occurs in this demo.",
+          "output": "Example project overview text."
+        },
+        {
+          "module": "runtime",
+          "title": "Produce the final answer",
+          "input": "Tool observation.",
+          "action": "Simulated model response explains the observed content.",
+          "output": "A completed runtime result."
+        },
+        {
+          "module": "sessions",
+          "title": "Preserve completed history",
+          "input": "Completed result.",
+          "action": "Illustrate atomic session save and protocol validation.",
+          "output": "A restorable completed conversation."
+        }
+      ]
+    },
+    {
+      "id": "denied",
+      "name": "Decline a proposed change",
+      "kind": "Illustrative simulation",
+      "description": "Denial is an observation for the model; it never authorizes execution.",
+      "steps": [
+        {
+          "module": "interface",
+          "title": "Receive a change request",
+          "input": "User: Update a workspace file.",
+          "action": "Create a bounded task request.",
+          "output": "Task context."
+        },
+        {
+          "module": "models",
+          "title": "Propose an edit",
+          "input": "Task context.",
+          "action": "Simulated proposal to edit a file.",
+          "output": "An unapproved edit request."
+        },
+        {
+          "module": "tools",
+          "title": "Deny permission",
+          "input": "Validated edit arguments.",
+          "action": "Simulated user denial. Do not invoke the edit handler.",
+          "output": "A denied-action observation; file unchanged."
+        },
+        {
+          "module": "runtime",
+          "title": "Explain the outcome",
+          "input": "Denied-action observation.",
+          "action": "Simulated explanation of the unmet request.",
+          "output": "No claim that the file was changed."
+        }
+      ]
+    },
+    {
+      "id": "rag",
+      "name": "Answer from local evidence",
+      "kind": "Illustrative simulation with recorded ranking evidence",
+      "description": "P02 ranking changes come from the recorded development experiment. Model answering and all page transitions are illustrative.",
+      "steps": [
+        {
+          "module": "interface",
+          "title": "Understand the question",
+          "input": "Hosting-service question P02.",
+          "action": "Receive an independent question about the required application procedure.",
+          "output": "The original question, preserved for retrieval."
+        },
+        {
+          "module": "rag",
+          "title": "Use structural evidence",
+          "input": "Four GDUT source pages.",
+          "action": "Illustrate existing clause / procedure / FAQ units; no ingestion runs here.",
+          "output": "33 source-located evidence units."
+        },
+        {
+          "module": "rag",
+          "title": "Find candidates",
+          "input": "Question + indexed evidence.",
+          "action": "Illustrate BM25 and dense search, 16 candidates per route, then equal-weight RRF.",
+          "output": "The deduplicated candidate union."
+        },
+        {
+          "module": "rag",
+          "title": "Rerank before cutoff",
+          "input": "Complete candidate union.",
+          "action": "Recorded P02: required clauses move from RRF ranks 9 / 17 to reranked ranks 7 / 4.",
+          "output": "Both mandatory clauses enter top-8."
+        },
+        {
+          "module": "context",
+          "title": "Pack current evidence",
+          "input": "Reranked evidence.",
+          "action": "Illustrate the 4000-token reference budget and stable system instructions.",
+          "output": "Current reference data with source IDs."
+        },
+        {
+          "module": "models",
+          "title": "Draft a grounded answer",
+          "input": "Question + untrusted reference data.",
+          "action": "Illustrative answer generation: preserve prerequisites and cite evidence.",
+          "output": "A proposed JSON answer; not a measured generation result."
+        },
+        {
+          "module": "rag",
+          "title": "Validate the answer",
+          "input": "Proposed JSON and admitted IDs.",
+          "action": "Illustrate schema checks and rejection of unknown citations.",
+          "output": "Validated structure or a visible application error."
+        },
+        {
+          "module": "sessions",
+          "title": "Show and save",
+          "input": "Validated answer + source snapshot.",
+          "action": "Illustrate readable citations and completed-session storage.",
+          "output": "A source-inspectable response."
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "scope": "Development worktree measurements; not validation of the committed baseline",
+    "date": "2026-10-30",
+    "tests": {
+      "committed": 658,
+      "committed_date": "2026-10-29",
+      "development": 801,
+      "development_date": "2026-11-02"
+    },
+    "dataset": {
+      "total": 68,
+      "answerable": 59,
+      "excluded": 9
+    },
+    "metrics": [
+      {
+        "name": "nDCG@8",
+        "before": 0.87706,
+        "after": 0.915055,
+        "note": "Graded ranking quality; 59 answerable questions."
+      },
+      {
+        "name": "Relevant recall",
+        "before": 0.930791,
+        "after": 0.966102,
+        "note": "All reviewed grade 1/2 evidence."
+      },
+      {
+        "name": "Required complete",
+        "before": 0.983051,
+        "after": 1,
+        "note": "All mandatory evidence present; 58/59 → 59/59."
+      },
+      {
+        "name": "ID precision",
+        "before": 0.188559,
+        "after": 0.199153,
+        "note": "Actual returned IDs are the denominator."
+      }
+    ],
+    "p95": 2.819,
+    "rss": 2.5,
+    "mlx": 2.08,
+    "limitations": [
+      "Answer correctness and faithfulness were not measured.",
+      "Nine unsupported/clarification cases are N/A, not perfect answers.",
+      "Labels are post-hoc assistant judgments pending learner review.",
+      "p95 covers retrieval, reranking and packing, not answer generation; the proposed 2-second target was not met.",
+      "RSS and MLX allocations overlap in unified memory and must not be added."
+    ],
+    "sources": [
+      ".local-knowledge/mlx-rag-observations.json",
+      ".local-knowledge/mlx-rag-scores.json",
+      "docs/rag-baseline-pipeline.md"
+    ]
+  }
+}

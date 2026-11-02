@@ -1,6 +1,6 @@
 # Task Documents
 
-Start with [todo.md](todo.md) for the current checkpoint and next requirements/design task. Use [plan.md](plan.md) for direction and working agreements. The product is a three-layer enterprise general-purpose Harness: integrated core first, functional/business plugins second, enterprise adaptation third. E1/E2 reference reviews and E1a/E2a core requirements/logical architecture are complete; UI1-UI3 now deliver a local service/browser baseline; UI4 retains the learner experience review. The accepted route delivers that usable baseline first, then one enterprise enhancement at a time. E3 RAG/context selection and larger subsystem work are deferred.
+Start with [todo.md](todo.md) for the current checkpoint and next requirements/design task. Use [plan.md](plan.md) for direction and working agreements. The product is a three-layer enterprise general-purpose Harness: integrated core first, functional/business plugins second, enterprise adaptation third. E1/E2 reference reviews and E1a/E2a core requirements/logical architecture are complete; UI1-UI3 now deliver a local service/browser baseline; UI4 retains the learner experience review. The learner has now explicitly resumed one local Chinese RAG requirements/design slice after the UI commit. The accepted route delivers one enhancement at a time. Broad E3 framework surveys and larger subsystem work remain deferred.
 
 ## Ownership
 
@@ -14,6 +14,9 @@ Start with [todo.md](todo.md) for the current checkpoint and next requirements/d
 | [E2 reference architecture](../docs/e2-logical-architecture.md) | Accepted reference responsibilities, information ownership and example, with scope clarification | The learner accepts a reference-design change |
 | [E3 delivery strategy](../docs/e3-delivery-strategy.md) | Public/local environment comparison, capability coverage, proposed slices, and evidence limits | The learner reviews environment strategy and delivery scope |
 | [UI Agent baseline](../docs/ui-agent-baseline.md) | Implemented local browser scope, startup, ownership, acceptance evidence and remaining limits | UI delivery or learner experience review changes |
+| [Local Chinese RAG baseline](../docs/rag-local-baseline.md) | Implemented R1 operation/settings, selected GDUT sources, question specifications and verification limits; auxiliary CMRC manifest | The learner reviews this single grounded-answer slice |
+| [Complete local RAG pipeline](../docs/rag-baseline-pipeline.md) | MLX model selection/downloads, Chroma, hybrid retrieval/reranking, validated answers, UI startup and baseline measurements | The end-to-end baseline or its verification changes |
+| [Development showcase](../docs/development-dashboard.md) | Git-versioned presentation, module catalog, preset flow simulations, evidence and export procedure | The showcased implementation or its delivery status changes |
 | [E3 RAG/context slice](../docs/e3-grounded-assistance.md) | Deferred Phase 2 RAG/context scope, accepted decisions, W1-W8 dependencies, GA acceptance and evidence limits | A concrete enhancement is resumed after UI baseline acceptance |
 | [Chinese global outline](../docs/roadmap.zh-CN.md) | Chinese reading companion for the product, modules, training stages, ownership, and gates | Shared planning decisions change; task status remains in todo.md |
 | [Foundation consolidation](../docs/foundation-refactor.md) | Audited runtime/CLI redundancy, structural tool isolation, supported entry points, and validation boundaries | Foundation architecture changes |

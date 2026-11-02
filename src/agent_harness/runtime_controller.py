@@ -7,11 +7,12 @@ from threading import Event
 from typing import cast
 
 from openai.types.chat import (
-    ChatCompletion, ChatCompletionMessageFunctionToolCall, ChatCompletionToolMessageParam,
+    ChatCompletion, ChatCompletionMessageFunctionToolCall, ChatCompletionMessageParam, ChatCompletionToolMessageParam,
 )
 
 from agent_harness.config import RunLimits
-from agent_harness.context import ContextEstimator
+from agent_harness.context import ContextEstimator, JsonHeuristicEstimator
+from agent_harness.references import ReferenceEstimator, with_reference
 from agent_harness.context_preparation import prepare_context
 from agent_harness.dispatch import tool_error
 from agent_harness.event import AgentEventHandler, ToolFinishedEvent, ToolStartedEvent
@@ -35,6 +36,7 @@ class RunController:
         tool_registry: ToolRegistry, limits: RunLimits, on_event: AgentEventHandler | None,
         previous_run: AgentRun | None, cancel_event: Event | None,
         context_estimator: ContextEstimator | None, recovery: ToolRecoveryState | None,
+        reference_text: str | None = None,
     ) -> None:
         system_prompt = require_nonblank_string(system_prompt, name="system_prompt")
         user_input = require_nonblank_string(user_input, name="user_input")
@@ -44,7 +46,11 @@ class RunController:
         self.limits = limits
         self.on_event = on_event
         self.cancel_event = cancel_event
+        self.reference_text = (require_nonblank_string(reference_text, name="reference_text")
+                               if reference_text is not None else None)
         self.estimator = context_estimator
+        if self.reference_text is not None and (context_estimator is not None or limits.max_input_tokens is not None):
+            self.estimator = ReferenceEstimator(context_estimator or JsonHeuristicEstimator(), self.reference_text)
         self.recovery = recovery
         self.state = RunState(
             messages=prepare_messages(
@@ -53,6 +59,10 @@ class RunController:
             ),
             on_event=on_event,
         )
+
+    @property
+    def request_messages(self) -> list[ChatCompletionMessageParam]:
+        return with_reference(self.state.messages, self.reference_text)
 
     @property
     def cancelled(self) -> bool:

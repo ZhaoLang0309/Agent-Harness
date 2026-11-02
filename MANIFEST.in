@@ -1,6 +1,9 @@
 include .env.example
 include uv.lock
 recursive-include examples *.py
+include examples/requirements-ragas.in
+include examples/requirements-ragas.lock
 recursive-include docs *.md
 recursive-include tasks *.md
-recursive-include tests *.cjs
+recursive-include tests *.py *.cjs
+recursive-include tests/fixtures *.json

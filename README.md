@@ -14,9 +14,11 @@ is a reference application. See the [learning plan](tasks/plan.md) and
 The accepted delivery route is **UI baseline first, enterprise enhancements second**.
 The local browser UI now reuses the Python runtime for bounded tool tasks,
 confirmation, cancellation and saved completed conversations. See the
-[UI guide and scope](docs/ui-agent-baseline.md). RAG selection, advanced context,
-memory and workflows are deferred; their previous requirements remain long-term
-design background.
+[UI guide and scope](docs/ui-agent-baseline.md). An opt-in local RAG baseline now
+adds local retrieval, per-run evidence and inspectable citations. The
+[complete MLX baseline](docs/rag-baseline-pipeline.md) combines Chroma, BM25/dense
+retrieval, reranking and validated grounded output on Apple Silicon. Advanced
+context, memory and workflows remain deferred.
 
 For the full Chinese planning outline, start with [全局规划大纲](docs/roadmap.zh-CN.md).
 For current foundation changes and their limits, see [Foundation Consolidation](docs/foundation-refactor.md).
@@ -46,6 +48,69 @@ a task. The service binds only `127.0.0.1`; it is single-user with one active ta
 not a hosted enterprise service. Browser closure does not cancel the task; reopen
 the launch URL to inspect it. Stop the service with Ctrl+C. See the
 [UI guide](docs/ui-agent-baseline.md) for storage, limits and verification.
+
+## Development Dashboard
+
+The [read-only engineering showcase](docs/development-dashboard.md) presents
+the versioned architecture, module decisions, parameters, preset walkthroughs
+and recorded evaluation evidence. It does not execute the Agent:
+
+```bash
+uv run --locked --extra ui agent-harness-dashboard
+```
+
+The selected Git commit identifies delivered content. Uncommitted RAG/dashboard
+work is explicitly labeled in development; planned capabilities remain separate.
+
+## Local Knowledge Answers
+
+Install the optional retrieval dependencies and prepare the selected public GDUT
+material locally (the preparation command downloads four pages, not model data):
+
+```bash
+uv sync --locked --extra ui --extra rag
+uv run --locked --extra ui --extra rag python examples/prepare_gdut.py --output .local-knowledge/gdut
+uv run --locked --extra ui --extra rag python examples/check_gdut.py .local-knowledge/gdut/manifest.json --cases tests/fixtures/gdut_cases.json
+uv run --locked --extra ui --extra rag agent-harness-ui --demo --knowledge .local-knowledge/gdut/manifest.json
+```
+
+Preparation refuses to overwrite an existing output directory. Keep that directory
+for repeatable checks, or choose a new directory to capture another version.
+Original pages remain in the Git-ignored local directory and are not redistributed.
+Knowledge mode answers independent complete questions, disables workspace tools,
+and retains source cards with completed conversations. The explicit offline demo
+previews retrieved text; it does not demonstrate model answer quality. Omitting
+`--demo` uses the configured live provider and makes real API requests.
+See [RAG baseline, settings and evidence limits](docs/rag-local-baseline.md).
+
+For the full local MLX pipeline, install `[ui,rag,rag-mlx]`, run
+`examples/prepare_mlx.py`, and add
+`--rag-models .local-knowledge/models/mlx --index-dir .local-knowledge/chroma`
+to the knowledge UI command. See [setup and behavior](docs/rag-baseline-pipeline.md).
+`--demo` remains a scripted answer preview even when local retrieval/reranking
+uses actual models.
+
+The [R2a diagnosis](docs/rag-local-baseline.md#r2a-retrieval-diagnosis-before-an-upgrade)
+adds 15 development queries and per-stage recall/ranking/budget attribution.
+It uses existing local snapshots and makes no model or network requests;
+R2b's frozen local BGE-M3/BM25 comparison is complete. Verified identical weights
+were downloaded from the pinned BAAI ModelScope repository. BGE improves
+English-to-Chinese complete evidence admission from 4/10 to 10/10, with CPU FP32
+p95 55.54 ms and peak RSS 2.01 GiB. P02 and case-sensitive identifiers still fail;
+the product default remains BM25. See the
+[execution results](docs/rag-local-baseline.md#r2b-execution-results--complete).
+
+The optional experiment uses the same sources and never contacts a model API:
+
+```bash
+uv sync --locked --extra ui --extra rag --extra rag-dense
+uv run --locked --extra ui --extra rag --extra rag-dense python examples/compare_bge_m3.py .local-knowledge/gdut/manifest.json --validate-only
+```
+
+Actual comparison additionally requires the audited downloader's local artifact.
+The runner refuses an existing output directory, preserves failures, and keeps
+the 4 GiB / 500 ms gates. Missing weights are an explicit incomplete run, not an
+automatic provider fallback or permission to change the model.
 
 ## Run
 
@@ -145,7 +210,7 @@ A denial skips the handler and returns correlated `tool_denied` feedback contain
 Run the offline tests without API requests:
 
 ```bash
-uv run --locked python -m unittest discover -s tests -v
+uv run --locked --extra ui --extra rag python -m unittest discover -s tests -v
 ```
 
 ## Read

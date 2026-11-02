@@ -11,6 +11,7 @@ let selected = sessionStorage.getItem("harness-session");
 let state = null, current = null, connected = false, submitting = false;
 let messagesKey = "", currentKey = "", sessionsKey = "", networkError = false;
 let followLatest = true;
+let knowledgeKey = "";
 const view = window.HarnessMessages;
 const activeStates = new Set(["running", "waiting_confirmation", "stopping"]);
 
@@ -73,7 +74,9 @@ function renderMessages(messages, run) {
       const heading = document.createElement("h1");
       heading.textContent = "What are we working on?";
       const description = document.createElement("p");
-      description.textContent = state.mode === "demo"
+      description.textContent = state.knowledge
+        ? "Ask a complete question about your local sources. Open the evidence cards to inspect citations and conditions."
+        : state.mode === "demo"
         ? "Offline demo. Try “read README.md” to inspect a file, or “wait” to test stopping."
         : "Inspect files, work through a task, and review each operation before it runs.";
       empty.append(eyebrow, heading, description);
@@ -116,6 +119,11 @@ function render() {
   $("cancel").disabled = !connected || run?.status === "stopping";
   write("mode", state.mode === "demo" ? "OFFLINE DEMO · no model API" : "LOCAL · live model");
   write("workspace", state.workspace);
+  if (state.knowledge) {
+    write("capability-note", `Local knowledge · ${state.knowledge.units} evidence units · read-only answers`);
+    $("prompt").placeholder = "Ask a complete question about your local sources…";
+    document.querySelector(".composer-note").textContent = "Check the cited text and its conditions. Retrieval does not guarantee a supported answer.";
+  }
   const navKey = JSON.stringify([state.sessions, selected, state.active?.session_id]);
   if (navKey !== sessionsKey) {
     sessionsKey = navKey;
@@ -129,6 +137,7 @@ function render() {
     }
   }
   const changed = renderMessages(current?.messages || [], run);
+  renderKnowledge(run);
   $("execution").hidden = !run;
   if (run) {
     const finished = run.events.findLast((event) => event.kind === "run_finished");
@@ -151,6 +160,73 @@ function render() {
     $("outcome").hidden = !outcome;
   }
   updateScroll(changed);
+}
+
+function renderKnowledge(run) {
+  const turns = [...(current?.knowledge_turns || [])];
+  if (run?.knowledge && run.status !== "completed") turns.push({prompt: run.prompt, retrieval: run.knowledge});
+  const key = JSON.stringify([selected, turns]);
+  if (key === knowledgeKey) return;
+  knowledgeKey = key;
+  const panel = $("knowledge");
+  const opened = new Set([...panel.querySelectorAll("details[open]")].map(node => node.dataset.source));
+  panel.replaceChildren();
+  panel.hidden = !turns.length;
+  for (const [index, turn] of turns.entries()) {
+    const heading = document.createElement("h3");
+    heading.textContent = `Sources · ${turn.prompt}`;
+    panel.append(heading);
+    const data = turn.retrieval;
+    const note = document.createElement("p");
+    note.className = "muted";
+    const warnings = data.citations;
+    note.textContent = data.status === "retrieving" ? "Retrieving local evidence…"
+      : data.status === "error" ? "Knowledge retrieval failed. No fallback answer was requested."
+      : data.status === "cancelled" ? "Retrieval cancelled."
+      : data.status === "no_admitted_evidence" ? "No evidence admitted. Matching text may be absent or exceed the budget."
+      : "Retrieved references; inspect whether they support the answer.";
+    if (warnings?.unknown?.length) note.textContent += ` Unknown citation IDs: ${warnings.unknown.join(", ")}.`;
+    if (warnings?.missing) note.textContent += " No valid citation was supplied in this answer.";
+    if (turn.structured_answer?.status === "insufficient_evidence") {
+      note.textContent += " The answer reports insufficient evidence; review the missing information.";
+    }
+    panel.append(note);
+    for (const unit of data.admitted || []) {
+      const details = document.createElement("details");
+      details.className = "source-card";
+      details.dataset.source = `${index}-${unit.id}`;
+      details.open = opened.has(details.dataset.source);
+      const summary = document.createElement("summary");
+      const cited = warnings?.cited?.includes(unit.id);
+      summary.textContent = `[${unit.id}] ${unit.title} · ${unit.location} · ${cited ? "Cited" : "Retrieved"}`;
+      const body = document.createElement("pre");
+      body.textContent = unit.text;
+      const version = document.createElement("small");
+      version.textContent = `Snapshot SHA-256: ${unit.version}`;
+      const link = document.createElement("a");
+      try {
+        const url = new URL(unit.url);
+        if (!["https:", "http:"].includes(url.protocol)) throw new Error("Invalid source URL");
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      } catch { /* The local snapshot remains readable without an external link. */ }
+      link.textContent = "Original source";
+      details.append(summary, body, version, link);
+      panel.append(details);
+    }
+    if (data.candidates) {
+      const diagnostic = document.createElement("details");
+      diagnostic.dataset.source = `${index}-diagnostics`;
+      diagnostic.open = opened.has(diagnostic.dataset.source);
+      const summary = document.createElement("summary");
+      summary.textContent = "Retrieval diagnostics";
+      const content = document.createElement("pre");
+      content.textContent = JSON.stringify({candidates: data.candidates, omitted: data.omitted}, null, 2);
+      diagnostic.append(summary, content);
+      panel.append(diagnostic);
+    }
+  }
 }
 
 async function refresh() {

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "frozen_date": "2026-10-30",
+  "phase": "frozen before candidate installation or rankings",
+  "model_repo": "BAAI/bge-m3",
+  "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "case_files": {
+    "gdut_cases.json": "df11cc6aebfc19f468a1e4bd78ca9a80763c46c51cc56a04738687f74cf105c7",
+    "gdut_r2_cases.json": "43fcb4515e79e346e27dc6f939c5abfdba3b239b89e290c1d81366750908d2da",
+    "r2b_language_cases.json": "702add7d385b81381a4ad68486e9364e887c12dc1334fa2fa09159e28123a1a1",
+    "r2b_exact_corpus.json": "95df5a6388aee27ad8c017c0ccfcdf740db231a098300e3e54a8b64d307ba998",
+    "r2b_exact_cases.json": "204ca8d6d49169906a13b4e7a3cfa2444668f3f6ded9dd8bb6d65ef5e24b911f"
+  },
+  "gdut_fingerprint": "f7b2f393e5b35ad492f0ae45945ab06f806ae431074678749c658a0c9dc78731",
+  "device": "cpu",
+  "dtype": "float32",
+  "threads": 4,
+  "document_batch_size": 4,
+  "query_batch_size": 1,
+  "top_k": 8,
+  "reference_budget": 4000,
+  "warmup_queries": 5,
+  "timing_rounds": 3,
+  "peak_rss_limit_bytes": 4294967296,
+  "p95_limit_seconds": 0.5,
+  "notice": "Original 25 cases are development data. New language and exact-string groups are frozen initial validation groups; intent-related translations are not independent tasks. No tuning to their results is authorized by this run."
+}

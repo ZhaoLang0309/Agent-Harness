@@ -33,6 +33,7 @@ async def run_agent_async(
     stream: bool = False,
     on_text_delta: ModelTextDeltaHandler | None = None,
     tool_recovery_policy: ToolRecoveryPolicy | None = None,
+    reference_text: str | None = None,
 ) -> AgentRun:
     recovery = create_recovery_state(tool_recovery_policy)
     validate_stream_options(model=model, stream=stream, on_text_delta=on_text_delta)
@@ -42,6 +43,7 @@ async def run_agent_async(
         tool_registry=tool_registry, limits=limits, on_event=on_event,
         previous_run=previous_run, cancel_event=cancel_event,
         context_estimator=context_estimator, recovery=recovery,
+        reference_text=reference_text,
     )
     state = controller.state
     try:
@@ -50,7 +52,7 @@ async def run_agent_async(
             if stopped is not None:
                 return stopped
             result = await generate_with_retries_async(
-                model=model, messages=state.messages, tools=controller.tools,
+                model=model, messages=controller.request_messages, tools=controller.tools,
                 run_id=state.run_id, step=state.model_calls + 1,
                 retry_policy=limits.retry, on_event=on_event, cancel_event=cancel_event,
                 stream=stream, on_text_delta=on_text_delta,

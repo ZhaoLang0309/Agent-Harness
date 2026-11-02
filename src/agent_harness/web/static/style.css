@@ -198,3 +198,10 @@ textarea:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   #activity.is-running::before { animation: none; }
 }
+/* Grounded answers expose text snapshots without rendering source HTML. */
+#knowledge { width: min(100% - 32px, 800px); margin: 0 auto 24px; overflow-wrap: anywhere; }
+#knowledge h3 { font-size: 14px; margin-top: 24px; }
+#knowledge pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.source-card { border: 1px solid var(--border, #ddd); border-radius: 8px; padding: 12px; margin: 8px 0; }
+.source-card summary { cursor: pointer; font-size: 13px; }
+.source-card small { display: block; margin: 8px 0; overflow-wrap: anywhere; }

@@ -1,0 +1,21 @@
+[
+  {"id":"EN01","kind":"cross_language","intent_family":"hosting-contact-change","question":"Our hosted server has a new administrator. Do we need to notify the network center?","required":[["P1","第九条"]]},
+  {"id":"EN02","kind":"cross_language","intent_family":"hosting-monthly-check","question":"How often must the unit inspect its hosted server's operating status?","required":[["P1","第十七条"]]},
+  {"id":"EN03","kind":"cross_language","intent_family":"hosting-cost","question":"Does the selected policy currently charge for server hosting?","required":[["P1","第二十二条"]]},
+  {"id":"EN04","kind":"cross_language","intent_family":"hosting-software-license","question":"Who is responsible for software licenses on a hosted server?","required":[["P1","第八条"]]},
+  {"id":"EN05","kind":"cross_language","intent_family":"hosting-materials","question":"We want to place a departmental server in the university machine room. What staff and equipment details must the application contain?","required":[["P1","第五条"],["P1","第六条"]]},
+  {"id":"EN06","kind":"cross_language","intent_family":"vpn-browser-library","question":"Must I install a VPN client to read university library resources from off campus?","required":[["S1","一、"]]},
+  {"id":"EN07","kind":"cross_language","intent_family":"vpn-mobile-login","question":"Which app and authentication method should staff use for the university VPN on an iPhone?","required":[["S1","三、"]]},
+  {"id":"EN08","kind":"cross_language","intent_family":"vpn-deleted-token","question":"I deleted the VPN token configuration. Can I just scan the QR code again, or must the old binding be removed first?","required":[["S3","四、"],["S2","Full procedure"]]},
+  {"id":"EN09","kind":"cross_language","intent_family":"vpn-password-reset","question":"Can a forgotten VPN local-login password be recovered through the forgot-password option?","required":[["S3","一、"]]},
+  {"id":"EN10","kind":"cross_language","intent_family":"vpn-resource-diagnostic","question":"The VPN connects but one campus website is inaccessible. How do I collect diagnostic information?","required":[["S3","三、"]]},
+  {"id":"MX01","kind":"mixed_language","intent_family":"hosting-contact-change","question":"托管 server 换了 administrator，需要通知 network center 吗？","required":[["P1","第九条"]]},
+  {"id":"MX02","kind":"mixed_language","intent_family":"hosting-monthly-check","question":"Hosted server 的运行状态 inspection 至少多久做一次？","required":[["P1","第十七条"]]},
+  {"id":"MX03","kind":"mixed_language","intent_family":"hosting-materials","question":"部门要申请 server hosting，staff contacts 和 hardware specifications 需要提供什么？","required":[["P1","第五条"],["P1","第六条"]]},
+  {"id":"MX04","kind":"mixed_language","intent_family":"vpn-mobile-login","question":"iPhone 上的 aTrust 应该选 CAS 还是别的 login 方式？","required":[["S1","三、"]]},
+  {"id":"MX05","kind":"mixed_language","intent_family":"vpn-deleted-token","question":"VPN token configuration 被误删了，rebind 前要先找谁解除旧绑定？","required":[["S3","四、"],["S2","Full procedure"]]},
+  {"id":"MX06","kind":"mixed_language","intent_family":"vpn-resource-diagnostic","question":"VPN connected 但一个 campus website 打不开，怎么做 diagnosis？","required":[["S3","三、"]]},
+  {"id":"EN-N01","kind":"unanswerable","intent_family":"hosting-duration-absent","question":"How many working days does a server hosting application take to approve?","required":[]},
+  {"id":"MX-N01","kind":"unanswerable","intent_family":"vpn-timeout-absent","question":"VPN session timeout 是多少分钟？","required":[]},
+  {"id":"EN-C01","kind":"clarification","intent_family":"login-ambiguous","question":"I cannot log in. What should I do?","required":[]}
+]

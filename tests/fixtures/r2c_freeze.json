@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "frozen_date": "2026-10-30",
+  "phase": "frozen before hybrid implementation, rankings or parameter tuning",
+  "model_repo": "BAAI/bge-m3",
+  "model_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "modelscope_revision": "e44369c5623cc146f016da906583db4ee0e3488d",
+  "model_weight_sha256": "b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38",
+  "case_files": {
+    "gdut_cases.json": "df11cc6aebfc19f468a1e4bd78ca9a80763c46c51cc56a04738687f74cf105c7",
+    "gdut_r2_cases.json": "43fcb4515e79e346e27dc6f939c5abfdba3b239b89e290c1d81366750908d2da",
+    "r2b_language_cases.json": "702add7d385b81381a4ad68486e9364e887c12dc1334fa2fa09159e28123a1a1",
+    "r2b_exact_corpus.json": "95df5a6388aee27ad8c017c0ccfcdf740db231a098300e3e54a8b64d307ba998",
+    "r2b_exact_cases.json": "204ca8d6d49169906a13b4e7a3cfa2444668f3f6ded9dd8bb6d65ef5e24b911f",
+    "r2b_freeze.json": "4d63878461a5c526f295e055b71d5eb90d8078d7fc91757450f435b882e9e3c0",
+    "r2c_gdut_cases.json": "66266d527ad83b756a90757d56896b23b77020d8420d78c7f1500e058cd4b981",
+    "r2c_exact_cases.json": "93f6b54f218eb72c2e7726806817d2363d2a79404779f38168607d9e9aefddc3"
+  },
+  "gdut_fingerprint": "f7b2f393e5b35ad492f0ae45945ab06f806ae431074678749c658a0c9dc78731",
+  "exact_corpus_file": "r2b_exact_corpus.json",
+  "groups": {
+    "gdut_development": {
+      "role": "development",
+      "corpus": "gdut",
+      "files": ["gdut_cases.json", "gdut_r2_cases.json", "r2b_language_cases.json"],
+      "queries": 44,
+      "answerable_queries": 37
+    },
+    "exact_development": {
+      "role": "development",
+      "corpus": "exact",
+      "files": ["r2b_exact_cases.json"],
+      "queries": 12,
+      "answerable_queries": 12
+    },
+    "gdut_validation": {
+      "role": "new_query_validation",
+      "corpus": "gdut",
+      "files": ["r2c_gdut_cases.json"],
+      "queries": 10,
+      "answerable_queries": 8
+    },
+    "exact_validation": {
+      "role": "new_query_validation",
+      "corpus": "exact",
+      "files": ["r2c_exact_cases.json"],
+      "queries": 2,
+      "answerable_queries": 2
+    }
+  },
+  "configurations": [
+    {"name": "bm25", "routes": {"bm25": 8}},
+    {"name": "bge-m3", "routes": {"bge-m3": 8}},
+    {"name": "rrf-8", "routes": {"bm25": 8, "bge-m3": 8}},
+    {"name": "rrf-16", "routes": {"bm25": 16, "bge-m3": 16}}
+  ],
+  "rrf": {
+    "rank_constant": 60,
+    "route_weights": {"bm25": 1, "bge-m3": 1},
+    "rank_origin": 1,
+    "missing_route_contribution": 0,
+    "deduplicate_by": "evidence_id",
+    "tie_breaker": "corpus_order"
+  },
+  "route_execution": "sequential_once_per_query",
+  "route_error_policy": "fail_query_without_silent_single_route_fallback",
+  "query_embedding_cache": false,
+  "device": "cpu",
+  "dtype": "float32",
+  "threads": 4,
+  "interop_threads": 1,
+  "document_batch_size": 4,
+  "query_batch_size": 1,
+  "top_k": 8,
+  "reference_budget": 4000,
+  "warmup_queries": 5,
+  "warmup_scope": "per_unique_corpus",
+  "warmup_case_ids": {
+    "gdut": ["B1", "B2", "B3", "B4", "B5"],
+    "exact": ["EX01", "EX02", "EX03", "EX04", "EX05"]
+  },
+  "timing_rounds": 3,
+  "timed_requests_per_configuration": 204,
+  "peak_rss_limit_bytes": 4294967296,
+  "p95_limit_seconds": 0.5,
+  "p95_method": "nearest_rank",
+  "timing_includes": "all participating retrieval routes, fusion, and evidence packing; no cached query embeddings",
+  "notice": "The 56 prior queries are development diagnostics. The 12 new queries were frozen before hybrid rankings, over the same known corpora; exact cases reuse known intent families and two GDUT families have language variants. They are not an independent corpus or generalization benchmark. Questions alone enter retrieval; required labels, expected-answer notes and intent annotations never enter runtime hints. Do not tune parameters or labels to these results; report regressions even if hybrid loses."
+}

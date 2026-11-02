@@ -1,0 +1,17 @@
+[
+  {"id":"P01","kind":"paraphrase","question":"我个人买的电脑可以放学校机房托管吗？","required":[["P1","第二条"]]},
+  {"id":"P02","kind":"paraphrase","question":"我们部门计划把服务器放到学校机房，需要交代哪些人员和硬件信息？","required":[["P1","第五条"],["P1","第六条"]]},
+  {"id":"P03","kind":"paraphrase","question":"申请托管时，联系人和机器规格都需要填哪些？","required":[["P1","第五条"],["P1","第六条"]]},
+  {"id":"P04","kind":"paraphrase","question":"托管表单交上去，能马上把设备搬过去吗？","required":[["P1","第四条"]]},
+  {"id":"P05","kind":"paraphrase","question":"外包维修师傅能独自进机房修托管机器吗？","required":[["P1","第十五条"]]},
+  {"id":"P06","kind":"paraphrase","question":"人在校外想查学校图书馆的论文，非得装软件吗？","required":[["S1","一、"]]},
+  {"id":"P07","kind":"paraphrase","question":"苹果手机连学校内网，应该装啥、怎么登？","required":[["S1","三、"]]},
+  {"id":"P08","kind":"paraphrase","question":"首次用本地密码登录VPN时，验证器扫完二维码就算成功了吗？","required":[["S2","Full procedure"]]},
+  {"id":"P09","kind":"paraphrase","question":"VPN验证器里原来的配置被我清掉了，怎么恢复？","required":[["S3","四、"],["S2","Full procedure"]]},
+  {"id":"P10","kind":"paraphrase","question":"VPN本地登录密码不记得了，能在线找回吗？","required":[["S3","一、"]]},
+  {"id":"P11","kind":"paraphrase","question":"VPN登录没问题，但学校某个网站打不开，怎么排查？","required":[["S3","三、"]]},
+  {"id":"P12","kind":"paraphrase","question":"动态口令小程序里出现好几条验证码，该怎么处理？","required":[["S3","五、"]]},
+  {"id":"N01","kind":"unanswerable","question":"每个二级单位最多可以托管多少台服务器？","required":[]},
+  {"id":"N02","kind":"unanswerable","question":"VPN的会话多久会自动断开？","required":[]},
+  {"id":"C01","kind":"clarification","question":"我登不上去，怎么处理？","required":[]}
+]

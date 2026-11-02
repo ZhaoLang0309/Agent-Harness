@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Agent Harness · Engineering Atlas</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script defer src="/static/dashboard.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="mark">AH</span><span>Agent Harness<small>ENGINEERING ATLAS</small></span></a>
+    <div class="nav-label">PROJECT</div>
+    <nav id="navigation" aria-label="Dashboard navigation"></nav>
+    <div class="sidebar-bottom"><span class="status-dot"></span> Read-only showcase<p>Architecture and preset simulations.<br>No model or tool execution.</p><code id="sidebar-version"></code></div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <header class="topbar"><span id="breadcrumb">Project / Overview</span><span class="read-only">Presentation mode</span></header>
+    <div id="error" role="alert" hidden></div>
+    <div id="content" aria-live="polite"></div>
+    <footer>One current architecture. Explicit development boundaries. <span id="footer-version"></span></footer>
+  </main>
+</body>
+</html>

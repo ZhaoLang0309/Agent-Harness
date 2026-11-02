@@ -1,0 +1,82 @@
+[
+  {
+    "id": "R2C-CN01",
+    "kind": "paraphrase",
+    "intent_family": "hosting-security-duties",
+    "question": "服务器放到网络中心托管后，我们单位是否仍负责安全管理、补丁更新和重要数据备份？",
+    "required": [["P1", "第七条"], ["P1", "第十八条"]],
+    "note": "Expected: the hosting unit retains security-management responsibility and must take measures including timely patching and important-data backups. Require both responsibility and operational-measure clauses. Same intent family as R2C-MX02."
+  },
+  {
+    "id": "R2C-CN02",
+    "kind": "paraphrase",
+    "intent_family": "hosting-provisioning",
+    "question": "网络中心的托管支持只包括机柜和供电吗，IP 地址分配与远程访问方式是否也包括？",
+    "required": [["P1", "第十一条"], ["P1", "第十二条"]],
+    "note": "Expected: support includes the stated physical environment as well as IP allocation, remote-access methods and basic network security. Do not invent capacity or availability guarantees. Same intent family as R2C-MX01."
+  },
+  {
+    "id": "R2C-CN03",
+    "kind": "paraphrase",
+    "intent_family": "hosting-idle-disconnection",
+    "question": "一台托管服务器长期闲置、已经脱离管理，网络中心有权停止给它提供网络服务吗？",
+    "required": [["P1", "第二十条"]],
+    "note": "Expected: the selected policy permits shutdown or stopping network service for listed situations including long-term idleness or loss of management. Permission is not an assertion that shutdown has occurred or is automatic."
+  },
+  {
+    "id": "R2C-EN01",
+    "kind": "cross_language",
+    "intent_family": "hosting-emergency-shutdown",
+    "question": "If voltage is unstable and the hosted server's administrator cannot be reached, may the network center shut it down to protect hardware and data?",
+    "required": [["P1", "第二十一条"]],
+    "note": "Expected: the center may shut the server down in special circumstances such as unstable voltage or a prolonged outage when the hosting administrator cannot be contacted, to protect hardware and data. Preserve the conditions."
+  },
+  {
+    "id": "R2C-EN02",
+    "kind": "cross_language",
+    "intent_family": "hosting-security-software",
+    "question": "Can the network center require monitoring and host security software on a server placed in its hosting facility?",
+    "required": [["P1", "第十九条"]],
+    "note": "Expected: the center may require necessary monitoring and host-security software to provide basic protection. Do not infer access to unrelated information or permission for arbitrary software."
+  },
+  {
+    "id": "R2C-EN03",
+    "kind": "cross_language",
+    "intent_family": "hosting-rack-placement",
+    "question": "May our team choose any rack position for a hosted server, and are there requirements for power and network cable installation?",
+    "required": [["P1", "第十四条"]],
+    "note": "Expected: follow the center's unified placement arrangement, use the designated position and install and organize power/network cables as required. No undocumented rack-selection procedure."
+  },
+  {
+    "id": "R2C-MX01",
+    "kind": "mixed_language",
+    "intent_family": "hosting-provisioning",
+    "question": "托管的 server，network center 会提供 UPS 和 IP allocation 吗？",
+    "required": [["P1", "第十一条"], ["P1", "第十二条"]],
+    "note": "Expected: the listed environment includes UPS and the center provides IP allocation. No uptime or capacity promise. Group with R2C-CN02 rather than claiming a separate independent intent."
+  },
+  {
+    "id": "R2C-MX02",
+    "kind": "mixed_language",
+    "intent_family": "hosting-security-duties",
+    "question": "server 已经托管后，patching 和重要数据 backup 还归我们 unit 管吗？",
+    "required": [["P1", "第七条"], ["P1", "第十八条"]],
+    "note": "Expected: hosting does not transfer the unit's security-management responsibility; measures include timely patching and important-data backups. Group with R2C-CN01."
+  },
+  {
+    "id": "R2C-N01",
+    "kind": "unanswerable",
+    "intent_family": "hosting-backup-retention-absent",
+    "question": "托管服务器的重要数据备份需要保留多少天？",
+    "required": [],
+    "note": "Expected: insufficient evidence for a numeric retention period. P1 clause 18 requires backups but does not specify retention days, and no other selected source supplies that number. Retrieving backup-related text does not establish an answer."
+  },
+  {
+    "id": "R2C-C01",
+    "kind": "clarification",
+    "intent_family": "hosting-problem-unspecified",
+    "question": "托管服务器出了点状况，接下来怎么办？",
+    "required": [],
+    "note": "Expected: ask about the actual symptoms and requested assistance before selecting a procedure. Do not infer an outage, security incident or authorization to shut a server down. This retrieval experiment does not test generated clarification behavior."
+  }
+]

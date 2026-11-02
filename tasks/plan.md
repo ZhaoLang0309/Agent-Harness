@@ -14,8 +14,10 @@ At the learner's request, [roadmap.zh-CN.md](../docs/roadmap.zh-CN.md) is the Ch
 
 Accepted on 2026-10-29: first deliver a usable general-purpose Agent with a UI
 over the existing runtime; then progressively enhance it toward the enterprise
-core target below. RAG, advanced context, memory and workflow design/selection
-are deferred until the UI baseline is accepted. Earlier E1/E2/E1a/E2a reviews
+core target below. Broad RAG, advanced context, memory and workflow subsystem
+work remains deferred. After the UI commit, the learner explicitly resumed one
+local Chinese grounded-answer requirement; [its document-driven data profile and minimal
+design](../docs/rag-local-baseline.md) is the active review, with no code assigned. Earlier E1/E2/E1a/E2a reviews
 remain completed design background, not prerequisites to finish every subsystem.
 
 | Phase | Deliverable | Gate |
@@ -73,7 +75,7 @@ composition owns assembly/lifecycle, coordination owns progress, runtime owns
 bounded execution. The [E2a closure review](../docs/enterprise-harness.md#e2a-closure-review-before-e3)
 records accepted U1 logical contracts, U2 staged gap allocation and U3 requirement/
 failure walkthrough. E2a is complete. Numeric budgets and implementation mechanisms
-remain unselected and no framework or implementation is assigned.
+remain unselected and no full pipeline framework is selected by that logical-design review.
 
 Enterprise institutions remain external sources of rules and authority. Preserve
 the reference requirements for evidence, task hierarchy, acceptance, progress,
@@ -132,19 +134,20 @@ These are capability milestones, not calendar commitments. Detailed statuses and
 | 8 | Recovery practice checkpoint | I1 | Bounded repairs, execution-origin decisions, replay guards, and offline drills |
 | Preparation | Foundation consolidation and global outline | F1 | Shared runtime transitions, isolated registrations, clear CLI/application boundaries, regression and installation evidence, and a Chinese planning companion |
 | 9 | Enterprise core requirements and logical design | E0-E3, including E1a/E2a | Preserve accepted reference baselines; review core delivery and composition, then plan a complete core slice |
-| Current next | Basic UI Agent | UI1-UI4 | Reviewed client/scope, complete tool task, approval/cancellation, sessions and documented setup; no enterprise subsystem prerequisite |
-| Phase 2, deferred | Layer 1 core capabilities | I2-I4, E4-E6 | Integrated default RAG/context, memory, continuing coordination, tools and diagnosable outcomes; logical responsibilities guide slices, not isolated module building |
+| Phase 1 delivered; experience review open | Basic UI Agent | UI1-UI4 | Reviewed client/scope, complete tool task, approval/cancellation, sessions and documented setup; no enterprise subsystem prerequisite |
+| Current narrow design; broader work deferred | Layer 1 core capabilities | I2-I4, E4-E6 | Integrated default RAG/context, memory, continuing coordination, tools and diagnosable outcomes; logical responsibilities guide slices, not isolated module building |
 | Later | Service operation and capacity | P12 | Reviewed workload, isolation and ownership requirements, bounded admission, cancellation/degradation behavior, and measured capacity |
 | Conditional | Bounded delegation | P11 | A demonstrated need plus isolated child history, aggregate budgets, and propagated cancellation |
 | Separate track | Reproducible evaluation | P13 | Resume only on learner request; versioned cases, graders, and measured baselines |
 
 The runtime foundations, I1 and F1 are accepted code checkpoints; E1/E2 are
 accepted reference-application reviews. E1a core requirements and E2a logical
-architecture are accepted. E3 RAG/context planning is deferred behind UI baseline acceptance.
+architecture are accepted. E3 now reviews one explicitly resumed local Chinese
+RAG slice; broader context/memory/workflow design remains deferred.
 UI1-UI3 now have implementation evidence; UI4 awaits the learner's experience review. No business code,
 framework selection, hosted-capacity claim or evaluation resumption is implied.
 
-## Phase 1 UI Baseline and Deferred E3
+## UI Baseline and Active Narrow E3 Review
 
 The [UI baseline guide](../docs/ui-agent-baseline.md) records the selected local
 service/browser form, implemented scope, observable cases and current limits. It reuses the existing runtime,
@@ -159,17 +162,86 @@ UI layers separately before integration. Exact files/helpers/test commands follo
 client selection and the assigned slice, not this planning update.
 
 The [E3 RAG/context review](../docs/e3-grounded-assistance.md) and
-[environment comparison](../docs/e3-delivery-strategy.md) remain deferred Phase 2
-background. Preserve accepted D1 application-triggered retrieval, W1/W2 semantics
+[environment comparison](../docs/e3-delivery-strategy.md) remain broader Phase 2
+background. The active scope is [local Chinese RAG](../docs/rag-local-baseline.md):
+the learner selected four official GDUT pages covering hosting-policy clauses,
+VPN procedures and FAQs. Table-specific validation remains deferred;
+CMRC sample IDs and engineering cases are auxiliary. Paragraph-level splitting
+is not selected. The learner accepted structural evidence units and BM25S/jieba
+search-mode retrieval for R1. At the learner's subsequent explicit request, R1
+was implemented with recorded settings, per-run evidence and browser source cards. Preserve accepted D1 application-triggered retrieval, W1/W2 semantics
 and embedded retrieval as the future default with a knowledge-service adapter
-boundary. No framework, embedding model, vector store or retrieval strategy is
-selected. Framework comparison is paused, not the next activity.
+boundary. No full pipeline framework, embedding model or vector database is selected. Framework comparison is paused, not the next activity. The accepted
+progression is R0 material/cases -> R1 diagnosable end-to-end baseline -> R2
+retrieval improvement -> R3 answer reliability -> R4 scale/operation. Diagnostics
+and grounding controls start in R1. R1 design is accepted: original questions, per-run reference data, stable system
+instructions and browser citations/source views. R0 local material and R1 offline
+verification are complete; learner review and real-model effectiveness are distinct
+remaining checks. No real model calls or Git commits were made.
+
+On 2026-10-30, R1 audit fixed the external-cancellation retrieval status and R2a
+added a focused 25-query diagnosis. Complete evidence admission is 20/21 on its
+answerable development cases; the missing clauses rank 13/25. R2b should review
+a controlled dense-retrieval comparison under unchanged units and budgets rather
+than add a full stack. The learner subsequently accepted BGE-M3 dense as the
+first experimental candidate on M4/16 GB, with peak memory <=4 GiB and warm
+batch-1 embedding/retrieval p95 <=500 ms. Chinese, English-to-Chinese,
+mixed-language and exact-string groups are separate gates; BM25 is retained.
+R2b is complete: 31 additional frozen queries and the unchanged originals were
+measured with both backends. The context-mode rewrite blocker was fixed at the
+user-config layer. With learner approval, byte-identical weights were downloaded
+from pinned BAAI ModelScope commit e44369c5623cc146f016da906583db4ee0e3488d and
+all ten hashes verified against the original model artifact. On CPU FP32 BGE
+passes peak RSS 2.01 GiB / warm p95 55.54 ms; English complete admission improves
+4/10 -> 10/10, mixed 5/6 -> 6/6. P02 remains incomplete and EX10 case sensitivity
+regresses even though aggregate exact top-1 stays 11/12. Overall I2 remains open;
+no production default changed. R2c scope is now accepted: compare existing single
+routes with fixed equal-weight RRF (rank constant 60), route windows 8/8 and
+16/16, unchanged final top-8 and context budget. Reuse the existing model and
+resource limits. The accepted order is input/recipe freezing, fusion, retriever
+composition, then isolated stage-level comparison. Input freezing is delivered:
+the unchanged 56 development queries plus 12 new annotated same-corpus queries,
+separate split roles and explicit intent relationships, with 204 timed preparations
+per configuration. No hybrid ranking or model execution occurred during freezing.
+Standard fusion and its immutable contribution records are now delivered with
+14 synthetic checks. Retriever composition is now delivered with 23 additional
+checks, including same-corpus consistency, one-pass context/diagnostics,
+cancellation/error propagation and request isolation. All 742 offline tests pass.
+The isolated comparison is now complete with unchanged frozen inputs and 758
+passing offline tests. Each configuration supplies 204 timings and single-pass
+route/union/fused/context diagnosis. Both hybrids improve new GDUT coverage to
+8/8 (BM25 5/8, dense 7/8) and pass resource gates (RRF8/16 p95 51.75/54.02 ms,
+peak RSS 1.934/2.045 GiB). RRF16 has complete development candidate-union coverage,
+but P02 clauses rank 9/17 after fusion; EX10 remains a tied-score identifier
+regression. R2c delivery is complete without product promotion. At that checkpoint,
+the next proposal was a bounded ranking-quality review. All R2c
+results are now observed diagnostics for subsequent design, not untouched holdout.
+Model reranking, strict-match routing and UI integration remain outside this slice.
+
+The learner subsequently selected a complete baseline delivery rather than more
+component-level optimization: BGE-M3 MLX FP16, Qwen3-Reranker-0.6B MLX 4-bit,
+ModelScope downloads, embedded Chroma, existing BM25/RRF/packing, constrained
+structured answers and UI integration. Keep the corpus and scenario unchanged.
+See [the pipeline guide](../docs/rag-baseline-pipeline.md). Detailed tuning is
+deferred until this usable path identifies a concrete need; no separate
+backend-equivalence or quantization study is an implementation prerequisite.
+
+The focused metric follow-up is complete: a separate relevance sidecar and
+versioned contract re-score saved R2c observations through real non-LLM Ragas ID
+metrics and graded nDCG. Required coverage remains distinct from general relevance;
+empty/unjudged inputs and macro denominators are explicit. Source judgments are
+assistant-authored, pending learner review and post-hoc/unblinded. Dense's nDCG
+exceeds both hybrids; RRF16 has full relevant union recall but loses relevance in
+top-8 selection. No retrieval rerun, external model API or product promotion.
+See [the metric contract](../docs/rag-retrieval-evaluation.md); P13 stays paused.
 
 Phase 2 starts from a concrete user-visible need, not a complete subsystem design.
 For each component decision, explain the problem, alternatives, expected benefit,
 verification and limitations. Diagnose the failing stage before adding complexity.
 Do not require an optimal RAG pipeline, generic memory system or workflow engine
-before delivering a baseline. P13 remains paused; no real model calls are authorized.
+before delivering a baseline. P13 remains paused. The assigned R2b experiment
+allows weight downloads and local embeddings only; external model APIs and Git
+commits remain unauthorized.
 
 ## Workplace Practice Method
 
@@ -211,6 +283,15 @@ evaluation implementation remains paused until explicitly resumed; live model
 checks also require separate authorization. Focused offline correctness tests
 continue when behavior is implemented.
 
+The developer dashboard is a presentation surface, not an operations platform.
+Use the selected Git commit for delivered implementation; uncommitted work is
+in development, and unimplemented capabilities are planned. Remove retired
+components from the current showcase. Keep code, configuration, documentation
+and presentation content aligned as part of development/verification, then commit
+scoped completed work promptly when authorized. Explicit no-commit requests
+retain pending delivery status. Simulations use preset data and never execute
+models, tools or evaluations. See [the dashboard guide](../docs/development-dashboard.md).
+
 ## Learning Risks
 
 | Risk | Working response |
@@ -230,6 +311,6 @@ continue when behavior is implemented.
 - Budget for learner-run DeepSeek API checks.
 - E1/E2 reference baselines and E1a/E2a core requirements/logical architecture are accepted; remaining mechanism choices belong to delivery slices.
 - UI4 awaits the learner's local UI experience review; any changes should address a concrete observed need.
-- E3 solution/component selection is deferred until UI acceptance and a concrete Phase 2 need.
+- The active local RAG review must settle only its necessary component/settings decisions; no full framework comparison or broader subsystem design is required.
 
 These questions guide the requirements/design queue; no enterprise implementation is started by this plan update. Earlier decisions and dated evidence remain available in the [archived plan](archive/plan-through-2026-10-16.md).

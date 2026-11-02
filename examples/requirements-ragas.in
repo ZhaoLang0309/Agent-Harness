@@ -1,0 +1,4 @@
+# Isolated offline evaluation tooling; not a runtime dependency.
+ragas==0.4.3
+# Ragas imports the legacy VertexAI adapter removed in community 0.4.
+langchain-community==0.3.31

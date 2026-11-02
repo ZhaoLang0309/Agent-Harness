@@ -34,6 +34,11 @@ def save_session(
         allow_nan=False,
         indent=2
     )
+    write_text_atomic(path=path, content=content)
+
+
+def write_text_atomic(*, path: Path, content: str) -> None:
+    """Replace a local snapshot only after its complete content has been written."""
     temporary_path: Path | None = None
     try:
         with NamedTemporaryFile(

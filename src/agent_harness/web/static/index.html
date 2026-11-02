@@ -14,13 +14,14 @@
     <header><span class="brand">AH</span><div><strong>Agent Harness</strong><small>Local workspace agent</small></div></header>
     <button id="new-session">+ New conversation</button>
     <nav id="sessions" aria-label="Conversations"></nav>
-    <footer><span id="mode">Connecting</span><small id="workspace"></small><small>Tools act on this computer. Every call requires your confirmation.</small></footer>
+    <footer><span id="mode">Connecting</span><small id="workspace"></small><small id="capability-note">Tools act on this computer. Every call requires your confirmation.</small></footer>
   </aside>
   <main>
     <div class="toolbar"><div><strong>Workspace assistant</strong><small>Ask. Review. Execute.</small></div><span id="status" role="status">Connecting</span></div>
     <div id="error" role="alert" hidden></div>
     <div id="thread-scroll" tabindex="0" aria-label="Conversation history">
       <section id="conversation" aria-label="Conversation"><div id="history"></div><div id="current-turn"></div></section>
+      <section id="knowledge" aria-label="Knowledge sources" hidden></section>
       <section id="execution" aria-label="Task activity" hidden>
         <p id="activity" role="status"></p>
         <div id="approval" hidden><div class="approval-heading"><span class="approval-dot"></span><h3>Permission required</h3></div><p class="muted">Review this operation before it runs in your workspace.</p><pre id="request"></pre><div class="actions"><button id="deny">Deny</button><button id="approve" class="primary">Approve once</button></div></div>

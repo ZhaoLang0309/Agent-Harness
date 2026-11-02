@@ -1,0 +1,14 @@
+[
+  {"id":"EX01","kind":"exact_string","intent_family":"vpn-code","question":"代码 `VPN-101` 对应什么问题？","required":[["X01","Code VPN-101"]],"confusable_sources":["X02"]},
+  {"id":"EX02","kind":"exact_string","intent_family":"vpn-code","question":"代码 `VPN-1101` 对应什么问题？","required":[["X02","Code VPN-1101"]],"confusable_sources":["X01"]},
+  {"id":"EX03","kind":"exact_string","intent_family":"ticket-id","question":"工单 `SRV-042` 目前因什么原因等待？","required":[["X03","Ticket SRV-042"]],"confusable_sources":["X04"]},
+  {"id":"EX04","kind":"exact_string","intent_family":"ticket-id","question":"工单 `SRV-0420` 目前因什么原因等待？","required":[["X04","Ticket SRV-0420"]],"confusable_sources":["X03"]},
+  {"id":"EX05","kind":"exact_string","intent_family":"client-name","question":"客户端 `aTrust` 使用哪类账号？","required":[["X05","Client aTrust"]],"confusable_sources":["X06"]},
+  {"id":"EX06","kind":"exact_string","intent_family":"client-name","question":"客户端 `aTrustPlus` 使用哪类账号？","required":[["X06","Client aTrustPlus"]],"confusable_sources":["X05"]},
+  {"id":"EX07","kind":"exact_string","intent_family":"login-method","question":"认证方式 `CAS` 使用什么账号？","required":[["X07","Method CAS"]],"confusable_sources":["X08"]},
+  {"id":"EX08","kind":"exact_string","intent_family":"login-method","question":"认证方式 `CAS-LOCAL` 使用什么账号？","required":[["X08","Method CAS-LOCAL"]],"confusable_sources":["X07"]},
+  {"id":"EX09","kind":"exact_string","intent_family":"field-case","question":"API 字段 `AuthX` 存放什么？请严格区分大小写。","required":[["X09","Field AuthX"]],"confusable_sources":["X10"]},
+  {"id":"EX10","kind":"exact_string","intent_family":"field-case","question":"API 字段 `authx` 存放什么？请严格区分大小写。","required":[["X10","Field authx"]],"confusable_sources":["X09"]},
+  {"id":"EX11","kind":"exact_string","intent_family":"form-id","question":"表单 `RES-07` 用来申请什么？","required":[["X11","Form RES-07"]],"confusable_sources":["X12"]},
+  {"id":"EX12","kind":"exact_string","intent_family":"form-id","question":"表单 `RES-70` 用来申请什么？","required":[["X12","Form RES-70"]],"confusable_sources":["X11"]}
+]

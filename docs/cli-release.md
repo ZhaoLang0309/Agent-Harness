@@ -127,7 +127,7 @@ Bash can execute arbitrary local commands; selecting a workspace does not provid
 ## Offline Verification and CI
 
 ```bash
-uv run --locked python -m unittest discover -s tests -v
+uv run --locked --extra ui --extra rag python -m unittest discover -s tests -v
 ```
 
 The release-specific tests cover deterministic fixtures, non-overwrite behavior, CLI exits, command metadata, help without client creation, and both tool workflows. Scripted fake model responses drive the real CLI, dispatcher, permission policy in explicit allow mode, tools, and JSONL traces. Repository edits are read back; CSV aggregation runs through a real Bash subprocess using Python's standard library. These checks establish deterministic execution behavior, not a real model's ability to plan or solve the task.

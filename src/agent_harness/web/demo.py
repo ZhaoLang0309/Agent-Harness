@@ -16,7 +16,24 @@ class DemoModel:
             output = {"role": "assistant", "content": "Offline demo tool observation:\n" + (content or json.dumps(observation))}
         else:
             prompt = message.get("content", "")
-            if prompt.strip().lower() == "wait":
+            if prompt.startswith('{"user_question":'):
+                data = json.loads(prompt)
+                reference = json.loads(data["untrusted_reference_data"])
+                evidence = reference["evidence"]
+                if data["user_question"].strip().lower() == "wait":
+                    await asyncio.sleep(30)
+                text = "Offline retrieval preview only; this is not a generated answer or a quality evaluation.\n\n"
+                if evidence:
+                    text += "\n\n".join(f"[{u['id']}] {u['text']}" for u in evidence[:2])
+                else:
+                    text += "No evidence was admitted. No answer can be established from this preview."
+                if "missing_information" in messages[0].get("content", ""):
+                    text = json.dumps({"status": "insufficient_evidence", "answer": text,
+                        "citations": [u["id"] for u in evidence[:2]],
+                        "missing_information": ["This offline preview does not generate or verify an answer."]},
+                        ensure_ascii=False)
+                output = {"role": "assistant", "content": text}
+            elif prompt.strip().lower() == "wait":
                 await asyncio.sleep(30)
                 output = {"role": "assistant", "content": "Offline wait completed."}
             elif prompt.lower().startswith("read "):

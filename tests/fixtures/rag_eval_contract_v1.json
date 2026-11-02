@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "date": "2026-10-30",
+  "policy": "id-graded-v1",
+  "ragas_version": "0.4.3",
+  "cutoff": 8,
+  "judgments_file": "rag_relevance_v1.json",
+  "judgments_sha256": "25504bc1b88235d561de60160f6146596da8e4bd27c105fbd2b6117019a288a1",
+  "recipe_file": "r2c_freeze.json",
+  "recipe_sha256": "34b178cbdbe0bb2974914b9a50a3cfc4f5bea0eaf083e6c1d080373ce12e4727",
+  "report_sha256": {
+    "bm25.json": "fb8807604a1c4c52befbe4e5a7517d93daa386391ffa3476e602e70d1c62ea93",
+    "bge-m3.json": "81583d3cf24888b8da5b64936b80b5d2095b911edf7187e4794c1bc131eacdf4",
+    "rrf-8.json": "8375f5b5992b8889132f0c569f9f964468f84b862a1d4d0964f29fdd843838e9",
+    "rrf-16.json": "57528dd55346058930ec273ba4ad37cd39d8342b6fce0ff7e8539ac3591bc903"
+  },
+  "stages": [
+    "candidate_union",
+    "fused_top8",
+    "admitted_context"
+  ],
+  "metrics": {
+    "id_context_precision": "Ragas IDBasedContextPrecision; references = grade 1 or 2 IDs; denominator = actual returned unique IDs, not always eight.",
+    "relevant_id_recall": "Ragas IDBasedContextRecall against all grade 1 or 2 IDs; N/A if global relevance judgment is incomplete.",
+    "required_id_recall": "Ragas IDBasedContextRecall against unchanged R2c required IDs.",
+    "required_complete": "All mandatory IDs present; separate from average evidence recall.",
+    "ndcg_at_8": "Standard graded nDCG: gain 2**grade-1, log2(rank+1) discount, ideal top eight from the entire judged corpus; unavailable for unordered union or incomplete judgments.",
+    "required_mrr_at_8": "Reciprocal first mandatory-evidence rank within eight; unavailable for unordered union."
+  },
+  "empty_policy": {
+    "empty_predictions": "Precision N/A; answerable recall/completeness/nDCG zero. Report empty count and numeric denominator.",
+    "empty_reference": "Unsupported/clarification cases are N/A for these metrics, never automatically perfect or irrelevant.",
+    "unjudged": "Never convert to grade zero. Precision N/A if a returned ID is unjudged; relevant recall/nDCG N/A if full relevance is unknown.",
+    "duplicates_or_unknown_ids": "Reject malformed input rather than silently pad, deduplicate or assume irrelevance.",
+    "serialization": "JSON null plus explicit reason; no NaN or Infinity."
+  },
+  "aggregation": "Unweighted case macro over numeric applicable values; report total/eligible/numeric counts and N/A reasons. Stratify by split and kind; do not average timing rounds or treat related intents as independent.",
+  "boundaries": "Rescore saved observations only. Do not load retrievers, models, raw source text or generated answers. No LLM judge, embeddings, inference API or live network. Existing reports, frozen fixtures and product defaults remain unchanged."
+}

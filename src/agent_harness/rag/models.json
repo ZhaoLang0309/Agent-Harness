@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "models": {
+    "embedding": {
+      "repo": "mlx-community/bge-m3-mlx-fp16",
+      "revision": "5b7895478b105b3cfd802d9d97bdbf8ede329742",
+      "directory": "bge-m3-mlx-fp16",
+      "files": {
+        "config.json": {
+          "sha256": "2f0b6a5c00cf8653f67d93dd611b119f57e9199f876e137de63090dab4dfb426",
+          "bytes": 715
+        },
+        "config_sentence_transformers.json": {
+          "sha256": "1eef72430e7194a1e59680e635aed81ffa083f05668dbc5bb1c56c04c0999c38",
+          "bytes": 123
+        },
+        "model.safetensors": {
+          "sha256": "e8028acb2e77e0010d35ef75832d823edb5851c95682deef2bde86a45bd4441d",
+          "bytes": 1135554209
+        },
+        "model.safetensors.index.json": {
+          "sha256": "38e7b12f8b09334e766b8dfc749540a1dbf429144e29301d3576da28b4fb3e80",
+          "bytes": 29154
+        },
+        "modules.json": {
+          "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf",
+          "bytes": 349
+        },
+        "sentence_bert_config.json": {
+          "sha256": "eb9b44b13c0f52a3b3685c3b1cbdea1ba8b04bea123b98f61610048940776eb1",
+          "bytes": 54
+        },
+        "special_tokens_map.json": {
+          "sha256": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+          "bytes": 964
+        },
+        "tokenizer.json": {
+          "sha256": "5df1f55d60c9705a501ab9a75550728625740741fe4be308dac4806c16b7d51d",
+          "bytes": 17098085
+        },
+        "tokenizer_config.json": {
+          "sha256": "c2ef99124628ae6f79a847ad67e5d3f5b016d0387de90c9fbaf17c45a98933af",
+          "bytes": 379
+        }
+      }
+    },
+    "reranker": {
+      "repo": "mlx-community/Qwen3-Reranker-0.6B-4bit",
+      "revision": "97081c0f6b8fda5b03b8c1c0d2ac64ffc8187ce6",
+      "directory": "Qwen3-Reranker-0.6B-4bit",
+      "files": {
+        "chat_template.jinja": {
+          "sha256": "6f682162495ec5b39fd9005c01b6aa2a74669379fe967039f1e2cbbe8752369d",
+          "bytes": 741
+        },
+        "config.json": {
+          "sha256": "09adff58b65e9305009c9caa4923b3365b18dd2f84135b44168aaf869278bea4",
+          "bytes": 1021
+        },
+        "generation_config.json": {
+          "sha256": "81051cd3f6e77013827148d0b8a6ead93f8ac390d5ab805f849199f0af6a08db",
+          "bytes": 214
+        },
+        "model.safetensors": {
+          "sha256": "1d212560a5b1c36186787fdae19f11f20fecfc29bef91522e12a8e0d118f4545",
+          "bytes": 335296756
+        },
+        "model.safetensors.index.json": {
+          "sha256": "90d82744cdb6b7d093f0b812fc21a49b6ffa9d0084a45428f0cfd01eb4adbe12",
+          "bytes": 49770
+        },
+        "tokenizer.json": {
+          "sha256": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+          "bytes": 11422650
+        },
+        "tokenizer_config.json": {
+          "sha256": "1689852cc9c45010de040c8302a8acdc0d2c4c6c740dd7e9dd0a8c704e16eada",
+          "bytes": 377
+        }
+      }
+    }
+  }
+}

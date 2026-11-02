@@ -1,0 +1,18 @@
+{
+  "version":1,
+  "notice":"Original fictional engineering documents. These are not university rules or operational endpoints.",
+  "documents":[
+    {"source_id":"X01","title":"Support code VPN-101","location":"Code VPN-101","text":"代码 VPN-101：表示本地密码需要重置，请联系身份服务台。"},
+    {"source_id":"X02","title":"Support code VPN-1101","location":"Code VPN-1101","text":"代码 VPN-1101：表示设备证书已过期，请更新设备证书。"},
+    {"source_id":"X03","title":"Ticket SRV-042","location":"Ticket SRV-042","text":"工单 SRV-042：服务器机柜导轨缺失，等待补齐配件后再上架。"},
+    {"source_id":"X04","title":"Ticket SRV-0420","location":"Ticket SRV-0420","text":"工单 SRV-0420：服务器电源模块故障，等待维修更换。"},
+    {"source_id":"X05","title":"Client aTrust","location":"Client aTrust","text":"客户端 aTrust：用于员工访问内部服务，采用统一身份认证。"},
+    {"source_id":"X06","title":"Client aTrustPlus","location":"Client aTrustPlus","text":"客户端 aTrustPlus：用于访客访问演示资源，采用访客账号。"},
+    {"source_id":"X07","title":"Method CAS","location":"Method CAS","text":"认证方式 CAS：使用单位统一身份认证账号登录。"},
+    {"source_id":"X08","title":"Method CAS-LOCAL","location":"Method CAS-LOCAL","text":"认证方式 CAS-LOCAL：使用独立维护的本地密码登录。"},
+    {"source_id":"X09","title":"API field AuthX","location":"Field AuthX","text":"API 字段 AuthX：存放一次性身份授权凭据。字段名区分大小写。"},
+    {"source_id":"X10","title":"API field authx","location":"Field authx","text":"API 字段 authx：存放诊断追踪标识。字段名区分大小写。"},
+    {"source_id":"X11","title":"Form RES-07","location":"Form RES-07","text":"表单 RES-07：用于申请临时科研资源。"},
+    {"source_id":"X12","title":"Form RES-70","location":"Form RES-70","text":"表单 RES-70：用于申请长期办公资源。"}
+  ]
+}

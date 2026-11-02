@@ -1,0 +1,20 @@
+[
+  {
+    "id": "R2C-EX01",
+    "kind": "exact_string",
+    "intent_family": "field-case",
+    "question": "排查时需要 trace identifier，我应读取 `authx`，还是把它当作一次性身份凭据？",
+    "required": [["X10", "Field authx"]],
+    "confusable_sources": ["X09"],
+    "note": "Expected: lowercase authx stores a diagnostic trace identifier; uppercase AuthX is the confusable authorization-credential field. New wording in a known R2b failure family, not an independent blind intent."
+  },
+  {
+    "id": "R2C-EX02",
+    "kind": "exact_string",
+    "intent_family": "client-name",
+    "question": "`aTrustPlus` 的演示资源访问应给 visitor account，还是单位统一账号？",
+    "required": [["X06", "Client aTrustPlus"]],
+    "confusable_sources": ["X05"],
+    "note": "Expected: aTrustPlus uses a visitor account for demonstration resources; do not substitute the employee aTrust instructions. This is a new query over the known client-name family and fictional corpus, not a real GDUT rule."
+  }
+]
