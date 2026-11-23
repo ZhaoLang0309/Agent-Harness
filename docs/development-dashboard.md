@@ -44,14 +44,13 @@ is not described as enterprise concurrency or child-agent delegation.
 
 ## Git and Delivery Status
 
-The packaged snapshot is deliberately pinned to implementation commit
-`c0c1325873d6fcc490b4ff06e736b7353405a898`, which includes the RAG pipeline and
-dashboard. All ten delivered modules are implemented; five future capabilities
-remain planned. There are no uncommitted-module notices in this default snapshot.
-The subsequent snapshot-synchronization commit changes presentation metadata,
-tests and documentation; the displayed revision identifies the implementation
-being presented, avoiding a circular self-referencing commit hash.
-The current working tree is not silently represented by that Git revision.
+The packaged snapshot presents implementation commit
+`41d43fde5638afcc9f5e12bdea7d27f9d382920f`. Fifteen modules are implemented,
+including preferences and experience, routing and handling plans, continuing
+workflows, authorized business operations, and concurrent read-only runs.
+Bounded delegation and general evaluation remain planned. The snapshot
+commit updates the presentation while the displayed revision identifies the
+implementation it presents.
 
 `web/static/dashboard.json` is the reviewed presentation catalog and packaged
 example snapshot. A module declares readiness, implementation paths and concise
@@ -79,13 +78,12 @@ is no inactive-module status or retired-component browser.
 
 ## Evidence and Maintenance
 
-The committed test record is 801 checks, verified on 2026-11-02 before the
-implementation commit. It is not a dashboard-triggered or module-specific count.
-RAG observations retain their original 2026-10-30 measurement date, with 68
-questions, 59 eligible answers and nine N/A references. All five recorded RAG
-runtime hashes match the displayed implementation commit; that association is
-limited to the recorded files and does not claim a new experiment or complete
-dependency/repository equivalence.
+The displayed implementation has a separate record of 905 offline tests,
+including the 2026-11-23 isolated wheel preflight. The historical MLX Qwen
+retrieval charts retain their 2026-10-30 measurement date and earlier code
+revision `c0c1325`. The default llama.cpp BGE preparation replay is presented
+separately with its own scope and measured p95 of 1.072 seconds. Both retrieval
+records use 68 questions, with 59 answerable cases.
 Generated-answer quality is unmeasured. Labels are assistant-reviewed, post-hoc
 and pending learner review. RSS/MLX memory are not added, and retrieval preparation
 p95 is not presented as whole-Agent response latency.
@@ -114,3 +112,8 @@ evaluation, refresh and 320/768/1440px layouts. The browser observes local GET
 requests only, with no page errors. Distribution checks ensure snapshot/assets
 and the standalone entry point are included without local sources, weights or
 credentials. The authorized Git delivery is complete; no model API was called.
+
+The 2026-11-23 refresh verified the implementation paths against
+`41d43fd`. Chrome checked the hosting and concurrent-read walkthroughs,
+the historical and current retrieval evidence, resilient navigation,
+responsive layouts, and local GET traffic only.

@@ -43,7 +43,11 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(modules["rag"]["status"], "implemented")
         self.assertEqual(modules["dashboard"]["status"], "implemented")
         self.assertEqual(modules["runtime"]["status"], "implemented")
-        self.assertEqual(modules["memory"]["status"], "planned")
+        for key in {"memory", "workflow", "routing", "business", "concurrency"}:
+            self.assertEqual(modules[key]["status"], "implemented", key)
+        self.assertEqual(modules["delegation"]["status"], "planned")
+        self.assertEqual(self.data["evidence"]["baseline_test_revision"], self.data["revision"])
+        self.assertNotEqual(self.data["evidence"]["code_revision"], self.data["revision"])
         for flow in self.data["flows"]:
             for step in flow["steps"]:
                 self.assertIn(step["module"], modules)
@@ -61,4 +65,4 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
         files.update(modules["rag"]["sources"])
         delivered = stamp_snapshot(self.data, "b" * 40, files, "2026-11-02")
         self.assertEqual(next(m for m in delivered["modules"] if m["id"] == "rag")["status"], "implemented")
-        self.assertEqual(next(m for m in delivered["modules"] if m["id"] == "memory")["status"], "planned")
+        self.assertEqual(next(m for m in delivered["modules"] if m["id"] == "delegation")["status"], "planned")

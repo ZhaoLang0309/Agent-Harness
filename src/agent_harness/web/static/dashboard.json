@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "revision": "c0c1325873d6fcc490b4ff06e736b7353405a898",
+  "revision": "41d43fde5638afcc9f5e12bdea7d27f9d382920f",
   "title": "Agent Harness",
-  "prepared": "2026-11-02",
+  "prepared": "2026-11-23",
   "scope": "Committed implementation snapshot",
   "modules": [
     {
@@ -264,7 +264,7 @@
       "readiness": "ready",
       "status": "implemented",
       "description": "A local user interface for tasks, approvals, cancellation and completed conversations.",
-      "purpose": "Adapts the reusable runtime to a single-user experience.",
+      "purpose": "Adapts the reusable runtime to the standard single-user launcher.",
       "components": [
         "CLI commands",
         "Loopback browser UI",
@@ -286,7 +286,7 @@
         "Reuse the existing runtime instead of adding another loop."
       ],
       "limits": [
-        "User experience acceptance remains a separate review; no multi-user service."
+        "Concurrent reads are exposed through a separate local demo composition."
       ],
       "sources": [
         "src/agent_harness/cli.py",
@@ -300,14 +300,14 @@
       "layer": "Core",
       "readiness": "ready",
       "status": "implemented",
-      "description": "Structural chunks, local MLX models, hybrid retrieval, reranking and validated grounded answers.",
-      "purpose": "Prepares current evidence before the model loop and validates answers afterward.",
+      "description": "Structural chunks, hybrid retrieval, local BGE reranking, and validated grounded answers.",
+      "purpose": "Lets the Agent search or reuse versioned evidence and enforces the selected grounding mode.",
       "components": [
-        "33 structural evidence units",
+        "Structural evidence units",
         "BGE-M3 MLX FP16",
-        "Chroma + BM25S / jieba",
-        "RRF + Qwen3 reranker 0.6B 4-bit",
-        "Grounded JSON validation"
+        "Chroma and BM25S with jieba",
+        "RRF and llama.cpp BGE reranker v2 M3",
+        "Versioned lookup and grounded JSON validation"
       ],
       "parameters": [
         [
@@ -337,14 +337,14 @@
         ],
         [
           "Reranker",
-          "Qwen3 0.6B MLX 4-bit",
-          "ModelScope"
+          "BGE reranker v2 M3 Q4_K_M GGUF",
+          "Default local llama.cpp backend"
         ]
       ],
       "decisions": [
-        "Use structured units to retain conditions and complete procedures.",
-        "Rerank the candidate union before the final cutoff.",
-        "Retrieved text is data, never a source of authority."
+        "Preserve conditions and procedures in structural units.",
+        "Rerank the candidate union before the cutoff.",
+        "Check evidence revisions before reuse or answer publication."
       ],
       "limits": [
         "Real generated-answer quality is unmeasured.",
@@ -354,7 +354,10 @@
         "src/agent_harness/rag/pipeline.py",
         "src/agent_harness/rag/mlx_models.py",
         "src/agent_harness/rag/vector_store.py",
-        "src/agent_harness/rag/answer.py"
+        "src/agent_harness/rag/answer.py",
+        "src/agent_harness/rag/llama_reranker.py",
+        "src/agent_harness/rag/conversation.py",
+        "src/agent_harness/rag/versioned.py"
       ]
     },
     {
@@ -390,51 +393,190 @@
     },
     {
       "id": "memory",
-      "name": "Cross-session memory",
+      "name": "User preferences & experience",
       "layer": "Core",
-      "readiness": "planned",
-      "status": "planned",
-      "description": "Selective persistent knowledge reuse with provenance and expiry.",
-      "purpose": "Future work; saved chat history is not this capability.",
-      "components": [],
-      "parameters": [],
-      "decisions": [],
-      "limits": [
-        "Not implemented."
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "User-scoped preferences and reviewed experience from a fixed recovery trace.",
+      "purpose": "Carries opted-in presentation preferences and validated experience across runs.",
+      "components": [
+        "Scoped SQLite preferences",
+        "Revision-aware confirmations",
+        "Experience extraction, revalidation and deletion"
       ],
-      "sources": []
+      "parameters": [
+        [
+          "Preference write",
+          "Explicit confirmation",
+          "Displayed proposal"
+        ],
+        [
+          "Experience source",
+          "Pinned edit-conflict trace",
+          "First slice"
+        ]
+      ],
+      "decisions": [
+        "Snapshot applicable preferences per run and allow current-turn overrides.",
+        "Keep business facts in fresh business reads."
+      ],
+      "limits": [
+        "The 36-run comparison did not reach the RSI benefit gates. RSI v2 is paused."
+      ],
+      "sources": [
+        "src/agent_harness/web/preferences.py",
+        "src/agent_harness/memory/learning.py",
+        "src/agent_harness/memory/store.py"
+      ]
     },
     {
       "id": "workflow",
       "name": "Continuing workflows",
       "layer": "Core",
-      "readiness": "planned",
-      "status": "planned",
-      "description": "Task ownership, external waits, handoff and durable progress.",
-      "purpose": "Future work extending beyond a single Agent run.",
-      "components": [],
-      "parameters": [],
-      "decisions": [],
-      "limits": [
-        "No business workflow engine is implemented."
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Save, resume, hand off and accept simulated enterprise matters.",
+      "purpose": "Coordinates a matter across employees, conversations and review steps.",
+      "components": [
+        "Scoped saved cases",
+        "Confirmed responsibility transfer",
+        "Result and parent–child acceptance"
       ],
-      "sources": []
+      "parameters": [
+        [
+          "Resume key",
+          "Explicit application number",
+          "New conversation"
+        ],
+        [
+          "Handoff",
+          "One employee ID",
+          "Recipient confirms"
+        ]
+      ],
+      "decisions": [
+        "Recheck access before resuming or changing responsibility.",
+        "Bind parent completion to current child decisions."
+      ],
+      "limits": [
+        "Local hosting acceptance and two-service continuation examples cover the first slices."
+      ],
+      "sources": [
+        "src/agent_harness/cases.py",
+        "src/agent_harness/hosting_handoff.py",
+        "src/agent_harness/hosting_acceptance.py"
+      ]
     },
     {
       "id": "routing",
-      "name": "Need understanding & routing",
+      "name": "Service routing & handling plans",
       "layer": "Core",
-      "readiness": "planned",
-      "status": "planned",
-      "description": "Clarify needs and route them to supported services.",
-      "purpose": "Future requirement-led capability.",
-      "components": [],
-      "parameters": [],
-      "decisions": [],
-      "limits": [
-        "No dedicated routing module is implemented."
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Clarifies employee requests and outlines evidence-backed procedures.",
+      "purpose": "Picks a catalog service and scopes the evidence used for its plan.",
+      "components": [
+        "Service catalog",
+        "Route validation and clarification",
+        "Plan evidence and prerequisite validation"
       ],
-      "sources": []
+      "parameters": [
+        [
+          "Services per turn",
+          "1",
+          "Ask for priority when both match"
+        ]
+      ],
+      "decisions": [
+        "Catalog rules identify the evidence that must be present before dependent steps."
+      ],
+      "limits": [
+        "Demonstrated for GDUT VPN and server hosting. Broader routing effectiveness remains unmeasured."
+      ],
+      "sources": [
+        "src/agent_harness/service_routing.py",
+        "src/agent_harness/rag/plan.py"
+      ]
+    },
+    {
+      "id": "business",
+      "name": "Authorized business operations",
+      "layer": "Application",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "Reads current VPN and hosting records and submits a confirmed hosting draft in the simulator.",
+      "purpose": "Keeps record authority and submission outcomes in the business adapter.",
+      "components": [
+        "Scoped read adapters",
+        "Version-bound confirmation",
+        "Submission receipts and reconciliation"
+      ],
+      "parameters": [
+        [
+          "Read key",
+          "Exact record number",
+          "Access checked per lookup"
+        ],
+        [
+          "Writable operation",
+          "Submit a prepared hosting draft",
+          "Simulator"
+        ]
+      ],
+      "decisions": [
+        "Reconcile an uncertain write by checking its receipt before permitting retry."
+      ],
+      "limits": [
+        "Offline fixtures and the local simulator provide the business records."
+      ],
+      "sources": [
+        "src/agent_harness/service_reads.py",
+        "src/agent_harness/business_lookup.py",
+        "src/agent_harness/hosting_submission.py"
+      ]
+    },
+    {
+      "id": "concurrency",
+      "name": "Concurrent read-only runs",
+      "layer": "Application",
+      "readiness": "ready",
+      "status": "implemented",
+      "description": "One process admits two employees' reads and rejects extra requests immediately.",
+      "purpose": "Isolates employee sessions, run events and cancellation while sharing admission capacity.",
+      "components": [
+        "Principal-scoped controllers",
+        "Process-local admission leases",
+        "Cancellation and cleanup"
+      ],
+      "parameters": [
+        [
+          "Shared capacity",
+          "2",
+          "Local demo"
+        ],
+        [
+          "Active runs per employee",
+          "1",
+          "Read-only demo"
+        ],
+        [
+          "Full capacity",
+          "HTTP 429",
+          "Explicit retry"
+        ]
+      ],
+      "decisions": [
+        "Retain the run lease through cleanup.",
+        "An admitted query continues after the browser closes."
+      ],
+      "limits": [
+        "Sixteen scripted waves verified recovery. Deployment capacity remains unmeasured."
+      ],
+      "sources": [
+        "src/agent_harness/web/admission.py",
+        "src/agent_harness/web/concurrent_demo.py",
+        "src/agent_harness/web/controller.py"
+      ]
     },
     {
       "id": "delegation",
@@ -565,9 +707,9 @@
     },
     {
       "id": "rag",
-      "name": "Answer from local evidence",
-      "kind": "Illustrative simulation with recorded ranking evidence",
-      "description": "P02 ranking changes come from the recorded development experiment. Model answering and all page transitions are illustrative.",
+      "name": "Recorded RAG ranking case",
+      "kind": "Historical retrieval replay",
+      "description": "The recorded MLX Qwen RRF comparison on question P02, before switching the default to BGE.",
       "steps": [
         {
           "module": "interface",
@@ -626,14 +768,86 @@
           "output": "A source-inspectable response."
         }
       ]
+    },
+    {
+      "id": "hosting",
+      "name": "Server hosting workflow",
+      "kind": "Simulated business workflow",
+      "description": "Follow one hosting request from guided planning through confirmed submission, handoff and acceptance.",
+      "steps": [
+        {
+          "module": "routing",
+          "title": "Prepare a handling plan",
+          "input": "Employee request for hosting",
+          "action": "Resolve the service and validate citations and prerequisites.",
+          "output": "Steps and confirmation points"
+        },
+        {
+          "module": "business",
+          "title": "Confirm and submit the draft",
+          "input": "Prepared draft and displayed confirmation",
+          "action": "Validate current authority and reconcile the receipt if the outcome is uncertain.",
+          "output": "Application number and authoritative receipt"
+        },
+        {
+          "module": "workflow",
+          "title": "Save and transfer the matter",
+          "input": "Application number and chosen recipient",
+          "action": "Recheck access and transfer responsibility only after acceptance.",
+          "output": "Resumable matter with a new responsible employee"
+        },
+        {
+          "module": "workflow",
+          "title": "Verify completion",
+          "input": "Current result and supporting decisions",
+          "action": "Check the current revision and acceptance evidence.",
+          "output": "Verified completion or a correction request"
+        }
+      ]
+    },
+    {
+      "id": "concurrent-reads",
+      "name": "Concurrent read-only queries",
+      "kind": "Simulated capacity and recovery",
+      "description": "Two employees read in parallel. A third retries after cleanup.",
+      "steps": [
+        {
+          "module": "concurrency",
+          "title": "Admit two owned runs",
+          "input": "Two authenticated employees",
+          "action": "Resolve each principal and claim one shared slot per run.",
+          "output": "Two isolated active reads"
+        },
+        {
+          "module": "business",
+          "title": "Read current records",
+          "input": "Hosting and VPN record numbers",
+          "action": "Apply current visibility to each lookup.",
+          "output": "Principal-scoped observations"
+        },
+        {
+          "module": "concurrency",
+          "title": "Reject overload",
+          "input": "Third request while both slots are occupied",
+          "action": "Return HTTP 429 immediately.",
+          "output": "The user can retry explicitly"
+        },
+        {
+          "module": "concurrency",
+          "title": "Release capacity after cleanup",
+          "input": "Stop or timeout and outstanding cleanup",
+          "action": "Wait for the adapter to settle before returning the lease.",
+          "output": "A new request can be admitted"
+        }
+      ]
     }
   ],
   "evidence": {
-    "scope": "Recorded local retrieval measurements; all five recorded RAG runtime files match the selected implementation commit",
+    "scope": "Historical MLX Qwen retrieval replay recorded at c0c1325",
     "date": "2026-10-30",
     "tests": {
-      "committed": 801,
-      "committed_date": "2026-11-02",
+      "committed": 905,
+      "committed_date": "2026-11-23",
       "development": null,
       "development_date": null
     },
@@ -683,7 +897,7 @@
       ".local-knowledge/mlx-rag-scores.json",
       "docs/rag-baseline-pipeline.md"
     ],
-    "baseline_test_revision": "c0c1325873d6fcc490b4ff06e736b7353405a898",
+    "baseline_test_revision": "41d43fde5638afcc9f5e12bdea7d27f9d382920f",
     "code_revision": "c0c1325873d6fcc490b4ff06e736b7353405a898",
     "recorded_code_files": [
       "mlx_models.py",
@@ -691,6 +905,13 @@
       "vector_store.py",
       "context.py",
       "answer.py"
-    ]
+    ],
+    "default_replay": {
+      "label": "Default BGE backend · later local replay",
+      "warm_p95_seconds": 1.072,
+      "ndcg_at_8": 0.9177,
+      "required_complete": "59 / 59",
+      "note": "Recorded full preparation on 68 fixed questions with the local llama.cpp BGE backend. Warm retrieval, reranking and packing only."
+    }
   }
 }

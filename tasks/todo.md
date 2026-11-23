@@ -404,6 +404,8 @@ enterprise platform.
 
     Delivered on 2026-11-02 in implementation commit c0c1325. The dashboard shows current modules, architecture, parameters, preset business/data/control flows and recorded evaluation evidence. Its synchronized snapshot targets that implementation commit: all ten delivered modules, including RAG and dashboard, are implemented; five future capabilities remain planned. Retired components are excluded. A standalone read-only entry point serves packaged/explicit snapshots without model, tool, database or evaluation execution. The explicit exporter resolves a commit without modifying Git or automatically promoting effectiveness evidence. Verification: 801 offline tests plus real Chrome navigation, simulation/keyboard controls, responsive layout and local-GET-only checks. RAG results retain their original measurement date; all five recorded runtime hashes match the selected commit. See [the guide](../docs/development-dashboard.md). .codex/config.toml and personal notes remain outside commits.
 
+    Snapshot refresh on 2026-11-23: the packaged showcase now presents implementation commit `41d43fd`, with fifteen implemented modules, two planned modules, and separate records for the 905-test preflight and the local retrieval experiments. Chrome verified the added hosting and concurrent-read walkthroughs.
+
 ## Maintenance
 
 Keep each task in its implementation stage and change its checkbox on acceptance; do not duplicate it in a separate completed list, evidence table, or backlog. Attach dependencies and validation to the same item. Counts above describe their historical checkpoints, not separate claims about the current tree.

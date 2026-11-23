@@ -50,7 +50,7 @@ function overview(root) {
   const summary = el("div", null, "cards");
   summary.append(metric("COMMITTED BASELINE", data.revision.slice(0, 7), "Git revision · versioned implementation"),
     metric("DELIVERED MODULES", String(data.modules.filter(m => m.status === "implemented").length), "Within the selected commit"),
-    metric("RAG nDCG@8", "0.9151", "Recorded retrieval result · 59 answerable cases"),
+    metric("RAG nDCG@8", (data.evidence.default_replay?.ndcg_at_8 ?? data.evidence.metrics[0].after).toFixed(4), "Local retrieval replay · 59 answerable cases"),
     metric("OFFLINE TEST RECORD", data.evidence.tests.development === null ? String(data.evidence.tests.committed) : `${data.evidence.tests.committed} / ${data.evidence.tests.development}`, data.evidence.tests.development === null ? `Committed verification record · ${data.evidence.tests.committed_date}` : `Commit record / development record (${data.evidence.tests.development_date})`));
   root.append(summary, notice("The selected Git commit defines the delivered implementation. Planned capabilities remain separate. Simulations explain the design and never execute models or tools."));
   root.append(section("The execution architecture", ["Explore the full architecture", "architecture"]));
@@ -103,7 +103,7 @@ function modulePage(root, id) {
   const sources = panel("Implementation locations");
   module.sources.forEach(path => { const row = el("div", null, "file-row"); row.append(el("code", path), button("Copy", async event => { const target = event.currentTarget; try { await navigator.clipboard.writeText(path); target.textContent = "Copied"; } catch { target.textContent = "Select path"; } })); sources.append(row); });
   right.append(sources); split.append(left, right); root.append(section("Inside the module"), split);
-  if (id === "rag") root.append(section("Follow the complete path", ["Open RAG walkthrough", "walkthrough/rag"]), flowNodes(data.flows.find(f => f.id === "rag"), false), link("View retrieval evaluation ↗", "evaluation", "small"));
+  if (id === "rag") root.append(section("Recorded retrieval case", ["Open RAG walkthrough", "walkthrough/rag"]), flowNodes(data.flows.find(f => f.id === "rag"), false), link("View retrieval evaluation ↗", "evaluation", "small"));
 }
 function stop() { if (timer !== null) clearInterval(timer); timer = null; }
 function walkthrough(root) {
@@ -127,7 +127,16 @@ function walkthrough(root) {
 }
 function evaluation(root) {
   const evidence = data.evidence;
-  root.append(heading("Evaluation evidence", "Recorded retrieval results for the selected pipeline, with explicit scope and limitations."), notice(evidence.scope + ". Recorded " + evidence.date + ". No generated-answer quality result is claimed."));
+  root.append(heading("Evaluation evidence", "Local retrieval replays and the earlier ranking experiment have separate evidence records."));
+  const replay = evidence.default_replay;
+  if (replay) {
+    const current = el("div", null, "cards");
+    current.append(metric("REQUIRED EVIDENCE COMPLETE", replay.required_complete, "59 answerable questions"),
+      metric("WARM PREPARATION p95", replay.warm_p95_seconds.toFixed(3) + " s", "Retrieval + reranking + packing"),
+      metric("ADMITTED-CONTEXT nDCG@8", replay.ndcg_at_8.toFixed(4), "Recorded retrieval quality"));
+    root.append(section(replay.label), notice(replay.note), current);
+  }
+  root.append(section("Historical retrieval experiment"), notice(evidence.scope + ". Recorded " + evidence.date + "."));
   const summary = el("div", null, "cards");
   summary.append(metric("REQUIRED EVIDENCE COMPLETE", "59 / 59", "Answerable subset · 68 total queries"), metric("PREPARATION p95", evidence.p95.toFixed(3) + " s", "Retrieval + reranking + packing"), metric("PROCESS PEAK RSS", evidence.rss.toFixed(2) + " GiB", "Not added to MLX allocation")); root.append(summary);
   root.append(section("Before and after reranking · the same pipeline"));
