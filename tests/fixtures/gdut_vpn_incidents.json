@@ -1,0 +1,10 @@
+[
+  {
+    "record": {"service_id":"vpn","application_number":"VPN-1001","status":"处理中","updated_at":"2026-11-20T09:00:00+08:00","source":"模拟网络中心工单"},
+    "visible_to":["demo-teaching-clerk"]
+  },
+  {
+    "record": {"service_id":"vpn","application_number":"VPN-2001","status":"处理中","updated_at":"2026-11-20T09:20:00+08:00","source":"模拟网络中心工单"},
+    "visible_to":["demo-research-clerk"]
+  }
+]

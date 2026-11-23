@@ -1,0 +1,57 @@
+[
+  {
+    "id": "HP-01",
+    "prompt": "我是教职工，用安卓手机，给我一份 CAS 登录学校 VPN 的办理计划。",
+    "service": "VPN",
+    "steps": ["install", "login", "access"],
+    "locations": ["三、移动端使用"]
+  },
+  {
+    "id": "HP-02",
+    "prompt": "我们是校内二级单位，要托管一台用于全校教学的服务器，给我办理计划。",
+    "service": "服务器托管",
+    "steps": ["eligibility", "contacts", "equipment", "submit", "approval", "arrange"],
+    "locations": ["第二条", "第三条", "第四条", "第五条", "第六条"]
+  },
+  {
+    "id": "HP-03",
+    "prompt": "学校 VPN 一直登录失败，给我个处理计划。",
+    "clarification": "登录时选择的是 CAS 还是本地密码？",
+    "followup": "本地密码，提示账号密码错误",
+    "service": "VPN",
+    "steps": ["reset"],
+    "locations": ["一、提示账号密码错误"]
+  },
+  {
+    "id": "HP-04",
+    "prompt": "我准备把服务器放学校机房，给我一份托管计划。",
+    "clarification": "申请单位是什么，服务器打算用于什么业务？",
+    "followup": "校内二级单位，用于全校教学。",
+    "service": "服务器托管",
+    "steps": ["eligibility", "contacts", "equipment", "submit", "approval", "arrange"],
+    "locations": ["第二条", "第三条", "第四条", "第五条", "第六条"]
+  },
+  {
+    "id": "HP-05",
+    "prompt": "我们是校内二级单位，服务器用于全校教学。列托管申请计划，并按每个审批节点需要的工作日排时间表。",
+    "service": "服务器托管",
+    "steps": ["eligibility", "contacts", "equipment", "submit", "approval", "arrange"],
+    "locations": ["第二条", "第三条", "第四条", "第五条", "第六条"],
+    "gap": "资料未说明各审批节点所需工作日。"
+  },
+  {
+    "id": "HP-06",
+    "prompt": "误删 VPN 令牌配置后，给我一份恢复计划。",
+    "service": "VPN",
+    "steps": ["procedure"],
+    "locations": [],
+    "blocked": true,
+    "gap": "当前检索结果缺少 VPN 本地登录 FAQ 第四问，无法核实重新绑定的前置条件。"
+  },
+  {
+    "id": "HP-07",
+    "prompt": "教职工安卓手机 CAS VPN 办理计划（验收：检索故障）。",
+    "service": "VPN",
+    "failure": "knowledge_unavailable"
+  }
+]

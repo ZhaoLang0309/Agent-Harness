@@ -1,5 +1,6 @@
 """Ephemeral request data, kept outside persisted conversation messages."""
 
+from collections.abc import Callable
 from copy import deepcopy
 import json
 
@@ -20,10 +21,13 @@ def with_reference(messages: list[ChatCompletionMessageParam], reference_text: s
     raise ValueError("Reference data requires a current user message.")
 
 
+type RequestProjection = Callable[[list[ChatCompletionMessageParam]], list[ChatCompletionMessageParam]]
+
+
 class ReferenceEstimator:
-    def __init__(self, estimator: ContextEstimator, text: str):
-        self.estimator, self.text = estimator, text
+    def __init__(self, estimator: ContextEstimator, project: RequestProjection):
+        self.estimator, self.project = estimator, project
 
     def estimate(self, *, messages: list[ChatCompletionMessageParam],
                  tools: list[ChatCompletionToolParam]) -> ContextEstimate:
-        return self.estimator.estimate(messages=with_reference(messages, self.text), tools=tools)
+        return self.estimator.estimate(messages=self.project(messages), tools=tools)

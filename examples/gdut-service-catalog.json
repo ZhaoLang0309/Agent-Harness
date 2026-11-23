@@ -1,0 +1,23 @@
+{
+  "services": [
+    {
+      "id": "vpn",
+      "name": "VPN",
+      "description": "校外访问、教职工客户端配置、登录方式及令牌故障咨询",
+      "sources": ["S1", "S2", "S3"],
+      "read": {"reference_prefix": "VPN", "reference_label": "VPN 工单编号"},
+      "prerequisites": [
+        {
+          "id": "deleted-token",
+          "description": "误删动态令牌配置后的恢复与重新绑定",
+          "source_id": "S3",
+          "location": "四、误删令牌配置",
+          "trigger_groups": [["误删", "删除", "删掉", "弄丢"], ["令牌", "OTP"]],
+          "blocked_action": "恢复或重新绑定已删除的动态令牌",
+          "missing_evidence": "当前检索结果缺少 VPN 本地登录 FAQ 第四问，无法核实重新绑定的前置条件。"
+        }
+      ]
+    },
+    {"id":"hosting","name":"服务器托管","description":"服务器放到学校机房的资格、申请材料、办理入口和现场维护咨询","sources":["P1"],"read":{"reference_prefix":"HT","reference_label":"服务器托管申请编号"}}
+  ]
+}

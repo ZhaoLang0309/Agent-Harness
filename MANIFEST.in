@@ -7,3 +7,5 @@ recursive-include docs *.md
 recursive-include tasks *.md
 recursive-include tests *.py *.cjs
 recursive-include tests/fixtures *.json
+
+include examples/gdut-service-catalog.json

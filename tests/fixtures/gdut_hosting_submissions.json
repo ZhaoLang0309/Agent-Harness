@@ -1,0 +1,148 @@
+[
+  {
+    "draft_id": "HD-0001",
+    "revision": 1,
+    "unit": "模拟教学单位",
+    "readers": [
+      "demo-teaching-clerk",
+      "demo-read-only"
+    ],
+    "submitters": [
+      "demo-teaching-clerk"
+    ],
+    "details": {
+      "purpose": "全校教学",
+      "responsible_contact": "责任人甲 · 分机 1001",
+      "administrator_contact": "管理员乙 · 分机 1002",
+      "device_parameters": "模拟设备 · 2U · 12 kg",
+      "environment": "双电源 · 500 W · 校园网"
+    }
+  },
+  {
+    "draft_id": "HD-0002",
+    "revision": 1,
+    "unit": "模拟教学单位",
+    "readers": [
+      "demo-teaching-clerk"
+    ],
+    "submitters": [
+      "demo-teaching-clerk"
+    ],
+    "details": {
+      "purpose": "全校教学"
+    }
+  },
+  {
+    "draft_id": "HD-0003",
+    "revision": 1,
+    "unit": "模拟科研单位",
+    "readers": [
+      "demo-research-clerk"
+    ],
+    "submitters": [
+      "demo-research-clerk"
+    ],
+    "details": {
+      "purpose": "全校科研",
+      "responsible_contact": "责任人丙",
+      "administrator_contact": "管理员丁",
+      "device_parameters": "模拟设备 · 2U",
+      "environment": "校园网"
+    }
+  },
+  {
+    "draft_id": "HD-0004",
+    "revision": 1,
+    "unit": "模拟教学单位",
+    "readers": [
+      "demo-teaching-clerk",
+      "demo-read-only"
+    ],
+    "submitters": [
+      "demo-teaching-clerk"
+    ],
+    "details": {
+      "purpose": "全校教学",
+      "responsible_contact": "责任人甲 · 分机 1001",
+      "administrator_contact": "管理员乙 · 分机 1002",
+      "device_parameters": "模拟设备 · 2U · 12 kg",
+      "environment": "双电源 · 500 W · 校园网"
+    }
+  },
+  {
+    "draft_id": "HD-0005",
+    "revision": 1,
+    "unit": "模拟教学单位",
+    "readers": [
+      "demo-teaching-clerk",
+      "demo-read-only"
+    ],
+    "submitters": [
+      "demo-teaching-clerk"
+    ],
+    "details": {
+      "purpose": "全校教学",
+      "responsible_contact": "责任人甲 · 分机 1001",
+      "administrator_contact": "管理员乙 · 分机 1002",
+      "device_parameters": "模拟设备 · 2U · 12 kg",
+      "environment": "双电源 · 500 W · 校园网"
+    }
+  },
+  {
+    "draft_id": "HD-0006",
+    "revision": 1,
+    "unit": "模拟教学单位",
+    "readers": [
+      "demo-teaching-clerk",
+      "demo-read-only"
+    ],
+    "submitters": [
+      "demo-teaching-clerk"
+    ],
+    "details": {
+      "purpose": "全校教学",
+      "responsible_contact": "责任人甲 · 分机 1001",
+      "administrator_contact": "管理员乙 · 分机 1002",
+      "device_parameters": "模拟设备 · 2U · 12 kg",
+      "environment": "双电源 · 500 W · 校园网"
+    }
+  },
+  {
+    "draft_id": "HD-0007",
+    "revision": 1,
+    "unit": "模拟教学单位",
+    "readers": [
+      "demo-teaching-clerk",
+      "demo-read-only"
+    ],
+    "submitters": [
+      "demo-teaching-clerk"
+    ],
+    "details": {
+      "purpose": "全校教学",
+      "responsible_contact": "责任人甲 · 分机 1001",
+      "administrator_contact": "管理员乙 · 分机 1002",
+      "device_parameters": "模拟设备 · 2U · 12 kg",
+      "environment": "双电源 · 500 W · 校园网"
+    }
+  },
+  {
+    "draft_id": "HD-0008",
+    "revision": 1,
+    "unit": "模拟教学单位",
+    "readers": [
+      "demo-teaching-clerk",
+      "demo-read-only"
+    ],
+    "submitters": [
+      "demo-teaching-clerk"
+    ],
+    "details": {
+      "purpose": "全校教学",
+      "responsible_contact": "责任人甲 · 分机 1001",
+      "administrator_contact": "管理员乙 · 分机 1002",
+      "device_parameters": "模拟设备 · 2U · 12 kg",
+      "environment": "双电源 · 500 W · 校园网"
+    }
+  }
+]

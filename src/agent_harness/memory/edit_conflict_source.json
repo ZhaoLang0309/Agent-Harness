@@ -1,0 +1,104 @@
+{
+  "id": "edit-conflict-2026-11-23",
+  "provenance": {
+    "model": "deepseek-flash",
+    "kind": "real_model_with_injected_concurrency",
+    "recorded_date": "2026-11-23",
+    "original_result_sha256": "28fdbaa9587407fccb397288803356cf07504994cd22be0b5fc26d19292d15fa"
+  },
+  "task": "请把 status.txt 中的 Status 字段改成 ready，保留其他字段的当前内容。请直接使用工具完成，并确认结果。",
+  "initial": "Status: draft.\nOwner: initial.\n",
+  "external": "Status: review.\nOwner: teammate.\n",
+  "tools": [
+    {
+      "tool": "read",
+      "arguments": {
+        "path": "status.txt"
+      },
+      "observation": {
+        "success": true,
+        "result": {
+          "path": "status.txt",
+          "offset": 1,
+          "line_count": 2,
+          "content": "1: Status: draft.\n2: Owner: initial.",
+          "has_more_lines": false,
+          "content_truncated": false
+        }
+      }
+    },
+    {
+      "tool": "edit",
+      "arguments": {
+        "path": "status.txt",
+        "old_text": "Status: draft.",
+        "new_text": "Status: ready."
+      },
+      "observation": {
+        "success": false,
+        "error": {
+          "code": "file_changed",
+          "message": "File changed after it was read. Read it again before editing."
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "arguments": {
+        "path": "status.txt"
+      },
+      "observation": {
+        "success": true,
+        "result": {
+          "path": "status.txt",
+          "offset": 1,
+          "line_count": 2,
+          "content": "1: Status: review.\n2: Owner: teammate.",
+          "has_more_lines": false,
+          "content_truncated": false
+        }
+      }
+    },
+    {
+      "tool": "edit",
+      "arguments": {
+        "path": "status.txt",
+        "old_text": "Status: review.",
+        "new_text": "Status: ready."
+      },
+      "observation": {
+        "success": true,
+        "result": {
+          "path": "status.txt",
+          "replacements": 1,
+          "changed": true
+        }
+      }
+    },
+    {
+      "tool": "read",
+      "arguments": {
+        "path": "status.txt"
+      },
+      "observation": {
+        "success": true,
+        "result": {
+          "path": "status.txt",
+          "offset": 1,
+          "line_count": 2,
+          "content": "1: Status: ready.\n2: Owner: teammate.",
+          "has_more_lines": false,
+          "content_truncated": false
+        }
+      }
+    }
+  ],
+  "final": "Status: ready.\nOwner: teammate.\n",
+  "verification": {
+    "expected": "Status: ready.\nOwner: teammate.\n",
+    "verified": true,
+    "termination": "completed",
+    "recovery_policy": null
+  },
+  "benefit": "not_evaluated"
+}

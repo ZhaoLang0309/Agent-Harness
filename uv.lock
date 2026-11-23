@@ -33,6 +33,7 @@ rag-dense = [
     { name = "torch" },
 ]
 rag-mlx = [
+    { name = "httpx" },
     { name = "mlx", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
     { name = "mlx-embeddings", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
     { name = "mlx-lm", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
@@ -48,6 +49,7 @@ requires-dist = [
     { name = "beautifulsoup4", marker = "extra == 'rag'", specifier = ">=4.13,<5" },
     { name = "bm25s", marker = "extra == 'rag'", specifier = ">=0.2.14,<0.3" },
     { name = "chromadb", marker = "extra == 'rag'", specifier = ">=1,<2" },
+    { name = "httpx", marker = "extra == 'rag-mlx'", specifier = ">=0.28,<1" },
     { name = "jieba", marker = "extra == 'rag'", specifier = ">=0.42.1,<0.43" },
     { name = "jsonschema", specifier = ">=4.23,<5" },
     { name = "mcp", specifier = ">=1.30,<2" },

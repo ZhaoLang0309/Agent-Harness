@@ -1,7 +1,7 @@
 """Shared per-run transitions; sync and async drivers own only blocking/awaiting I/O."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from threading import Event
 from typing import cast
@@ -12,7 +12,7 @@ from openai.types.chat import (
 
 from agent_harness.config import RunLimits
 from agent_harness.context import ContextEstimator, JsonHeuristicEstimator
-from agent_harness.references import ReferenceEstimator, with_reference
+from agent_harness.references import ReferenceEstimator, RequestProjection, with_reference
 from agent_harness.context_preparation import prepare_context
 from agent_harness.dispatch import tool_error
 from agent_harness.event import AgentEventHandler, ToolFinishedEvent, ToolStartedEvent
@@ -37,6 +37,8 @@ class RunController:
         previous_run: AgentRun | None, cancel_event: Event | None,
         context_estimator: ContextEstimator | None, recovery: ToolRecoveryState | None,
         reference_text: str | None = None,
+        capture_projection: Callable[[], RequestProjection] | None = None,
+        context_valid: Callable[[], bool] | None = None,
     ) -> None:
         system_prompt = require_nonblank_string(system_prompt, name="system_prompt")
         user_input = require_nonblank_string(user_input, name="user_input")
@@ -49,8 +51,9 @@ class RunController:
         self.reference_text = (require_nonblank_string(reference_text, name="reference_text")
                                if reference_text is not None else None)
         self.estimator = context_estimator
-        if self.reference_text is not None and (context_estimator is not None or limits.max_input_tokens is not None):
-            self.estimator = ReferenceEstimator(context_estimator or JsonHeuristicEstimator(), self.reference_text)
+        self.capture_projection = capture_projection
+        self.context_valid = context_valid
+        self.project: RequestProjection = self._static_projection
         self.recovery = recovery
         self.state = RunState(
             messages=prepare_messages(
@@ -60,24 +63,43 @@ class RunController:
             on_event=on_event,
         )
 
+    def _static_projection(self, messages: list[ChatCompletionMessageParam]) -> list[ChatCompletionMessageParam]:
+        return with_reference(messages, self.reference_text)
+
     @property
     def request_messages(self) -> list[ChatCompletionMessageParam]:
-        return with_reference(self.state.messages, self.reference_text)
+        return self.project(self.state.messages)
 
     @property
     def cancelled(self) -> bool:
         return self.cancel_event is not None and self.cancel_event.is_set()
 
+    def _check_context(self, pending: Sequence[ChatCompletionMessageFunctionToolCall] = ()) -> AgentRun | None:
+        if self.context_valid is not None and not self.context_valid():
+            return self.state.invalidate_context(call.id for call in pending)
+        return None
+
     def prepare_step(self) -> AgentRun | None:
+        if self.cancelled:
+            return self.state.cancel()
+        invalid = self._check_context()
+        if invalid is not None:
+            return invalid
+        if self.capture_projection is not None:
+            self.project = self.capture_projection()
+        estimator = self.estimator
+        if ((self.capture_projection is not None or self.reference_text is not None)
+                and (estimator is not None or self.limits.max_input_tokens is not None)):
+            estimator = ReferenceEstimator(estimator or JsonHeuristicEstimator(), self.project)
         stop = prepare_context(
             state=self.state, tools=self.tools, limits=self.limits,
-            estimator=self.estimator, cancel_event=self.cancel_event,
+            estimator=estimator, cancel_event=self.cancel_event,
         )
         if stop == "cancelled":
             return self.state.cancel()
         if stop is not None:
             return self.state.finish(stop)
-        return None
+        return self._check_context()
 
     def accept_response(self, result: ModelResult) -> AgentRun | ToolBatch:
         if result is None:
@@ -99,6 +121,9 @@ class RunController:
             return self.state.finish("model_incomplete")
         if self.cancelled:
             return self.state.cancel(call.id for call in message.tool_calls or ())
+        invalid = self._check_context(cast(ToolBatch, message.tool_calls or []))
+        if invalid is not None:
+            return invalid
         if is_final:
             return self.state.finish("completed", answer=message.content)
         calls = cast(ToolBatch, message.tool_calls)
@@ -118,6 +143,9 @@ class RunController:
     ) -> AgentRun | None:
         if self.cancelled:
             return self.state.cancel(item.id for item in pending)
+        invalid = self._check_context(pending)
+        if invalid is not None:
+            return invalid
         self.state.tool_calls += 1
         if self.on_event is not None:
             self.on_event(ToolStartedEvent(
@@ -137,6 +165,11 @@ class RunController:
                 run_id=self.state.run_id, step=self.state.model_calls,
                 call_id=call.id, name=call.function.name, success=payload.get("success"),
             ))
+        if self.cancelled and self.context_valid is not None:
+            return self.state.cancel(item.id for item in pending)
+        invalid = self._check_context(pending)
+        if invalid is not None:
+            return invalid
         if self.recovery is not None:
             self.recovery.emit_decision(
                 on_event=self.on_event, run_id=self.state.run_id, step=self.state.model_calls,

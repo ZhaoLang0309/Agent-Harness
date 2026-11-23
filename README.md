@@ -65,31 +65,31 @@ capabilities remain separate; recorded evaluation dates and limits are retained.
 
 ## Local Knowledge Answers
 
-Install the optional retrieval dependencies and prepare the selected public GDUT
-material locally (the preparation command downloads four pages, not model data):
+On Apple Silicon, use the default local RAG pipeline to try the included
+GDUT knowledge example. The preparation command fetches and verifies the
+embedding and reranking models.
 
 ```bash
-uv sync --locked --extra ui --extra rag
-uv run --locked --extra ui --extra rag python examples/prepare_gdut.py --output .local-knowledge/gdut
-uv run --locked --extra ui --extra rag python examples/check_gdut.py .local-knowledge/gdut/manifest.json --cases tests/fixtures/gdut_cases.json
-uv run --locked --extra ui --extra rag agent-harness-ui --demo --knowledge .local-knowledge/gdut/manifest.json
+brew install llama.cpp
+uv sync --locked --extra ui --extra rag --extra rag-mlx
+uv run --locked --extra ui --extra rag --extra rag-mlx python examples/prepare_gdut.py --output .local-knowledge/gdut
+uv run --locked --extra ui --extra rag --extra rag-mlx python examples/prepare_mlx.py
+uv run --locked --extra ui --extra rag --extra rag-mlx agent-harness-ui --demo --knowledge .local-knowledge/gdut/manifest.json --rag-models .local-knowledge/models/mlx
 ```
 
 Preparation refuses to overwrite an existing output directory. Keep that directory
 for repeatable checks, or choose a new directory to capture another version.
 Original pages remain in the Git-ignored local directory and are not redistributed.
-Knowledge mode answers independent complete questions, disables workspace tools,
-and retains source cards with completed conversations. The explicit offline demo
-previews retrieved text; it does not demonstrate model answer quality. Omitting
-`--demo` uses the configured live provider and makes real API requests.
+Knowledge conversations expose one read-only lookup tool. Choose **Auto** to
+let the Agent decide whether to search, **Require evidence** to require valid
+citations for factual answers, or **Search again** to require a fresh lookup.
+Follow-ups can reuse relevant evidence from the same conversation after a
+revision check. Use **Publish local knowledge** to activate a validated update.
+The offline demo previews retrieved text. Omitting `--demo` uses the configured
+live provider and makes real API requests.
 See [RAG baseline, settings and evidence limits](docs/rag-local-baseline.md).
 
-For the full local MLX pipeline, install `[ui,rag,rag-mlx]`, run
-`examples/prepare_mlx.py`, and add
-`--rag-models .local-knowledge/models/mlx --index-dir .local-knowledge/chroma`
-to the knowledge UI command. See [setup and behavior](docs/rag-baseline-pipeline.md).
-`--demo` remains a scripted answer preview even when local retrieval/reranking
-uses actual models.
+See [setup, publication and answer behavior](docs/rag-baseline-pipeline.md).
 
 The [R2a diagnosis](docs/rag-local-baseline.md#r2a-retrieval-diagnosis-before-an-upgrade)
 adds 15 development queries and per-stage recall/ranking/budget attribution.
@@ -98,7 +98,7 @@ R2b's frozen local BGE-M3/BM25 comparison is complete. Verified identical weight
 were downloaded from the pinned BAAI ModelScope repository. BGE improves
 English-to-Chinese complete evidence admission from 4/10 to 10/10, with CPU FP32
 p95 55.54 ms and peak RSS 2.01 GiB. P02 and case-sensitive identifiers still fail;
-the product default remains BM25. See the
+the standalone experiment retained BM25. See the
 [execution results](docs/rag-local-baseline.md#r2b-execution-results--complete).
 
 The optional experiment uses the same sources and never contacts a model API:

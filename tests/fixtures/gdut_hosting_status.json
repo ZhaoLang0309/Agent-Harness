@@ -1,0 +1,17 @@
+[
+  {
+    "application_number": "HT-1001",
+    "requesting_unit": "Demo Teaching Unit",
+    "visible_to": ["demo-teaching-clerk"],
+    "status": "approved",
+    "updated_at": "2026-11-20T10:30:00+08:00",
+    "next_step": "等待网络中心安排托管"
+  },
+  {
+    "application_number": "HT-2001",
+    "requesting_unit": "Demo Research Unit",
+    "visible_to": ["demo-research-clerk"],
+    "status": "under_review",
+    "updated_at": "2026-11-20T11:15:00+08:00"
+  }
+]

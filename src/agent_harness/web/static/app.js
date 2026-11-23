@@ -11,8 +11,11 @@ let selected = sessionStorage.getItem("harness-session");
 let state = null, current = null, connected = false, submitting = false;
 let messagesKey = "", currentKey = "", sessionsKey = "", networkError = false;
 let followLatest = true;
-let knowledgeKey = "";
+let publishing = false;
+let preferenceProfile = null, preferenceBusy = false, preferenceLoaded = false;
+const preferenceLabels = {numbered_steps: "Numbered steps", short_paragraphs: "Short paragraphs"};
 const view = window.HarnessMessages;
+const knowledgeView = window.HarnessKnowledge;
 const activeStates = new Set(["running", "waiting_confirmation", "stopping"]);
 
 async function api(path, data) {
@@ -60,12 +63,14 @@ function updateScroll(changed) {
 
 function renderMessages(messages, run) {
   let changed = false;
-  const key = JSON.stringify([messages, Boolean(run)]);
+  const records = current?.knowledge_turns || [];
+  const key = JSON.stringify([selected, state.knowledge ? [records, state.knowledge.fingerprint] : messages, Boolean(run)]);
   if (key !== messagesKey) {
     messagesKey = key;
     changed = true;
-    view.renderThread(messages, $("history"));
-    if (!messages.length && !run) {
+    if (state.knowledge) knowledgeView.render(records, state.knowledge.fingerprint, $("history"));
+    else view.renderThread(messages, $("history"));
+    if (!(state.knowledge ? records.length : messages.length) && !run) {
       const empty = document.createElement("div");
       empty.className = "empty";
       const eyebrow = document.createElement("span");
@@ -75,7 +80,7 @@ function renderMessages(messages, run) {
       heading.textContent = "What are we working on?";
       const description = document.createElement("p");
       description.textContent = state.knowledge
-        ? "Ask a complete question about your local sources. Open the evidence cards to inspect citations and conditions."
+        ? "Ask about local knowledge or follow up on an earlier answer. Open citations to read the exact passages."
         : state.mode === "demo"
         ? "Offline demo. Try “read README.md” to inspect a file, or “wait” to test stopping."
         : "Inspect files, work through a task, and review each operation before it runs.";
@@ -83,11 +88,25 @@ function renderMessages(messages, run) {
       $("history").append(empty);
     }
   }
-  const activeKey = JSON.stringify(run ? [run.id, run.status, run.prompt, run.text, run.result?.messages] : null);
+  const inHistory = state.knowledge && records.some(record => record.id === run?.id);
+  const activeKey = JSON.stringify(run && run.status !== "completed" && !inHistory
+    ? [run.id, run.status, state.knowledge ? [run.error, run.events] : [run.text, run.result?.messages]]
+    : null);
   if (activeKey !== currentKey) {
     currentKey = activeKey;
     changed = true;
     const container = $("current-turn");
+    if (state.knowledge) {
+      const open = container.querySelector("details[open]")?.dataset.disclosure;
+      container.replaceChildren();
+      if (run && run.status !== "completed" && !inHistory) {
+        const turn = knowledgeView.pending(run, activeStates.has(run.status));
+        const details = turn.querySelector("details");
+        if (details) details.open = details.dataset.disclosure === open;
+        container.append(turn);
+      }
+      return changed;
+    }
     container.replaceChildren();
     if (run && run.status !== "completed") {
       let pendingText = run.text;
@@ -106,22 +125,156 @@ function renderMessages(messages, run) {
   return changed;
 }
 
+let hostingSubmissionBusy = false;
+let handoffItems = [], handoffItemsKey = "";
+
+function renderHostingSubmission() {
+  const submission = current?.hosting_submission;
+  const pane = $("hosting-submission");
+  pane.hidden = !submission;
+  pane.dataset.status = submission?.status || "";
+  pane.dataset.submissionId = submission?.submission_id || "";
+  pane.dataset.attempt = submission?.attempt || "";
+  write("hosting-submission-message", submission?.message || "");
+  const preview = submission?.preview;
+  const details = $("hosting-submission-preview");
+  details.hidden = !preview;
+  const previewKey = JSON.stringify(preview || null);
+  if (previewKey !== details.dataset.key) {
+    details.dataset.key = previewKey;
+    details.replaceChildren();
+    if (preview) {
+      const labels = {purpose: "Purpose", responsible_contact: "Responsible contact",
+        administrator_contact: "Administrator contact", device_parameters: "Device parameters", environment: "Environment"};
+      const rows = [["Draft", preview.draft_id], ["Revision", preview.revision], ["Applying unit", preview.unit],
+        ...Object.entries(preview.details).map(([name, value]) => [labels[name] || name, value])];
+      for (const [name, value] of rows) {
+        const label = document.createElement("dt"), item = document.createElement("dd");
+        label.textContent = name;
+        item.textContent = value;
+        details.append(label, item);
+      }
+    }
+  }
+  for (const id of ["hosting-submit-confirm", "hosting-submit-cancel"]) {
+    $(id).hidden = !submission?.confirmation_id;
+    $(id).disabled = !connected || hostingSubmissionBusy;
+  }
+  $("hosting-receipt-check").hidden = submission?.status !== "unknown";
+  $("hosting-receipt-check").disabled = !connected || hostingSubmissionBusy || Boolean(state.active);
+}
+
+function renderHostingHandoffs() {
+  const preview = current?.handoff_preview;
+  $("handoff-preview").hidden = !preview;
+  $("handoff-send").hidden = !preview?.application_number;
+  $("handoff-send").disabled = !connected;
+  write("handoff-preview-details", preview?.application_number
+    ? `${preview.application_number} → ${preview.recipient_name} (${preview.recipient}) · ${preview.note}`
+    : "The handoff details are unavailable under your current access.");
+  $("hosting-handoffs").hidden = !state.hosting_handoffs;
+  const pending = handoffItems.filter(item => item.direction === "incoming" && item.status === "pending").length;
+  write("hosting-handoff-summary", pending ? `Hosting handoffs · ${pending} incoming pending` : "Hosting handoffs");
+  const key = JSON.stringify([handoffItems, connected]);
+  if (key === handoffItemsKey) return;
+  handoffItemsKey = key;
+  const list = $("hosting-handoff-list");
+  list.replaceChildren();
+  if (!handoffItems.length) list.textContent = "No handoff invitations.";
+  const statuses = {pending: "Pending", accepted: "Accepted", declined: "Declined"};
+  for (const item of handoffItems) {
+    const card = document.createElement("article");
+    card.className = "hosting-handoff-card";
+    card.dataset.handoffId = item.id;
+    card.dataset.status = item.status;
+    const title = document.createElement("strong");
+    title.textContent = `${item.direction === "incoming" ? "Incoming" : "Outgoing"} · ${statuses[item.status]}`;
+    card.append(title);
+    const detail = document.createElement("p");
+    detail.textContent = item.application_number
+      ? `${item.application_number} · ${item.sender} → ${item.recipient} · Responsible: ${item.responsible}`
+      : "Application details are unavailable under your current access.";
+    card.append(detail);
+    for (const value of [item.note, item.reason ? `Decline reason: ${item.reason}` : null]) {
+      if (!value) continue;
+      const text = document.createElement("p");
+      text.textContent = value;
+      card.append(text);
+    }
+    if (item.can_decline) {
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const reason = document.createElement("input");
+      reason.className = "handoff-reason";
+      reason.setAttribute("aria-label", "Optional decline reason");
+      reason.placeholder = "Optional decline reason";
+      reason.maxLength = 300;
+      actions.append(reason);
+      const choices = item.can_accept ? [["accept", "Accept"], ["decline", "Decline"]] : [["decline", "Decline"]];
+      for (const [decision, label] of choices) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.disabled = !connected;
+        button.addEventListener("click", () => action(async () => {
+          for (const control of actions.querySelectorAll("button")) control.disabled = true;
+          try {
+            await api(`/api/hosting-handoffs/${item.id}/decision`, {
+              decision, reason: decision === "decline" ? reason.value.trim() || null : null,
+            });
+          } finally {
+            handoffItemsKey = "";
+            await refresh();
+          }
+        }));
+        actions.append(button);
+      }
+      card.append(actions);
+    }
+    list.append(card);
+  }
+}
+
 function render() {
   const run = current?.run;
+  renderHostingSubmission();
+  renderHostingHandoffs();
+  const caseNumber = current?.active_case_number;
+  $("active-hosting-case").hidden = !caseNumber;
+  write("active-hosting-case", caseNumber ? `Active case · ${current.active_case_service || ""} ${caseNumber}` : "");
+  window.HarnessExperiences.renderHistory(current?.experience_history || []);
+  const proposal = run?.pending?.name === "propose_preference" ? run.pending : null;
+  $("preference-proposal").hidden = !proposal;
+  if (proposal) write("preference-proposed-value", "Procedure format: " + preferenceLabels[proposal.arguments.procedure_format]);
+  $("preference-confirm").disabled = $("preference-deny").disabled = !connected || preferenceBusy;
+  write("preference-history", JSON.stringify(current?.preference_history || [], null, 2));
   const active = run && activeStates.has(run.status);
   const labels = {running: "Running", waiting_confirmation: "Waiting for confirmation", stopping: "Stopping…", completed: "Completed", cancelled: "Cancelled", error: "Failed"};
-  write("status", !connected ? "Connection unavailable" : state.active && !active
+  write("status", !connected ? "Connection unavailable" : state.experience_processing ? "Processing experience"
+    : state.active && !active
     ? "Another conversation is running" : (labels[run?.status] || run?.status?.replaceAll("_", " ") || "Ready"));
-  $("send").disabled = !connected || submitting || Boolean(state.active);
-  $("prompt").disabled = !connected || submitting || Boolean(state.active);
+  $("send").disabled = !connected || submitting || Boolean(state.active) || state.experience_processing;
+  $("prompt").disabled = $("send").disabled;
   $("new-session").disabled = !connected || submitting;
   $("cancel").hidden = !active;
   $("cancel").disabled = !connected || run?.status === "stopping";
   write("mode", state.mode === "demo" ? "OFFLINE DEMO · no model API" : "LOCAL · live model");
   write("workspace", state.workspace);
+  $("knowledge-mode-label").hidden = $("knowledge-mode-help").hidden = !state.knowledge;
+  $("knowledge-library").hidden = !state.knowledge;
+  $("saved-preferences").hidden = Boolean(state.read_only);
+  $("work-experience").hidden = Boolean(state.read_only);
+  write("knowledge-mode-help", knowledgeView.modes[$("knowledge-mode").value].help);
+  $("knowledge-mode").disabled = $("prompt").disabled;
+  $("publish-knowledge").hidden = !state.knowledge?.can_publish;
+  $("publish-knowledge").disabled = !connected || publishing;
+  write("publish-knowledge", publishing ? "Preparing local knowledge…" : "Publish local knowledge");
   if (state.knowledge) {
+    write("assistant-title", "Knowledge assistant");
+    write("assistant-subtitle", "Ask questions and inspect the evidence.");
+    write("knowledge-version", `Current revision ${state.knowledge.fingerprint.slice(0, 12)} · ${state.knowledge.units} passages`);
     write("capability-note", `Local knowledge · ${state.knowledge.units} evidence units · read-only answers`);
-    $("prompt").placeholder = "Ask a complete question about your local sources…";
+    $("prompt").placeholder = "Ask about local knowledge or follow up…";
     document.querySelector(".composer-note").textContent = "Check the cited text and its conditions. Retrieval does not guarantee a supported answer.";
   }
   const navKey = JSON.stringify([state.sessions, selected, state.active?.session_id]);
@@ -137,21 +290,22 @@ function render() {
     }
   }
   const changed = renderMessages(current?.messages || [], run);
-  renderKnowledge(run);
-  $("execution").hidden = !run;
-  if (run) {
-    const finished = run.events.findLast((event) => event.kind === "run_finished");
+  $("execution").hidden = !run || Boolean(state.knowledge);
+  if (run && !state.knowledge) {
+    const completedAttempts = run.events.filter((event) => event.kind === "run_finished");
+    const modelSteps = completedAttempts.reduce((total, event) => total + event.model_calls, 0);
+    const toolCalls = completedAttempts.reduce((total, event) => total + event.tool_calls, 0);
     const tool = run.events.findLast((event) => event.kind === "tool_started" || event.kind === "tool_finished");
     const activity = run.pending ? "Waiting for your permission"
       : run.status === "stopping" ? "Stopping and cleaning up…"
       : active ? tool?.kind === "tool_started" ? `Using ${tool.name}…` : "Generating a response…"
-      : finished ? `${labels[run.status] || run.status.replaceAll("_", " ")} · ${finished.model_calls} model steps · ${finished.tool_calls} tool calls`
+      : completedAttempts.length ? `${labels[run.status] || run.status.replaceAll("_", " ")} · ${modelSteps} model steps · ${toolCalls} tool calls`
       : labels[run.status] || run.status.replaceAll("_", " ");
     write("activity", activity);
     $("activity").classList.toggle("is-running", Boolean(active));
     write("events", run.events.map((event) => JSON.stringify(event)).join("\n"));
     $("diagnostics").hidden = !run.events.length;
-    $("approval").hidden = !run.pending;
+    $("approval").hidden = !run.pending || run.pending.name === "propose_preference";
     write("request", run.pending ? `${run.pending.name}\n${JSON.stringify(run.pending.arguments, null, 2)}` : "");
     $("approve").disabled = $("deny").disabled = !connected || !run.pending;
     const outcome = run.error || (!active && run.status !== "completed"
@@ -160,73 +314,6 @@ function render() {
     $("outcome").hidden = !outcome;
   }
   updateScroll(changed);
-}
-
-function renderKnowledge(run) {
-  const turns = [...(current?.knowledge_turns || [])];
-  if (run?.knowledge && run.status !== "completed") turns.push({prompt: run.prompt, retrieval: run.knowledge});
-  const key = JSON.stringify([selected, turns]);
-  if (key === knowledgeKey) return;
-  knowledgeKey = key;
-  const panel = $("knowledge");
-  const opened = new Set([...panel.querySelectorAll("details[open]")].map(node => node.dataset.source));
-  panel.replaceChildren();
-  panel.hidden = !turns.length;
-  for (const [index, turn] of turns.entries()) {
-    const heading = document.createElement("h3");
-    heading.textContent = `Sources · ${turn.prompt}`;
-    panel.append(heading);
-    const data = turn.retrieval;
-    const note = document.createElement("p");
-    note.className = "muted";
-    const warnings = data.citations;
-    note.textContent = data.status === "retrieving" ? "Retrieving local evidence…"
-      : data.status === "error" ? "Knowledge retrieval failed. No fallback answer was requested."
-      : data.status === "cancelled" ? "Retrieval cancelled."
-      : data.status === "no_admitted_evidence" ? "No evidence admitted. Matching text may be absent or exceed the budget."
-      : "Retrieved references; inspect whether they support the answer.";
-    if (warnings?.unknown?.length) note.textContent += ` Unknown citation IDs: ${warnings.unknown.join(", ")}.`;
-    if (warnings?.missing) note.textContent += " No valid citation was supplied in this answer.";
-    if (turn.structured_answer?.status === "insufficient_evidence") {
-      note.textContent += " The answer reports insufficient evidence; review the missing information.";
-    }
-    panel.append(note);
-    for (const unit of data.admitted || []) {
-      const details = document.createElement("details");
-      details.className = "source-card";
-      details.dataset.source = `${index}-${unit.id}`;
-      details.open = opened.has(details.dataset.source);
-      const summary = document.createElement("summary");
-      const cited = warnings?.cited?.includes(unit.id);
-      summary.textContent = `[${unit.id}] ${unit.title} · ${unit.location} · ${cited ? "Cited" : "Retrieved"}`;
-      const body = document.createElement("pre");
-      body.textContent = unit.text;
-      const version = document.createElement("small");
-      version.textContent = `Snapshot SHA-256: ${unit.version}`;
-      const link = document.createElement("a");
-      try {
-        const url = new URL(unit.url);
-        if (!["https:", "http:"].includes(url.protocol)) throw new Error("Invalid source URL");
-        link.href = url.href;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-      } catch { /* The local snapshot remains readable without an external link. */ }
-      link.textContent = "Original source";
-      details.append(summary, body, version, link);
-      panel.append(details);
-    }
-    if (data.candidates) {
-      const diagnostic = document.createElement("details");
-      diagnostic.dataset.source = `${index}-diagnostics`;
-      diagnostic.open = opened.has(diagnostic.dataset.source);
-      const summary = document.createElement("summary");
-      summary.textContent = "Retrieval diagnostics";
-      const content = document.createElement("pre");
-      content.textContent = JSON.stringify({candidates: data.candidates, omitted: data.omitted}, null, 2);
-      diagnostic.append(summary, content);
-      panel.append(diagnostic);
-    }
-  }
 }
 
 async function refresh() {
@@ -239,8 +326,10 @@ async function refresh() {
     if (!state.sessions.some((session) => session.id === selected)) choose(state.active?.session_id || state.sessions[0].id);
     const requested = selected;
     const session = await api(`/api/sessions/${requested}`);
+    const items = state.hosting_handoffs ? await api("/api/hosting-handoffs") : [];
     if (selected !== requested) return;
     current = session;
+    handoffItems = items;
     connected = true;
     if (networkError) $("error").hidden = true;
     networkError = false;
@@ -250,6 +339,8 @@ async function refresh() {
     networkError = true;
     showError(error);
     $("send").disabled = $("prompt").disabled = $("approve").disabled = $("deny").disabled = $("cancel").disabled = true;
+    $("publish-knowledge").disabled = true;
+    $("preference-confirm").disabled = $("preference-deny").disabled = true;
     $("status").textContent = "Connection unavailable · outcome unknown";
   }
 }
@@ -261,7 +352,7 @@ $("new-session").addEventListener("click", () => action(async () => {
 }));
 $("composer").addEventListener("submit", (event) => {
   event.preventDefault();
-  if (submitting || !connected || state.active) return;
+  if (submitting || !connected || state.active || state.experience_processing) return;
   const prompt = $("prompt").value;
   if (!prompt.trim()) return;
   submitting = true;
@@ -269,7 +360,8 @@ $("composer").addEventListener("submit", (event) => {
   render();
   action(async () => {
     try {
-      await api(`/api/sessions/${selected}/runs`, {prompt});
+      await api(`/api/sessions/${selected}/runs`, state.knowledge
+        ? {prompt, knowledge_mode: $("knowledge-mode").value} : {prompt});
       $("prompt").value = "";
     } finally {
       submitting = false;
@@ -287,6 +379,36 @@ for (const [id, allowed] of [["approve", true], ["deny", false]]) {
     await refresh();
   }));
 }
+for (const [id, allowed] of [["hosting-submit-confirm", true], ["hosting-submit-cancel", false]]) {
+  $(id).addEventListener("click", () => action(async () => {
+    const approval_id = current?.hosting_submission?.confirmation_id;
+    if (!approval_id || hostingSubmissionBusy) return;
+    hostingSubmissionBusy = true;
+    renderHostingSubmission();
+    try {
+      await api(`/api/sessions/${selected}/hosting-confirmation`, {approval_id, allowed});
+    } finally {
+      hostingSubmissionBusy = false;
+      await refresh();
+    }
+  }));
+}
+$("hosting-receipt-check").addEventListener("click", () => {
+  const identifier = current?.hosting_submission?.submission_id;
+  if (!identifier) return;
+  $("prompt").value = `查询提交回执 ${identifier}`;
+  $("composer").requestSubmit();
+});
+$("handoff-send").addEventListener("click", () => action(async () => {
+  const preview_id = current?.handoff_preview?.id;
+  if (!preview_id) return;
+  $("handoff-send").disabled = true;
+  try {
+    await api(`/api/sessions/${selected}/handoff-confirmation`, {preview_id});
+  } finally {
+    await refresh();
+  }
+}));
 $("cancel").addEventListener("click", () => action(async () => {
   $("cancel").disabled = true;
   await api(`/api/runs/${current.run.id}/cancel`, {});
@@ -314,3 +436,79 @@ async function poll() {
   setTimeout(poll, 700);
 }
 poll();
+window.HarnessExperiences.init(api);
+
+async function loadPreferences() {
+  preferenceProfile = await api("/api/preferences");
+  write("preference-current", (preferenceLabels[preferenceProfile.procedure_format] || "No saved preference")
+    + (preferenceProfile.updated_at ? " · Updated " + new Date(preferenceProfile.updated_at).toLocaleString() : "")
+    + (preferenceProfile.origin ? (preferenceProfile.origin === "management"
+      ? " · Edited in settings" : " · Saved from chat") : ""));
+  if (!preferenceLoaded && preferenceProfile.procedure_format) $("procedure-format").value = preferenceProfile.procedure_format;
+  preferenceLoaded = true;
+}
+$("saved-preferences").addEventListener("toggle", () => {
+  if ($("saved-preferences").open) {
+    preferenceLoaded = false;
+    action(loadPreferences);
+  }
+});
+for (const [id, remove] of [["preference-save", false], ["preference-delete", true]]) {
+  $(id).addEventListener("click", () => action(async () => {
+    if (!preferenceProfile || preferenceBusy) return;
+    preferenceBusy = true;
+    $("preference-save").disabled = $("preference-delete").disabled = true;
+    write("preference-feedback", "");
+    try {
+      await api("/api/preferences", {
+        procedure_format: remove ? null : $("procedure-format").value,
+        revision: preferenceProfile.revision, operation_id: crypto.randomUUID(),
+      });
+      write("preference-feedback", remove ? "Preference deleted." : "Preference saved.");
+    } finally {
+      preferenceBusy = false;
+      $("preference-save").disabled = $("preference-delete").disabled = false;
+      await loadPreferences();
+    }
+  }));
+}
+for (const [id, allowed] of [["preference-confirm", true], ["preference-deny", false]]) {
+  $(id).addEventListener("click", () => action(async () => {
+    const run = current?.run;
+    if (preferenceBusy || run?.pending?.name !== "propose_preference") return;
+    preferenceBusy = true;
+    render();
+    write("preference-feedback", "");
+    try {
+      await api(`/api/runs/${run.id}/approve`, {approval_id: run.pending.id, allowed});
+      write("preference-feedback", allowed ? "Preference saved." : "Preference was not saved.");
+      await loadPreferences();
+    } finally {
+      preferenceBusy = false;
+      await refresh();
+    }
+  }));
+}
+
+
+$("knowledge-mode").addEventListener("change", () => {
+  write("knowledge-mode-help", knowledgeView.modes[$("knowledge-mode").value].help);
+});
+
+$("publish-knowledge").addEventListener("click", async () => {
+  const previousRevision = state.knowledge.fingerprint;
+  publishing = true;
+  $("publish-status").hidden = false;
+  write("publish-status", "Validating sources and preparing the index…");
+  render();
+  try {
+    const {revision} = await api("/api/knowledge/publish", {});
+    await refresh();
+    write("publish-status", revision === previousRevision ? "Already up to date." : `Published revision ${revision.slice(0, 12)}.`);
+  } catch (error) {
+    write("publish-status", error.message);
+  } finally {
+    publishing = false;
+    render();
+  }
+});

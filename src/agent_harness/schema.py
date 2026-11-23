@@ -30,5 +30,6 @@ type TerminationReason = Literal[
     "model_incomplete",
     "tool_budget_exceeded",
     "cancelled",
-    "context_limit_exceeded"
+    "context_limit_exceeded",
+    "context_invalidated",
 ] | ToolRecoveryStopReason

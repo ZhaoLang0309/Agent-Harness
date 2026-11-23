@@ -140,6 +140,19 @@ are skipped and counted in `/api/state` without deleting them. There is no histo
 deletion UI yet. CLI and UI session schemas are shared; their storage locations
 and application interaction are separate.
 
+The toolbar's **Saved preferences** entry manages the procedural answer format.
+An explicit chat request produces a proposal requiring Save confirmation.
+Accepted preferences apply to subsequent runs across conversations, and settings
+can replace or delete them. Preferences and per-run revision diagnostics use a
+local SQLite database with server-owned user/workspace scope. See
+[User Preference Memory](user-preference-memory.md) for precedence and acceptance.
+
+**Work experience** manages the fixed edit-conflict recovery source. Extraction
+uses the configured model in live mode and a scripted extractor in demo mode.
+Verified recipes can be selected for relevant editing runs and can be stopped,
+revalidated, or deleted. Mechanism status and actual benefit are shown separately.
+See [RSI experience](rsi-experience.md).
+
 Default runs retain at most 20 history turns and use an estimated 16,000-token
 input cap with oldest-completed-turn compaction, plus existing 10-model-step and
 20-tool-attempt limits. These are estimates/request limits, not exact cost or
@@ -221,3 +234,11 @@ supplies tokens; the application does not use Marked's generated HTML.
 The checked-in UMD file SHA-256 is
 `0db7abc826b5ac76f6ed11951ae34074ba50438ce6ea8d52889203779e5cbbad`.
 It is served locally with the same CSP; no CDN or new Python dependency is needed.
+
+
+The delegated UI4 acceptance passed on 2026-11-11. The offline browser ran the
+documented local demo and exercised tool approval and denial, cancellation,
+history after refresh, responsive layouts, safe Markdown and grouped tool
+messages. A clean workspace without provider credentials received the expected
+startup error. The offline source and wheel builds contained the UI assets,
+and all 816 offline tests passed. The I2 retrieval review began after acceptance.

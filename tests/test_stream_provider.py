@@ -56,7 +56,7 @@ class StreamingProviderTests(unittest.IsolatedAsyncioTestCase):
         self.client.close.assert_not_called()
         self.client.chat.completions.create.assert_awaited_once_with(
             model="offline", messages=self.messages, tools=NOT_GIVEN, max_tokens=4096,
-            stream=True, stream_options={"include_usage": True},
+            stream=True, stream_options={"include_usage": True}, response_format=NOT_GIVEN,
             extra_body={"thinking": {"type": "disabled"}},
         )
         self.assertEqual(self.factory.call_args.kwargs["max_retries"], 0)

@@ -5,6 +5,11 @@ import json
 from pathlib import Path
 
 
+BGE_FILENAME = "bge-reranker-v2-m3-Q4_K_M.gguf"
+BGE_SHA256 = "e186a244ed455b4ab66ec64339ce7427a6ae13f5c0b5e544de96e50f0f8b3673"
+BGE_SIZE = 438376864
+
+
 def model_manifest() -> dict:
     return json.loads(Path(__file__).with_name("models.json").read_text(encoding="utf-8"))["models"]
 
@@ -17,9 +22,11 @@ def file_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
-def verify_models(root: Path) -> dict[str, Path]:
+def verify_models(root: Path, *, names: tuple[str, ...] | None = None) -> dict[str, Path]:
     paths = {}
-    for name, spec in model_manifest().items():
+    manifest = model_manifest()
+    for name in manifest if names is None else names:
+        spec = manifest[name]
         directory = root / spec["directory"]
         for filename, expected in spec["files"].items():
             path = directory / filename

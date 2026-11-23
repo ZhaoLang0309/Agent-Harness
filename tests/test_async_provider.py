@@ -33,7 +33,7 @@ class AsyncProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.factory.call_args.kwargs["max_retries"], 0)
         self.client.chat.completions.create.assert_awaited_once_with(
             model="offline", messages=self.messages, tools=NOT_GIVEN,
-            max_tokens=4096, stream=False, extra_body={"thinking": {"type": "disabled"}},
+            max_tokens=4096, stream=False, response_format=NOT_GIVEN, extra_body={"thinking": {"type": "disabled"}},
         )
 
     async def test_empty_messages_never_reach_client(self):
@@ -83,3 +83,19 @@ class AsyncProviderTests(unittest.IsolatedAsyncioTestCase):
                 raise error
         self.assertIs(caught.exception, error)
         self.client.close.assert_awaited_once()
+
+
+    async def test_json_output_preserves_tool_calls_and_requests_json_from_provider(self):
+        model = AsyncDeepSeekModel(api_key="offline-test-key", model="offline", json_output=True)
+        self.response.choices[0].finish_reason = "tool_calls"
+        self.response.choices[0].message.content = None
+        from openai.types.chat import ChatCompletionMessageFunctionToolCall
+
+        self.response.choices[0].message.tool_calls = [ChatCompletionMessageFunctionToolCall(
+            id="lookup", type="function", function={"name": "knowledge_lookup", "arguments": "{}"})]
+        tools = [{"type": "function", "function": {"name": "knowledge_lookup", "parameters": {}}}]
+        self.client.chat.completions.create.return_value = self.response
+        self.assertIs(await model.generate(self.messages, tools=tools), self.response)
+        options = self.client.chat.completions.create.call_args.kwargs
+        self.assertEqual(options["response_format"], {"type": "json_object"})
+        self.assertEqual(options["tools"], tools)

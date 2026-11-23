@@ -43,10 +43,12 @@ class LocalKnowledge:
                      for n in ordered[:top_k] if scores[n] > 0)
 
     def prepare(self, query: str, *, top_k: int = 8, max_reference_tokens: int = 4000,
-                cancel_event: Event | None = None) -> EvidenceContext:
+                cancel_event: Event | None = None, source_ids: frozenset[str] | None = None) -> EvidenceContext:
         if cancel_event is not None and cancel_event.is_set():
             raise InterruptedError("Knowledge retrieval cancelled.")
-        hits = self.search(query, top_k=top_k)
+        hits = self.search(query, top_k=len(self.corpus.evidence) if source_ids is not None else top_k)
+        if source_ids is not None:
+            hits = tuple(hit for hit in hits if hit.evidence.source_id in source_ids)[:top_k]
         result = pack_evidence(hits, max_reference_tokens=max_reference_tokens)
         if cancel_event is not None and cancel_event.is_set():
             raise InterruptedError("Knowledge retrieval cancelled.")

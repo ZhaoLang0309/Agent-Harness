@@ -1,0 +1,24 @@
+[
+  {
+    "application_number": "HT-1001",
+    "requesting_unit": "Demo Teaching Unit",
+    "visible_to": ["demo-teaching-clerk"],
+    "status": "under_review",
+    "updated_at": "2026-11-20T09:00:00+08:00"
+  },
+  {
+    "application_number": "HT-1002",
+    "requesting_unit": "Demo Teaching Unit",
+    "visible_to": ["demo-teaching-clerk"],
+    "status": "approved",
+    "updated_at": "2026-11-20T11:30:00+08:00",
+    "next_step": "等待设备送达"
+  },
+  {
+    "application_number": "HT-2001",
+    "requesting_unit": "Demo Research Unit",
+    "visible_to": ["demo-research-clerk"],
+    "status": "under_review",
+    "updated_at": "2026-11-20T11:15:00+08:00"
+  }
+]

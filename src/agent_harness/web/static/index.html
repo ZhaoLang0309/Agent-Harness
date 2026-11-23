@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/marked.umd.js" defer></script>
   <script src="/static/message-renderer.js" defer></script>
+  <script src="/static/knowledge-view.js" defer></script>
+  <script src="/static/experiences.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
@@ -17,11 +19,79 @@
     <footer><span id="mode">Connecting</span><small id="workspace"></small><small id="capability-note">Tools act on this computer. Every call requires your confirmation.</small></footer>
   </aside>
   <main>
-    <div class="toolbar"><div><strong>Workspace assistant</strong><small>Ask. Review. Execute.</small></div><span id="status" role="status">Connecting</span></div>
+    <div class="toolbar">
+      <div><strong id="assistant-title">Workspace assistant</strong><small id="assistant-subtitle">Ask. Review. Execute.</small></div>
+      <div class="toolbar-actions">
+        <details id="work-experience">
+          <summary>Work experience</summary>
+          <div class="experience-panel">
+            <p>Extract a recovery method from the verified edit-conflict example.</p>
+            <p>Extraction uses the configured model. The offline demo uses a scripted extractor.</p>
+            <button id="experience-extract" type="button">Extract from verified example</button>
+            <p id="experience-status" role="status"></p>
+            <p id="experience-error" role="alert" hidden></p>
+            <div id="experience-record"></div>
+            <div class="actions">
+              <button id="experience-stop" type="button" hidden>Stop using</button>
+              <button id="experience-revalidate" type="button" hidden>Revalidate</button>
+              <button id="experience-delete" type="button" hidden>Delete experience</button>
+              <button id="experience-cancel" type="button" hidden>Cancel processing</button>
+            </div>
+            <details><summary>Verified source</summary><pre id="experience-source"></pre></details>
+            <details><summary>Use in this conversation</summary><pre id="experience-history"></pre></details>
+          </div>
+        </details>
+        <details id="saved-preferences">
+          <summary>Saved preferences</summary>
+          <div class="preferences-panel">
+            <p id="preference-current">Loading preferences…</p>
+            <label for="procedure-format">Procedure format</label>
+            <select id="procedure-format"><option value="numbered_steps">Numbered steps</option><option value="short_paragraphs">Short paragraphs</option></select>
+            <div class="actions"><button id="preference-save" type="button">Save preference</button><button id="preference-delete" type="button">Delete preference</button></div>
+            <details><summary>Preference use in this conversation</summary><pre id="preference-history"></pre></details>
+          </div>
+        </details>
+        <details id="knowledge-library" hidden>
+          <summary>Knowledge base</summary>
+          <div class="knowledge-library-panel">
+            <p id="knowledge-version"></p>
+            <button id="publish-knowledge" type="button" hidden>Publish local knowledge</button>
+            <p id="publish-status" role="status" hidden></p>
+          </div>
+        </details>
+        <span id="status" role="status">Connecting</span>
+      </div>
+    </div>
     <div id="error" role="alert" hidden></div>
+    <p id="active-hosting-case" class="active-hosting-case" role="status" hidden></p>
+    <section id="handoff-preview" class="hosting-submission" aria-labelledby="handoff-preview-title" hidden>
+      <h3 id="handoff-preview-title">Review hosting handoff</h3>
+      <p id="handoff-preview-details"></p>
+      <button id="handoff-send" type="button" class="primary">Send handoff</button>
+    </section>
+    <details id="hosting-handoffs" class="hosting-submission" hidden>
+      <summary id="hosting-handoff-summary">Hosting handoffs</summary>
+      <div id="hosting-handoff-list"></div>
+    </details>
+    <section id="hosting-submission" class="hosting-submission" aria-labelledby="hosting-submission-title" hidden>
+      <h3 id="hosting-submission-title">Hosting application submission</h3>
+      <p id="hosting-submission-message" role="status"></p>
+      <dl id="hosting-submission-preview" hidden></dl>
+      <div class="actions">
+        <button id="hosting-submit-confirm" type="button" class="primary" hidden>Confirm submission</button>
+        <button id="hosting-submit-cancel" type="button" hidden>Cancel submission</button>
+        <button id="hosting-receipt-check" type="button" hidden>Check receipt</button>
+      </div>
+    </section>
+    <p id="preference-feedback" role="status"></p>
+    <section id="preference-proposal" aria-labelledby="preference-proposal-title" hidden>
+      <h3 id="preference-proposal-title">Save a preference?</h3>
+      <p id="preference-proposed-value"></p>
+      <p>Applies to future procedural answers in this workspace. You can change or delete it in Saved preferences.</p>
+      <div class="actions"><button id="preference-deny" type="button">Don't save</button><button id="preference-confirm" type="button" class="primary">Save preference</button></div>
+    </section>
     <div id="thread-scroll" tabindex="0" aria-label="Conversation history">
       <section id="conversation" aria-label="Conversation"><div id="history"></div><div id="current-turn"></div></section>
-      <section id="knowledge" aria-label="Knowledge sources" hidden></section>
       <section id="execution" aria-label="Task activity" hidden>
         <p id="activity" role="status"></p>
         <div id="approval" hidden><div class="approval-heading"><span class="approval-dot"></span><h3>Permission required</h3></div><p class="muted">Review this operation before it runs in your workspace.</p><pre id="request"></pre><div class="actions"><button id="deny">Deny</button><button id="approve" class="primary">Approve once</button></div></div>
@@ -31,7 +101,7 @@
     </div>
     <div class="composer-area">
       <button id="jump-latest" type="button" hidden>↓ Latest messages</button>
-      <form id="composer"><label for="prompt" class="sr-only">Your task</label><textarea id="prompt" rows="2" maxlength="12000" placeholder="Ask about your workspace…" required></textarea><div class="compose-actions"><small id="hint">Enter to send · Shift+Enter for a new line</small><button id="cancel" type="button" hidden>Stop task</button><button id="send" class="primary" type="submit">Send ↑</button></div></form>
+      <form id="composer"><label for="prompt" class="sr-only">Your task</label><textarea id="prompt" rows="2" maxlength="12000" placeholder="Ask about your workspace…" required></textarea><div class="compose-actions"><label id="knowledge-mode-label" hidden>Knowledge <select id="knowledge-mode" aria-describedby="knowledge-mode-help"><option value="auto">Auto</option><option value="required">Require evidence</option><option value="fresh">Search again</option></select></label><small id="hint">Enter to send · Shift+Enter for a new line</small><button id="cancel" type="button" hidden>Stop task</button><button id="send" class="primary" type="submit">Send ↑</button></div><p id="knowledge-mode-help" hidden></p></form>
       <p class="composer-note">Review tool requests before approving. Completed conversations stay on this computer.</p>
     </div>
   </main>

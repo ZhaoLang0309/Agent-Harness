@@ -1,0 +1,67 @@
+{
+  "employees": [
+    {
+      "employee_id": "E-101",
+      "name": "模拟员工甲"
+    },
+    {
+      "employee_id": "E-102",
+      "name": "模拟员工乙"
+    },
+    {
+      "employee_id": "E-103",
+      "name": "模拟员工丙"
+    }
+  ],
+  "applications": [
+    {
+      "application_number": "HT-1001",
+      "status": "approved",
+      "updated_at": "2026-11-20T09:00:00+08:00",
+      "responsible": "E-101",
+      "readers": [
+        "E-101",
+        "E-102"
+      ],
+      "senders": [
+        "E-101",
+        "E-102"
+      ],
+      "receivers": [
+        "E-101",
+        "E-102"
+      ],
+      "composite_acceptance": {
+        "children": [
+          {
+            "child_id": "rack_installation",
+            "work_revision": 1,
+            "decision": {
+              "id": "RACK-R1",
+              "application_number": "HT-1001",
+              "child_id": "rack_installation",
+              "work_revision": 1,
+              "outcome": "passed",
+              "basis": "指定机位已核验",
+              "recorded_at": "2026-11-20T10:00:00+08:00"
+            }
+          },
+          {
+            "child_id": "network_connectivity",
+            "work_revision": 1,
+            "decision": {
+              "id": "NET-R1",
+              "application_number": "HT-1001",
+              "child_id": "network_connectivity",
+              "work_revision": 1,
+              "outcome": "returned",
+              "basis": "网络连通测试记录缺失",
+              "recorded_at": "2026-11-20T10:00:00+08:00",
+              "correction": "补齐网络连通测试记录"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

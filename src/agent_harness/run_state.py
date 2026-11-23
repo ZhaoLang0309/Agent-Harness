@@ -70,6 +70,14 @@ class RunState:
             ))
         return self.finish("cancelled")
 
+    def invalidate_context(self, pending_call_ids: Iterable[str]) -> AgentRun:
+        for call_id in pending_call_ids:
+            self.messages.append(tool_error(
+                call_id=call_id, code="context_invalidated",
+                message="Context changed before this tool call was attempted.",
+            ))
+        return self.finish("context_invalidated")
+
     def stop_tool_recovery(self, reason: ToolRecoveryStopReason, pending_call_ids: Iterable[str]) -> AgentRun:
         for call_id in pending_call_ids:
             self.messages.append(tool_error(

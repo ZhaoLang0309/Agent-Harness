@@ -38,6 +38,9 @@ class ChromaKnowledge:
             self.collection.upsert(ids=ids, documents=texts, embeddings=vectors.tolist(), metadatas=[
                 {"source_id": u.source_id, "location": u.location, "url": u.url, "version": u.version}
                 for u in corpus.evidence])
+            verified = self.collection.get(include=["documents"])
+            if dict(zip(verified["ids"], verified["documents"], strict=True)) != dict(zip(ids, texts, strict=True)):
+                raise ValueError("The local vector index is incomplete.")
         self.units = {unit.id: unit for unit in corpus.evidence}
         self.positions = {identifier: n for n, identifier in enumerate(ids)}
 

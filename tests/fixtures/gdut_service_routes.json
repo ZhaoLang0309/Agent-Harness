@@ -1,0 +1,10 @@
+[
+  {"id":"SR-01","prompt":"教职工在手机上怎么配置学校 VPN？","reason":"match","sources":["S1"],"answer":"aTrust","service":"VPN"},
+  {"id":"SR-02","prompt":"我们部门要把一台服务器放到学校机房，申请表里人员和设备要填什么？","reason":"match","sources":["P1","P1"],"answer":"责任人","service":"服务器托管"},
+  {"id":"SR-03","prompt":"我想办一下学校的网络服务。","reason":"service_unclear","reply":"请问你想咨询哪项服务","followup":"我想在校外看图书馆电子资源","sources":["S1"],"answer":"浏览器","service":"VPN"},
+  {"id":"SR-04","prompt":"我的学校 VPN 登录失败，怎么处理？","reason":"procedure_detail","reply":"CAS 还是本地密码","followup":"本地密码，提示账号密码错误","sources":["S3"],"answer":"网络中心","service":"VPN"},
+  {"id":"SR-05","prompt":"我要报销出差费用，从哪里提交？","reason":"unsupported_service","reply":"超出当前服务范围"},
+  {"id":"SR-06","prompt":"我的服务器托管申请审批过了吗？","reason":"unsupported_operation","reply":"无法办理或查询"},
+  {"id":"SR-07","prompt":"服务器托管审批需要几个工作日？","reason":"match","sources":[],"answer":"未说明审批时限","service":"服务器托管"},
+  {"id":"SR-08","prompt":"帮我看看学校 VPN 怎么配置，也告诉我服务器托管要准备什么。","reason":"priority","reply":"请问你想先处理哪项","followup":"先办服务器托管","sources":["P1","P1"],"answer":"责任人","service":"服务器托管"}
+]

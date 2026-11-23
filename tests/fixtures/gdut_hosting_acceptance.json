@@ -1,0 +1,134 @@
+{
+  "employees": [
+    {
+      "employee_id": "E-101",
+      "name": "模拟员工甲"
+    },
+    {
+      "employee_id": "E-102",
+      "name": "模拟员工乙"
+    },
+    {
+      "employee_id": "E-103",
+      "name": "模拟员工丙"
+    }
+  ],
+  "applications": [
+    {
+      "application_number": "HT-1001",
+      "status": "approved",
+      "updated_at": "2026-11-20T09:00:00+08:00",
+      "responsible": "E-101",
+      "readers": [
+        "E-101",
+        "E-102"
+      ],
+      "senders": [
+        "E-101",
+        "E-102"
+      ],
+      "receivers": [
+        "E-101",
+        "E-102"
+      ],
+      "implementation_revision": 1
+    },
+    {
+      "application_number": "HT-1002",
+      "status": "approved",
+      "updated_at": "2026-11-20T10:30:00+08:00",
+      "responsible": "E-101",
+      "readers": [
+        "E-101",
+        "E-102"
+      ],
+      "senders": [
+        "E-101"
+      ],
+      "receivers": [
+        "E-102"
+      ],
+      "implementation_revision": 1,
+      "acceptance_decision": {
+        "id": "AC-002",
+        "application_number": "HT-1002",
+        "implementation_revision": 1,
+        "outcome": "passed",
+        "basis": "指定机位安装已核验",
+        "recorded_at": "2026-11-20T10:30:00+08:00"
+      }
+    },
+    {
+      "application_number": "HT-1003",
+      "status": "approved",
+      "updated_at": "2026-11-20T09:00:00+08:00",
+      "responsible": "E-101",
+      "readers": [
+        "E-101",
+        "E-102"
+      ],
+      "senders": [],
+      "receivers": [
+        "E-102"
+      ],
+      "implementation_revision": 1,
+      "acceptance_decision": {
+        "id": "AC-003",
+        "application_number": "HT-1003",
+        "implementation_revision": 1,
+        "outcome": "returned",
+        "basis": "指定机位安装记录缺失",
+        "recorded_at": "2026-11-20T10:30:00+08:00",
+        "correction": "请补齐安装确认"
+      }
+    },
+    {
+      "application_number": "HT-1004",
+      "status": "approved",
+      "updated_at": "2026-11-20T09:00:00+08:00",
+      "responsible": "E-101",
+      "readers": [
+        "E-101",
+        "E-102"
+      ],
+      "senders": [
+        "E-101"
+      ],
+      "receivers": [],
+      "implementation_revision": 2,
+      "acceptance_decision": {
+        "id": "AC-004",
+        "application_number": "HT-1004",
+        "implementation_revision": 1,
+        "outcome": "passed",
+        "basis": "旧机位已核验",
+        "recorded_at": "2026-11-20T10:30:00+08:00"
+      }
+    },
+    {
+      "application_number": "HT-1005",
+      "status": "approved",
+      "updated_at": "2026-11-20T09:00:00+08:00",
+      "responsible": "E-101",
+      "readers": [
+        "E-101",
+        "E-102"
+      ],
+      "senders": [
+        "E-101"
+      ],
+      "receivers": [
+        "E-102"
+      ],
+      "implementation_revision": 1,
+      "acceptance_decision": {
+        "id": "AC-005",
+        "application_number": "HT-1005",
+        "implementation_revision": 1,
+        "outcome": "passed",
+        "basis": "指定机位安装已核验",
+        "recorded_at": "2026-11-20T10:30:00+08:00"
+      }
+    }
+  ]
+}

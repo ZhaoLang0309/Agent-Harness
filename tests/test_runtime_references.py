@@ -86,3 +86,27 @@ class AsyncReferenceTests(unittest.IsolatedAsyncioTestCase):
             reference_text="secret", cancel_event=signal)
         self.assertEqual(result.termination_reason, "cancelled")
         model.generate.assert_not_called()
+
+    async def test_context_invalidation_pairs_remaining_tools_and_preserves_counters(self):
+        from agent_harness.history_validation import validate_request_history
+        from agent_harness.tool_registry import ToolArguments
+
+        valid = Event()
+        valid.set()
+        registry = ToolRegistry()
+
+        @registry.register(name="invalidate", description="Invalidate context", arguments_model=ToolArguments)
+        def invalidate(context, arguments):
+            valid.clear()
+            return {}
+
+        forbidden = Mock(return_value={})
+        registry.register(name="later", description="Later action", arguments_model=ToolArguments)(forbidden)
+        model = Mock(generate=AsyncMock(return_value=response(("invalidate", {}), ("later", {}))))
+        result = await run_agent_async(user_input="Question", system_prompt="Stable", model=model,
+            context=ToolContext(Path.cwd()), tool_registry=registry, limits=RunLimits(), context_valid=valid.is_set)
+        self.assertEqual((result.termination_reason, result.model_calls, result.tool_calls),
+                         ("context_invalidated", 1, 1))
+        self.assertIn("context_invalidated", result.messages[-1]["content"])
+        validate_request_history(result.messages)
+        forbidden.assert_not_called()

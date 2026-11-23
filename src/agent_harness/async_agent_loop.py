@@ -1,6 +1,7 @@
 """Async I/O driver with run-owned cancellation and shared runtime transitions."""
 
 import asyncio
+from collections.abc import Callable
 from threading import Event
 
 from agent_harness.async_dispatch import execute_tool_call_async
@@ -10,6 +11,7 @@ from agent_harness.context import ContextEstimator
 from agent_harness.event import AgentEventHandler
 from agent_harness.permissions import ToolPermissionPolicy
 from agent_harness.providers.base import AsyncChatModel
+from agent_harness.references import RequestProjection
 from agent_harness.run_state import AgentRun
 from agent_harness.runtime_controller import RunController
 from agent_harness.stream_types import ModelTextDeltaHandler, validate_stream_options
@@ -34,6 +36,8 @@ async def run_agent_async(
     on_text_delta: ModelTextDeltaHandler | None = None,
     tool_recovery_policy: ToolRecoveryPolicy | None = None,
     reference_text: str | None = None,
+    capture_projection: Callable[[], RequestProjection] | None = None,
+    context_valid: Callable[[], bool] | None = None,
 ) -> AgentRun:
     recovery = create_recovery_state(tool_recovery_policy)
     validate_stream_options(model=model, stream=stream, on_text_delta=on_text_delta)
@@ -43,7 +47,8 @@ async def run_agent_async(
         tool_registry=tool_registry, limits=limits, on_event=on_event,
         previous_run=previous_run, cancel_event=cancel_event,
         context_estimator=context_estimator, recovery=recovery,
-        reference_text=reference_text,
+        reference_text=reference_text, capture_projection=capture_projection,
+        context_valid=context_valid,
     )
     state = controller.state
     try:

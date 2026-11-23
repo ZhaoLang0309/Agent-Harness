@@ -1,0 +1,27 @@
+[
+  {
+    "draft_id": "HD-0001",
+    "revision": 1,
+    "unit": "模拟教学单位",
+    "readers": [
+      "E-101",
+      "E-102"
+    ],
+    "submitters": [
+      "E-101"
+    ],
+    "details": {
+      "purpose": "全校教学",
+      "responsible_contact": "责任人甲 · 分机 1001",
+      "administrator_contact": "管理员乙 · 分机 1002",
+      "device_parameters": "模拟设备 · 2U · 12 kg",
+      "environment": "双电源 · 500 W · 校园网"
+    },
+    "handoff_senders": [
+      "E-101"
+    ],
+    "handoff_receivers": [
+      "E-102"
+    ]
+  }
+]

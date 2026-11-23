@@ -136,7 +136,7 @@ These are capability milestones, not calendar commitments. Detailed statuses and
 | 9 | Enterprise core requirements and logical design | E0-E3, including E1a/E2a | Preserve accepted reference baselines; review core delivery and composition, then plan a complete core slice |
 | Phase 1 delivered; experience review open | Basic UI Agent | UI1-UI4 | Reviewed client/scope, complete tool task, approval/cancellation, sessions and documented setup; no enterprise subsystem prerequisite |
 | Current narrow design; broader work deferred | Layer 1 core capabilities | I2-I4, E4-E6 | Integrated default RAG/context, memory, continuing coordination, tools and diagnosable outcomes; logical responsibilities guide slices, not isolated module building |
-| Later | Service operation and capacity | P12 | Reviewed workload, isolation and ownership requirements, bounded admission, cancellation/degradation behavior, and measured capacity |
+| Local read slice delivered; deployment follow-up deferred | Service operation and capacity | P12 | Local two-slot admission, principal isolation and recovery verified; deployment capacity awaits a representative backend, workload and service targets |
 | Conditional | Bounded delegation | P11 | A demonstrated need plus isolated child history, aggregate budgets, and propagated cancellation |
 | Separate track | Reproducible evaluation | P13 | Resume only on learner request; versioned cases, graders, and measured baselines |
 

@@ -31,11 +31,13 @@ class RAGPipeline:
             raise InterruptedError("Local RAG preparation cancelled.")
 
     def prepare_detailed(self, query: str, *, top_k: int = 8, max_reference_tokens: int = 4000,
-                         cancel_event: Event | None = None) -> RAGPreparation:
+                         cancel_event: Event | None = None, source_ids: frozenset[str] | None = None) -> RAGPreparation:
         require_positive_integer(top_k, name="top_k")
         pack_evidence((), max_reference_tokens=max_reference_tokens)
         started = perf_counter()
         ranking = self.hybrid.search_detailed(query, cancel_event=cancel_event)
+        if source_ids is not None:
+            ranking = tuple(row for row in ranking if row.hit.evidence.source_id in source_ids)
         retrieved = perf_counter()
         units = tuple(row.hit.evidence for row in ranking)
         scores = list(self.reranker.score(query, units, cancel_event=cancel_event)) if units else []
@@ -54,6 +56,6 @@ class RAGPipeline:
                                "total": perf_counter() - started})
 
     def prepare(self, query: str, *, top_k: int = 8, max_reference_tokens: int = 4000,
-                cancel_event: Event | None = None) -> EvidenceContext:
+                cancel_event: Event | None = None, source_ids: frozenset[str] | None = None) -> EvidenceContext:
         return self.prepare_detailed(query, top_k=top_k, max_reference_tokens=max_reference_tokens,
-                                     cancel_event=cancel_event).context
+                                     cancel_event=cancel_event, source_ids=source_ids).context

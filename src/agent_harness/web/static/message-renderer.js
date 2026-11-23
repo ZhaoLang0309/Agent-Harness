@@ -122,7 +122,7 @@ window.HarnessMessages = (() => {
     return body;
   }
 
-  function createMessage(role, content, provisional = false) {
+  function createMessage(role, content, provisional = false, {copyText = content} = {}) {
     const article = element("article", `message ${role}`);
     const header = element("div", "message-header");
     header.append(element("h2", "message-author", role === "user" ? "You" : "Assistant"));
@@ -130,7 +130,7 @@ window.HarnessMessages = (() => {
     article.append(header, role === "user" ? element("div", "user-content", content) : renderMarkdown(content));
     if (role === "assistant" && !provisional) {
       const actions = element("div", "message-actions");
-      actions.append(copyButton(content, "Copy response"));
+      actions.append(copyButton(copyText, "Copy response"));
       article.append(actions);
     }
     return article;

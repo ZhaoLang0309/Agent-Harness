@@ -139,3 +139,17 @@ At the P8 checkpoint on 2026-10-26, all 457 checkout tests passed without skips.
 P9a packaging regression on the same date passes all 495 tests in both the checkout and the extracted-source/installed-wheel setup. Async modules and their shared provider classifier are present in both distributions; async imports, the four CLI/module help commands, and dependency consistency checks pass. The CLI remains synchronous. See [Async Runtime](async-runtime.md) for the new Python API and its ownership tests. No real provider API, remote CI, or Git commit was involved in this check.
 
 P9b packaging regression passed all 551 tests in both setups, including 56 streaming checks. The three streaming modules were present in the source archive and wheel; streaming imports, four command-help checks, and installed dependency consistency passed. At that checkpoint streaming was an opt-in Python API feature without a CLI flag; P10c subsequently exposed it in the CLI. See [Streamed Responses](streaming.md). No real provider API or remote CI was used. P9b was subsequently committed as 705c928.
+
+### Enterprise workflow and P12 delivery preflight
+
+The current source archive contains the GDUT service catalog and offline
+fixtures. Tests resolve those resources relative to their own files so the
+suite can run from an unrelated working directory. A wheel rebuilt from the
+extracted source archive was installed into an isolated environment using
+the locked UI and RAG dependencies. All 905 offline tests passed against the
+installed wheel from outside the checkout. Dependency checks, CLI and Web
+help, both demonstration input generators, and the archive inventory checks
+also passed. The inventory includes the local concurrent controller, browser
+assets and RSI source, and excludes local credentials, project-only Codex
+configuration, and the local knowledge directory. Remote CI and publication
+remain separate delivery steps.

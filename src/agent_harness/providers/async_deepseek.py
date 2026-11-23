@@ -27,6 +27,7 @@ class AsyncDeepSeekModel:
         base_url: str = "https://api.deepseek.com",
         timeout: float = 60.0,
         max_tokens: int = 4096,
+        json_output: bool = False,
     ) -> None:
         resolved_api_key = require_nonblank_string(
             api_key or os.getenv("DEEPSEEK_API_KEY"),
@@ -37,6 +38,9 @@ class AsyncDeepSeekModel:
             or os.getenv("DEEPSEEK_MODEL")
             or "deepseek-flash"
         )
+        if type(json_output) is not bool:
+            raise TypeError("json_output must be a bool.")
+        self.json_output = json_output
         self.max_tokens = max_tokens
         self.client = AsyncOpenAI(
             api_key=resolved_api_key,
@@ -60,6 +64,7 @@ class AsyncDeepSeekModel:
                 messages=messages,
                 tools=tools if tools else NOT_GIVEN,
                 max_tokens=self.max_tokens,
+                response_format={"type": "json_object"} if self.json_output else NOT_GIVEN,
                 stream=False,
                 extra_body={"thinking": {"type": "disabled"}},
             )
@@ -92,6 +97,7 @@ class AsyncDeepSeekModel:
                 messages=messages,
                 tools=tools if tools else NOT_GIVEN,
                 max_tokens=self.max_tokens,
+                response_format={"type": "json_object"} if self.json_output else NOT_GIVEN,
                 stream=True,
                 stream_options={"include_usage": True},
                 extra_body={"thinking": {"type": "disabled"}},

@@ -1,5 +1,6 @@
 """Synchronous I/O driver for the shared runtime controller."""
 
+from collections.abc import Callable
 from threading import Event
 
 from agent_harness.config import RunLimits
@@ -9,6 +10,7 @@ from agent_harness.event import AgentEventHandler
 from agent_harness.model_call import generate_with_retries
 from agent_harness.permissions import ToolPermissionPolicy
 from agent_harness.providers.base import ChatModel
+from agent_harness.references import RequestProjection
 from agent_harness.run_state import AgentRun
 from agent_harness.runtime_controller import RunController
 from agent_harness.tool_recovery import ToolRecoveryPolicy, create_recovery_state
@@ -30,13 +32,16 @@ def run_agent(
     context_estimator: ContextEstimator | None = None,
     tool_recovery_policy: ToolRecoveryPolicy | None = None,
     reference_text: str | None = None,
+    capture_projection: Callable[[], RequestProjection] | None = None,
+    context_valid: Callable[[], bool] | None = None,
 ) -> AgentRun:
     controller = RunController(
         user_input=user_input, system_prompt=system_prompt, context=context,
         tool_registry=tool_registry, limits=limits, on_event=on_event,
         previous_run=previous_run, cancel_event=cancel_event,
         context_estimator=context_estimator, recovery=create_recovery_state(tool_recovery_policy),
-        reference_text=reference_text,
+        reference_text=reference_text, capture_projection=capture_projection,
+        context_valid=context_valid,
     )
     state = controller.state
     for _ in range(limits.max_steps):

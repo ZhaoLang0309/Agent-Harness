@@ -8,15 +8,26 @@ from agent_harness.rag.retrieval import LocalKnowledge
 
 
 @contextmanager
-def local_pipeline(corpus, model_root, index_dir):
+def local_pipeline_builder(model_root, index_dir, *, reranker=None):
     from agent_harness.rag.mlx_models import MLXEncoder, MLXReranker
     from agent_harness.rag.vector_store import ChromaKnowledge
 
-    paths = verify_models(model_root)
+    paths = verify_models(model_root, names=None if reranker is None else ("embedding",))
     with ExitStack() as resources:
         encoder = MLXEncoder(paths["embedding"])
         resources.callback(encoder.close)
-        reranker = MLXReranker(paths["reranker"])
-        resources.callback(reranker.close)
-        dense = ChromaKnowledge(corpus, encoder, index_dir)
-        yield RAGPipeline(corpus, LocalKnowledge(corpus), dense, reranker)
+        if reranker is None:
+            reranker = MLXReranker(paths["reranker"])
+            resources.callback(reranker.close)
+
+        def build(corpus):
+            dense = ChromaKnowledge(corpus, encoder, index_dir)
+            return RAGPipeline(corpus, LocalKnowledge(corpus), dense, reranker)
+
+        yield build
+
+
+@contextmanager
+def local_pipeline(corpus, model_root, index_dir):
+    with local_pipeline_builder(model_root, index_dir) as build:
+        yield build(corpus)
