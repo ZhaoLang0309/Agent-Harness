@@ -43,6 +43,70 @@ For a live task, copy `.env.example` to a local `.env`, set your own DEEPSEEK_AP
 
 ## Distribution Checks
 
+### Apple Silicon desktop installer candidate
+
+The unsigned macOS candidate targets arm64 on macOS 26 or later. It bundles
+CPython 3.13.14, the locked UI and retrieval dependencies, and llama.cpp
+`b10976`. The installer places `Agent Harness.app` in `/Applications` and
+bundles the Python runtime inside the app. The `/usr/local/bin/agent-harness-ui`
+command opens the app. Pass `--browser` to start the browser interface explicitly.
+User state remains in `~/.local/state/agent-harness/ui`. Prepare optional hybrid
+search weights in the knowledge library after installation.
+
+Build from the checkout on Apple Silicon with the managed Python installed and
+the official [llama.cpp arm64 archive](https://github.com/ggml-org/llama.cpp/releases/tag/b10976)
+available locally. The builder verifies the published archive digest.
+
+```sh
+python3 scripts/build_macos_distribution.py --llama-archive /path/to/llama-b10976-bin-macos-arm64.tar.gz
+```
+
+Builds use the local cache by default. Add `--allow-downloads` on the build machine
+to fetch the locked dependencies when needed. The builder prints the package path
+and SHA-256. Public distribution requires a signed and notarized package and an
+Installer transaction on a clean target.
+
+From a source checkout, a development bundle can use the existing virtual
+environment. Choose an output path that does not exist:
+
+```sh
+uv sync --locked --extra ui
+.venv/bin/python scripts/build_macos_app.py --output 'dist/Agent Harness Development.app'
+open -na 'dist/Agent Harness Development.app' --args \
+  --backend-python "$PWD/.venv/bin/python" --workspace "$PWD" --demo
+```
+
+The native smoke check exercised the app's new-conversation command, a scripted
+chat reply, removal of the launch token from the page URL, and service cleanup
+after quitting. It used an isolated workspace and local state directory without
+calling a model API. Build with `--debug` and set `HARNESS_DESKTOP_SMOKE_DIR` to
+a writable directory when running the app executable in demo mode to reproduce
+the check and capture a screenshot.
+
+The expanded desktop candidate contained an arm64 launcher, the bundled
+Python and llama.cpp runtime, and the final desktop stylesheet. The debug
+launcher repeated the native smoke check with only the packaged runtime and
+an isolated home directory. The explicit browser entry point also passed
+its help check from the expanded package.
+
+The previous browser-only candidate was 325,505,818 bytes. On macOS 27.2.1,
+the expanded package payload ran with the bundled interpreter and native
+libraries under an isolated home directory and a system-only PATH. Chrome
+covered browser credential setup, scripted chat, document upload, and native
+MLX, Chroma and BGE retrieval using verified cached weights. After the runtime
+was moved to a fresh location, the packaged launch command recovered the same
+conversation, hybrid revision and citation from the original home directory.
+The follow-up built a temporary `0.1.1` package from the same source with new
+version metadata. The `0.1.0` and `0.1.1` payloads both opened the same
+isolated user state in Chrome. The hashes of the credential, document,
+and session files were identical before and after the switch. This checks
+packaged version changes and preservation of user state. A macOS Installer
+transaction against a temporary APFS volume stopped at the administrator
+requirement. The volume was detached. System installation, Installer-driven
+upgrade, signing and notarization remain pending.
+
+### Source distribution and wheel
+
 Build both artifacts and install the wheel into an independent environment:
 
 ```bash

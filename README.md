@@ -1,6 +1,6 @@
 # Agent Harness
 
-A Python agent engineering learning project, built from first principles toward a reusable agent runtime with a practical CLI and a local browser UI.
+A reusable Python agent runtime with a macOS desktop app, a local browser UI, and a CLI.
 
 The target is an [enterprise general-purpose Harness](docs/enterprise-harness.md):
 Layer 1 integrates runtime, RAG, context, cross-session memory and workflow
@@ -29,25 +29,35 @@ agent_harness. The two drivers share one runtime controller and take a structura
 tool-registry snapshot for each run. Importing the package creates no model clients.
 `python -m agent_harness` also exposes the installed CLI.
 
+## macOS Desktop App
+
+Open **Agent Harness** from Applications after installing the macOS package.
+The first launch opens model setup in the app if a credential is needed. Enter
+your DeepSeek API key and select **Save and start chatting**. The first model
+request happens when you send a message. Use **File → Use Workspace Folder…**
+to choose the folder used on the next launch. The initial workspace is
+`~/Agent Harness Workspace`. The app owns its local service and stops it on quit.
+
+The installer candidate targets Apple Silicon on macOS 26 or later. See the
+[macOS desktop build and distribution notes](docs/cli-release.md#apple-silicon-desktop-installer-candidate).
+
 ## Local Browser UI
 
-Install the optional UI dependencies and start the offline demo:
+From a checkout, install the optional UI dependencies once with
+`uv sync --locked --extra ui`. Then start the local browser Agent:
 
 ```bash
-uv sync --locked --extra ui
-uv run --locked --extra ui agent-harness-ui --demo --workspace .
+.venv/bin/agent-harness-ui
 ```
 
 Open the exact local URL printed at startup, including its server access token.
-Try `read README.md`, review the operation and approve or deny it. Send `wait`
-to test cancellation. Demo mode is scripted and makes no model API calls.
-
-For actual model use, configure `DEEPSEEK_API_KEY` in the backend environment or
-workspace `.env`, then omit `--demo`. This makes real model requests when you send
-a task. The service binds only `127.0.0.1`; it is single-user with one active task,
-not a hosted enterprise service. Browser closure does not cancel the task; reopen
-the launch URL to inspect it. Stop the service with Ctrl+C. See the
-[UI guide](docs/ui-agent-baseline.md) for storage, limits and verification.
+On first use, enter your DeepSeek API key in the browser and select **Save and
+start chatting**. An existing environment, workspace `.env`, or previously
+saved browser credential takes you directly to chat. The first provider
+request happens when you send a message. The service binds to `127.0.0.1`;
+stop it with Ctrl+C. To try scripted tool approval or cancellation offline,
+add `--demo` and send `read README.md` or `wait`. See the
+[UI guide](docs/ui-agent-baseline.md#start-and-configure) for setup and storage.
 
 ## Development Dashboard
 
@@ -65,9 +75,14 @@ capabilities remain separate; recorded evaluation dates and limits are retained.
 
 ## Local Knowledge Answers
 
-On Apple Silicon, use the default local RAG pipeline to try the included
-GDUT knowledge example. The preparation command fetches and verifies the
-embedding and reranking models.
+In the browser UI, open **Knowledge base** and import a UTF-8 `.txt` or
+`.md` file up to 256 KiB. Once it is ready, ask a question and click the
+citation to see the original lines in the conversation. The application
+uses keyword search when the local hybrid resources are unavailable.
+See [browser document import](docs/ui-agent-baseline.md#import-a-local-document).
+
+For the curated GDUT knowledge example on Apple Silicon, use the developer
+commands below. Preparation fetches and verifies the local models.
 
 ```bash
 brew install llama.cpp

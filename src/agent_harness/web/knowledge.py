@@ -19,7 +19,7 @@ from agent_harness.rag.plan import HandlingPlan
 from agent_harness.run_state import AgentRun
 from agent_harness.service_routing import PendingRoute, RoutingDecision
 from agent_harness.session import write_text_atomic
-from agent_harness.session_schema import SessionPayload
+from agent_harness.session_schema import SessionMessage, SessionPayload
 from agent_harness.validation import FrozenModel, NonblankString
 from agent_harness.web.run_metrics import RunMetrics
 
@@ -106,22 +106,25 @@ class KnowledgeSession(FrozenModel):
     session: SessionPayload | None
     knowledge_turns: list[KnowledgeTurn | RoutingTurn | FailedKnowledgeTurn | HostingLookupTurn] = Field(max_length=20)
     case_selection: CaseSelection | None = None
+    prior_chat: list[SessionMessage] = Field(default_factory=list)
 
 
 def save_knowledge_session(path: Path, run: AgentRun | None, turns: list[dict], *,
-                           case_selection: CaseSelection | None = None) -> None:
+                           case_selection: CaseSelection | None = None, prior_chat: list | None = None) -> None:
     session = {"version": 1, "run": asdict(run)} if run is not None else None
     envelope = KnowledgeSession.model_validate({"session": session, "knowledge_turns": turns,
-                                                "case_selection": case_selection})
+                                                "case_selection": case_selection, "prior_chat": prior_chat or []})
     if envelope.session is not None:
         validate_history_protocol(envelope.session.run.messages)
     write_text_atomic(path=path, content=envelope.model_dump_json(indent=2))
 
 
-def load_knowledge_session(path: Path) -> tuple[AgentRun | None, list[dict], CaseSelection | None]:
+def load_knowledge_session(path: Path, *, prior_chat: list | None = None) -> tuple[AgentRun | None, list[dict], CaseSelection | None]:
     if path.stat().st_size > 8388608:
         raise ValueError("Knowledge session is too large.")
     envelope = KnowledgeSession.model_validate_json(path.read_bytes())
+    if prior_chat is not None:
+        prior_chat.extend(message.model_dump(exclude_unset=True) for message in envelope.prior_chat)
     result = None
     if envelope.session is not None:
         run = envelope.session.run

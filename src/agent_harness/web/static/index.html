@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agent Harness</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/desktop.css">
   <script src="/static/marked.umd.js" defer></script>
   <script src="/static/message-renderer.js" defer></script>
   <script src="/static/knowledge-view.js" defer></script>
@@ -14,7 +15,7 @@
 <body>
   <aside>
     <header><span class="brand">AH</span><div><strong>Agent Harness</strong><small>Local workspace agent</small></div></header>
-    <button id="new-session">+ New conversation</button>
+    <button id="new-session"><span aria-hidden="true">+</span> New conversation</button>
     <nav id="sessions" aria-label="Conversations"></nav>
     <footer><span id="mode">Connecting</span><small id="workspace"></small><small id="capability-note">Tools act on this computer. Every call requires your confirmation.</small></footer>
   </aside>
@@ -22,6 +23,7 @@
     <div class="toolbar">
       <div><strong id="assistant-title">Workspace assistant</strong><small id="assistant-subtitle">Ask. Review. Execute.</small></div>
       <div class="toolbar-actions">
+        <button id="model-settings" type="button" aria-controls="model-setup" aria-expanded="false" hidden>Model setup</button>
         <details id="work-experience">
           <summary>Work experience</summary>
           <div class="experience-panel">
@@ -55,6 +57,19 @@
           <summary>Knowledge base</summary>
           <div class="knowledge-library-panel">
             <p id="knowledge-version"></p>
+            <section id="hybrid-setup" aria-label="Hybrid retrieval setup" hidden>
+              <p id="hybrid-status" role="status"></p>
+              <progress id="hybrid-progress" aria-label="Model download progress" hidden></progress>
+              <button id="hybrid-enable" type="button" hidden>Enable hybrid search</button>
+              <button id="hybrid-cancel" type="button" hidden>Cancel setup</button>
+            </section>
+            <form id="document-import" hidden>
+              <label for="document-file">Local document (.txt or .md, up to 256 KiB)</label>
+              <input id="document-file" type="file" accept=".txt,.md" required>
+              <p>Import and indexing stay on this computer. Relevant passages may be sent to your configured model when you ask a question.</p>
+              <button id="document-import-button" type="submit">Import document</button>
+              <p id="document-status" role="status"></p>
+            </form>
             <button id="publish-knowledge" type="button" hidden>Publish local knowledge</button>
             <p id="publish-status" role="status" hidden></p>
           </div>
@@ -63,6 +78,16 @@
       </div>
     </div>
     <div id="error" role="alert" hidden></div>
+    <section id="model-setup" aria-labelledby="model-setup-title" hidden>
+      <h2 id="model-setup-title">Connect DeepSeek</h2>
+      <p id="model-setup-description"></p>
+      <form id="model-setup-form">
+        <label for="model-api-key">DeepSeek API key</label>
+        <input id="model-api-key" type="password" autocomplete="new-password" required maxlength="512">
+        <p class="muted">The key is saved on this computer. Sending a message makes the first model request.</p>
+        <button id="model-setup-save" class="primary" type="submit">Save and start chatting</button>
+      </form>
+    </section>
     <p id="active-hosting-case" class="active-hosting-case" role="status" hidden></p>
     <section id="handoff-preview" class="hosting-submission" aria-labelledby="handoff-preview-title" hidden>
       <h3 id="handoff-preview-title">Review hosting handoff</h3>
@@ -99,7 +124,7 @@
         <details id="diagnostics"><summary>Run details</summary><pre id="events"></pre></details>
       </section>
     </div>
-    <div class="composer-area">
+    <div id="composer-area" class="composer-area">
       <button id="jump-latest" type="button" hidden>↓ Latest messages</button>
       <form id="composer"><label for="prompt" class="sr-only">Your task</label><textarea id="prompt" rows="2" maxlength="12000" placeholder="Ask about your workspace…" required></textarea><div class="compose-actions"><label id="knowledge-mode-label" hidden>Knowledge <select id="knowledge-mode" aria-describedby="knowledge-mode-help"><option value="auto">Auto</option><option value="required">Require evidence</option><option value="fresh">Search again</option></select></label><small id="hint">Enter to send · Shift+Enter for a new line</small><button id="cancel" type="button" hidden>Stop task</button><button id="send" class="primary" type="submit">Send ↑</button></div><p id="knowledge-mode-help" hidden></p></form>
       <p class="composer-note">Review tool requests before approving. Completed conversations stay on this computer.</p>

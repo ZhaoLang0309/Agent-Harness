@@ -38,7 +38,7 @@ class WebModelOptionsTests(unittest.IsolatedAsyncioTestCase):
                     if knowledge:
                         args += ["--knowledge", str(Path(directory) / "manifest.json")]
                     with (
-                        patch.dict(os.environ, {"DEEPSEEK_API_KEY": "offline-test-key"}),
+                        patch.dict(os.environ, {"DEEPSEEK_API_KEY": "offline-test-key", "DEEPSEEK_MODEL": "test-model"}),
                         patch("agent_harness.providers.async_deepseek.AsyncDeepSeekModel", return_value=model) as factory,
                         patch("agent_harness.tool_registry.discover_tools"),
                         patch("agent_harness.web.__main__.serve",
@@ -47,4 +47,6 @@ class WebModelOptionsTests(unittest.IsolatedAsyncioTestCase):
                         models = main(args)
                         async with models():
                             pass
-                    factory.assert_called_once_with(json_output=knowledge)
+                    factory.assert_called_once_with(api_key="offline-test-key",
+                                                    model="test-model",
+                                                    json_output=knowledge)

@@ -351,6 +351,22 @@ The learner selected local service + browser and delegated implementation on
 
     Delegated acceptance: 816 offline tests passed. Local Chrome covered approval, denial, cancellation, refresh, history, Markdown and responsive layouts. A clean workspace without provider credentials received the documented configuration error. Offline source and wheel builds included the browser assets. The learner delegated acceptance and authorized starting the I2 review.
 
+- [x] **First-start model setup.** Launch the local UI with one command, enter a DeepSeek key in the browser when needed, and send a first chat message. Existing environment, workspace or saved credentials skip setup. Startup and setup stay offline.
+
+    Verification: all 907 offline tests passed. Chrome checked clean setup, saved configuration after restart, and an existing workspace `.env` using a scripted provider. See [first-start setup](../docs/ui-agent-baseline.md#connect-the-default-model). Browser-guided document import and RAG preparation are next. The E6 HTTP backend option is deferred.
+
+- [x] **First browser document import.** Publish one local text document in the background with keyword search or available local hybrid resources. Preserve existing conversations, historical citations, and the prior revision when replacement fails.
+
+    Verification: 910 offline tests passed. Chrome checked initial import, citations, replacement recovery and restart with a scripted provider. See [the browser import guide](../docs/ui-agent-baseline.md#import-a-local-document).
+
+- [x] **Browser hybrid retrieval preparation.** Confirm the pinned ModelScope download, stage and verify models, and publish a new revision after local hybrid retrieval is ready. Keep the active backend available during preparation, cancellation and failure. See [hybrid setup](../docs/ui-agent-baseline.md#prepare-hybrid-retrieval-in-the-browser).
+
+    Verification: all 913 offline tests passed. Local artifact fixtures exercised consent, integrity, disk checks, cache reuse and cancellation; Chrome exercised the confirmation and activation flow with an offline provider. Shipping the native runtime dependencies remains a separate task.
+
+- [x] **macOS desktop app.** Open a native window, start and stop the local service with the app, and reuse saved model settings and workspace history through the existing UI backend. Add macOS menus, native dialogs and adaptive appearance. Keep the browser as a separate launch option.
+
+    Verification: 913 offline tests passed. A native WebKit smoke check opened a new conversation through the app command, displayed a scripted response and quit with the service stopped. See [desktop distribution](../docs/cli-release.md#apple-silicon-desktop-installer-candidate) for release limits.
+
 ## 15. Planned Layer 1 Core Capabilities — Deferred Phase 2
 
 Scheduling: after UI4, choose one concrete enhancement and complete its engineering

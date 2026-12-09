@@ -1,6 +1,10 @@
 include .env.example
 include uv.lock
 recursive-include examples *.py
+include scripts/build_macos_distribution.py
+include scripts/build_macos_app.py
+include scripts/macos-agent-harness-ui
+include desktop/macos/AgentHarness.swift
 include examples/requirements-ragas.in
 include examples/requirements-ragas.lock
 recursive-include docs *.md

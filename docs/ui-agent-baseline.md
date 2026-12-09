@@ -20,10 +20,14 @@ their semantics fit. CLI stdin prompts/signals are adapter-specific; replacing
 them with UI interaction requires design and tests. Existing conversation history
 does not provide durable unfinished-task recovery or cross-session memory.
 
-The implemented baseline is single-user, with a browser connecting to a loopback
-Python backend. It uses Starlette/Uvicorn and bundled plain HTML/CSS/JavaScript,
-without a frontend build tool or second model loop. A hosted website would execute
-tools on its server, not automatically on the visitor's computer.
+The implemented baseline is single-user. The macOS desktop app uses AppKit and
+WebKit to assemble a desktop window and a browser-independent launch experience.
+The app starts and owns a private loopback Python service on an operating-system
+assigned port. Both clients share the Starlette/Uvicorn application, bundled
+HTML/CSS/JavaScript, session store, knowledge library, and model and tool runtime.
+The desktop shell adds a workspace folder picker, keyboard shortcuts, native
+dialogs, and a layout that follows the system light or dark appearance. A hosted
+website would execute tools on its server, not automatically on the visitor's computer.
 
 ## Implemented Minimum Behavior
 
@@ -113,9 +117,11 @@ records, but they do not require all target modules in the UI baseline.
 ## Start and Configure
 
 ```bash
-uv sync --locked --extra ui
-uv run --locked --extra ui agent-harness-ui --demo --workspace .
+agent-harness-ui
 ```
+
+From a checkout, install the UI dependencies with `uv sync --locked --extra ui`
+and use `.venv/bin/agent-harness-ui` if the environment is inactive.
 
 Open the printed URL including its access-token fragment. The browser stores that
 token in sessionStorage and removes it from the address bar. A new server process
@@ -123,12 +129,100 @@ generates a new token, so reopen its new launch URL after restart. API requests
 require the token and reject foreign origins/hosts; there is no remote-bind option.
 These controls are for a local single-user application, not enterprise identity.
 
+### Connect the default model
+
+From an empty environment and state directory, the launch URL opens a
+**Connect DeepSeek** form. Enter the API key and select **Save and start
+chatting**. The default model is `deepseek-flash`. Opening the UI and saving
+are local operations. Save checks local input and storage, and the first
+message makes the first provider request.
+
+The backend uses `DEEPSEEK_API_KEY` from the environment first, then from the
+workspace `.env`, then the browser-saved key in the selected state directory.
+`DEEPSEEK_MODEL` remains a developer override. An existing credential skips
+setup. Use **Model setup** to replace a browser-saved key. For credentials
+supplied by the environment or `.env`, update the original source and restart.
+
+The browser-saved key is an unencrypted owner-only file at
+`<data-dir>/credentials/deepseek` (mode `0600`), shared by launches using that
+state directory. Browser setup leaves the workspace `.env` alone. The loopback
+API reports only whether a key is configured, whether it can be managed in the
+browser, and the active model name. A failed save leaves the prior configuration
+intact. API requests for chat before setup return an actionable error.
+
+First-start verification covers a clean setup and first streamed reply,
+restart with the browser-saved key and conversation, and direct entry with an
+existing `.env`. The Chrome fixture substitutes an offline provider and verifies
+zero model clients before a message is sent. Offline HTTP checks also cover
+environment precedence, authorization, input validation, and a failed local
+save. The full 907-test offline suite passed.
+
+### Import a local document
+
+Start the usual UI and open **Knowledge base**. Select a single UTF-8
+`.txt` or `.md` file up to 256 KiB, then choose **Import document**.
+The background job reports processing, ready, or a retryable failure while
+chat remains available. **Replace document** asks for confirmation and
+retains the active revision until the replacement is ready.
+
+The standard UI installation includes BM25. On Apple Silicon the launcher
+uses hybrid search when the embedding and BGE reranker artifacts, supported
+runtime packages, and `llama-server` are already available. The panel shows
+the selected backend and offers setup when the runtime is installed. The
+explicit `--knowledge` launcher still uses its configured manifest and
+publication workflow.
+
+The launcher stores the last successfully published text in the workspace's
+state directory. On restart it restores the document and prepares its index.
+The conversation and embedded historical excerpts remain readable when the
+active document is replaced. Citations show filename and line range and
+expand to the exact saved lines. Import and indexing use local processing.
+In live mode, a later question can send relevant passages to the configured
+answer model.
+
+Offline verification covered 910 tests. Chrome with a scripted provider
+verified import, a grounded reply with exact original lines, an invalid
+replacement followed by a successful retry, an unsupported question, and
+restart with both the published document and the historical citation.
+The hybrid integration check uses a test encoder and reranker with local Chroma.
+
+### Prepare hybrid retrieval in the browser
+
+Open **Knowledge base** and choose **Enable hybrid search**. If files are missing,
+confirm the displayed ModelScope download size. The default MLX embedding and
+BGE reranker weights use about 1.59 GB together. The setup panel reports local
+runtime requirements, downloaded bytes, model startup, and indexing. The
+launcher and panel do not start downloads on their own.
+
+Setup requires Apple Silicon macOS, `llama-server`, and the optional `rag` and
+`rag-mlx` dependencies. Resolve any listed requirements and restart the launcher.
+Keyword search and chat remain available during setup. A replacement document
+can be imported after setup finishes. The active document gets a fresh revision
+after the hybrid index can be queried. If no document exists, setup checks a
+local test passage and the first import uses the prepared models.
+
+Cancel setup or retry a failure using the same panel. The application retains
+validated model files in `<data-dir>/models/mlx` and discards unfinished transfers.
+If integrity checking finds another file needs downloading, the page requests
+confirmation for the revised size. Restart restores the last active backend and
+document. A cancelled or failed switch leaves the previous published document
+and retrieval mode available.
+
+Native acceptance on 2026-12-09 used a SHA-256-verified temporary
+`llama-server` b10976 on Apple Silicon. Chrome activated the hybrid backend
+after fetching one pinned 715-byte configuration file from ModelScope and
+verifying the remaining cached model files. The real MLX encoder, Chroma, and
+llama.cpp BGE reranker produced a cited result with a scripted answer model.
+Restart recovered the same revision and citation without a new setup job.
+The launch without `llama-server` also reported its missing dependency while
+allowing keyword indexing. No external inference service was used.
+
+### Offline demo and local state
+
+Use `agent-harness-ui --demo` to launch the scripted demo.
 The explicitly labeled demo recognizes `read PATH` and `wait` (a cancellable
 30-second wait). It invokes the actual read tool after confirmation but uses no
-model service. It is not a fallback when live configuration fails and does not
-demonstrate natural-language effectiveness. To use the live provider, configure
-`DEEPSEEK_API_KEY` and optionally `DEEPSEEK_MODEL` in the backend environment or
-workspace `.env`, then omit `--demo`. Sending a live task makes model API calls.
+model service.
 
 Use `--port` to change the loopback port and `--data-dir` for a writable state
 root. Default state is `~/.local/state/agent-harness/ui`, partitioned by the

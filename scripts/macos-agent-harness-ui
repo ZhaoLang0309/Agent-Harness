@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+launcher_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+prefix=$(CDPATH= cd -- "$launcher_dir/../../.." && pwd)
+app="$prefix/Applications/Agent Harness.app"
+runtime="$app/Contents/Resources/runtime"
+
+case ${1:-} in
+    --help|-h)
+        printf '%s\n' 'Usage: agent-harness-ui [--workspace PATH] [--data-dir PATH] [--demo]' \
+            '       agent-harness-ui --browser [backend options]'
+        ;;
+    --browser)
+        shift
+        export PATH="$runtime/llama:$PATH"
+        exec "$runtime/python/bin/python3" -I -m agent_harness.web "$@"
+        ;;
+    *)
+        if [ "$#" -eq 0 ]; then
+            exec /usr/bin/open -a "$app"
+        fi
+        exec /usr/bin/open -a "$app" --args "$@"
+        ;;
+esac

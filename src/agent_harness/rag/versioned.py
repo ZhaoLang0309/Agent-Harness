@@ -10,6 +10,7 @@ from agent_harness.rag.context import Knowledge
 class KnowledgeSnapshot:
     revision: str
     knowledge: Knowledge
+    index_identity: str = "bm25-v1"
 
 
 class VersionedKnowledge:
@@ -18,13 +19,16 @@ class VersionedKnowledge:
     def __init__(self, knowledge_base_id: str, initial: Knowledge,
                  *, build: Callable[[], Knowledge] | None = None, index_identity: str = "bm25-v1"):
         self.knowledge_base_id = knowledge_base_id
-        self.index_identity = index_identity
         self._build = build
-        self._current = self._snapshot(initial)
+        self._current = self._snapshot(initial, index_identity)
 
     @staticmethod
-    def _snapshot(knowledge: Knowledge) -> KnowledgeSnapshot:
-        return KnowledgeSnapshot(knowledge.corpus.fingerprint, knowledge)
+    def _snapshot(knowledge: Knowledge, index_identity: str) -> KnowledgeSnapshot:
+        return KnowledgeSnapshot(knowledge.corpus.fingerprint, knowledge, index_identity)
+
+    @property
+    def index_identity(self) -> str:
+        return self._current.index_identity
 
     @property
     def can_publish(self) -> bool:
@@ -39,8 +43,11 @@ class VersionedKnowledge:
     def prepare_revision(self) -> KnowledgeSnapshot:
         if self._build is None:
             raise ValueError("No local publication source is configured.")
-        return self._snapshot(self._build())
+        return self._snapshot(self._build(), self.index_identity)
 
     def publish_revision(self, snapshot: KnowledgeSnapshot) -> None:
         if snapshot.revision != self._current.revision:
             self._current = snapshot
+
+    def replace(self, knowledge: Knowledge, *, index_identity: str | None = None) -> None:
+        self.publish_revision(self._snapshot(knowledge, index_identity or self.index_identity))

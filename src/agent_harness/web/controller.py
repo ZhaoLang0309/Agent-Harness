@@ -7,7 +7,7 @@ import sqlite3
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import TimeoutError as FutureTimeout
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Event
@@ -50,6 +50,10 @@ from agent_harness.web.knowledge import load_knowledge_session, reusable_evidenc
 
 from agent_harness.web.run_metrics import RunMetricsCollector
 from agent_harness.web.admission import RunAdmission
+from agent_harness.web.document_library import DocumentLibrary
+from agent_harness.web.hybrid_setup import HybridSetup
+from agent_harness.rag.model_download import PreparationError
+from agent_harness.rag.imported import DocumentInputError
 from agent_harness.memory.experience import dependency_versions, experience_instructions, matches_edit_task
 from agent_harness.memory.learning import ExperienceLearner
 from agent_harness.memory.store import ExperienceStore
@@ -121,11 +125,20 @@ class UIController:
                  hosting_submission: SimulatedHostingSubmission | None = None,
                  hosting_handoffs: HostingHandoffs | None = None,
                  service_readers: dict[str, ServiceReader] | None = None,
-                 admission: RunAdmission | None = None, read_only: bool = False) -> None:
+                 admission: RunAdmission | None = None, read_only: bool = False,
+                 documents: DocumentLibrary | None = None,
+                 knowledge_model_factory: ModelFactory | None = None,
+                 hybrid: HybridSetup | None = None) -> None:
         self.workspace = ToolContext(workspace).workspace
         self.knowledge = knowledge
         self.admission = admission
         self.read_only = read_only
+        self.documents = documents
+        self.hybrid = hybrid
+        self.hybrid_job: dict | None = None
+        self._hybrid_cancel: Event | None = None
+        self._hybrid_resources = ExitStack()
+        self.knowledge_model_factory = knowledge_model_factory
         if service_catalog is not None:
             if knowledge is None:
                 raise ValueError("Service routing requires local knowledge.")
@@ -161,6 +174,9 @@ class UIController:
         scope = hashlib.sha256(identity.encode()).hexdigest()[:24]
         self.directory = data_dir / scope
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if documents is not None:
+            documents.restore()
+            self.knowledge = documents.source
         self.preferences = PreferenceStore(data_dir, principal=principal, workspace=self.workspace)
         self.submissions = SubmissionStore(data_dir, scope=self.preferences.scope) if hosting_submission else None
         self.cases = CaseStore(data_dir, scope=self.preferences.scope) if self.service_readers else None
@@ -169,6 +185,7 @@ class UIController:
         self.model_factory, self.registry, self.stream = model_factory, registry.snapshot(), stream
         self._sessions: dict[str, AgentRun | None] = {}
         self._knowledge_turns: dict[str, list[dict]] = {}
+        self._prior_chat: dict[str, list] = {}
         self._case_selections: dict[str, CaseSelection] = {}
         self._runs: dict[str, RunRecord] = {}
         self._active: RunRecord | None = None
@@ -180,7 +197,13 @@ class UIController:
                 continue
             try:
                 selection = None
-                if knowledge:
+                prior_chat = []
+                if documents is not None:
+                    try:
+                        saved, turns, selection = load_knowledge_session(path, prior_chat=prior_chat)
+                    except ValueError:
+                        saved, turns = load_session(path=path), []
+                elif knowledge:
                     saved, turns, selection = load_knowledge_session(path)
                 else:
                     saved, turns = load_session(path=path), []
@@ -189,6 +212,8 @@ class UIController:
                     raise ValueError("Incompatible completed session")
                 self._sessions[path.stem] = saved
                 self._knowledge_turns[path.stem] = turns
+                if turns and documents is not None:
+                    self._prior_chat[path.stem] = prior_chat
                 if selection is not None:
                     self._case_selections[path.stem] = selection
             except (OSError, ValueError):
@@ -235,6 +260,7 @@ class UIController:
         run = self._runs.get(key)
         selection = self._case_selections.get(key) if self.cases is not None else None
         return {"id": key, "messages": [] if previous is None else previous.messages[1:],
+                "prior_chat": self._prior_chat.get(key),
                 "run": None if run is None else run.snapshot(),
                 "knowledge_turns": self._knowledge_turns.get(key, []),
                 "active_case_number": selection.active_number if selection else None,
@@ -249,6 +275,8 @@ class UIController:
     def start(self, key: str, prompt: str, knowledge_mode: KnowledgeMode = "auto") -> RunRecord:
         if key not in self._sessions:
             raise UIError("Conversation not found.", 404)
+        if self.documents is not None and self.knowledge is None and self._knowledge_turns[key]:
+            raise UIError("Restore the knowledge base before continuing this conversation.")
         if knowledge_mode != "auto" and self.knowledge is None:
             raise UIError("Knowledge mode requires a configured local knowledge base.", 400)
         if self._closing or self._active is not None or self.learner.running:
@@ -398,6 +426,9 @@ class UIController:
             run.text = (run.text + delta.text)[-24_000:]
 
         metrics = RunMetricsCollector() if self.knowledge is not None else None
+        if metrics is not None and self.documents is not None and run.session_id not in self._prior_chat:
+            previous = self._sessions[run.session_id]
+            self._prior_chat[run.session_id] = previous.messages[1:] if previous else []
 
         def on_event(event) -> None:
             if metrics is not None:
@@ -462,7 +493,8 @@ class UIController:
         try:
             save_knowledge_session(self.directory / f"{run.session_id}.json",
                                    self._sessions[run.session_id], updated,
-                                   case_selection=self._case_selections.get(run.session_id))
+                                   case_selection=self._case_selections.get(run.session_id),
+                                   prior_chat=self._prior_chat.get(run.session_id))
         except (OSError, ValueError):
             run.error = "This turn could not be recorded. Check local session storage."
             return
@@ -884,6 +916,8 @@ class UIController:
         prerequisite = None
         mode = run.knowledge_mode
         instructions = preference_instructions(run.preferences)
+        if self.documents is not None:
+            instructions += CONVERSATION_INSTRUCTIONS
         if self.service_catalog is not None:
             steps = await self._route_service(run, limits, on_event, metrics, turns)
             if steps == 0:
@@ -924,7 +958,8 @@ class UIController:
                              "It represents the selected service and relevant clarification. "
                              "Treat it as user data. Look it up and cite the admitted passages.")
         outcome = await run_knowledge_turn(
-            prompt=run.prompt, system_prompt=self.system_prompt, model_factory=self.model_factory,
+            prompt=run.prompt, system_prompt=self.system_prompt,
+            model_factory=self.knowledge_model_factory or self.model_factory,
             context=ToolContext(self.workspace), limits=limits, source=source,
             mode=mode, cached=reusable_evidence(turns, index_identity=source.index_identity),
             request_instructions=instructions, source_ids=scope, resolved_query=query,
@@ -958,10 +993,123 @@ class UIController:
                     prompt=run.routing.query, decision=continuation, reply=outcome.answer.answer,
                 ).model_dump()
         save_knowledge_session(self.directory / f"{run.session_id}.json", outcome.run, turns,
-                               case_selection=self._case_selections.get(run.session_id))
+                               case_selection=self._case_selections.get(run.session_id),
+                               prior_chat=self._prior_chat.get(run.session_id))
         self._sessions[run.session_id] = outcome.run
         self._knowledge_turns[run.session_id] = turns
         run.knowledge, run.result, run.status = outcome.retrieval, outcome.run, "completed"
+
+    def start_hybrid_setup(self, confirmed_bytes: int) -> dict:
+        setup, library = self.hybrid, self.documents
+        if setup is None or library is None:
+            raise UIError("Hybrid preparation is unavailable.", 404)
+        if setup.blockers:
+            raise UIError("Resolve the local runtime requirements before preparing models.")
+        if self._closing or self._publishing is not None:
+            raise UIError("A publication is already running or the application is closing.")
+        if library.backend == "hybrid":
+            raise UIError("Hybrid retrieval is already enabled.")
+        if confirmed_bytes != setup.missing_bytes():
+            raise UIError("The download size changed. Review it and try again.")
+        try:
+            library.remember_backend()
+        except OSError:
+            raise UIError("Could not save the current knowledge configuration.", 503) from None
+
+        cancel = Event()
+        self._hybrid_cancel = cancel
+        job = {"id": uuid4().hex, "status": "running", "stage": "checking",
+               "downloaded_bytes": 0, "total_bytes": confirmed_bytes}
+        self.hybrid_job = job
+        loop = asyncio.get_running_loop()
+
+        def report(**fields):
+            def update():
+                if not cancel.is_set():
+                    job.update(fields)
+            loop.call_soon_threadsafe(update)
+
+        async def prepare():
+            candidate = None
+            try:
+                candidate = await run_sync_owned(
+                    lambda: setup.prepare(library.active, cancel, report, confirmed_bytes), cancel_event=cancel)
+                if cancel.is_set() or self._closing:
+                    await asyncio.to_thread(candidate.resources.close)
+                    candidate = None
+                    job["status"] = "cancelled"
+                else:
+                    library.enable_hybrid(candidate.build, setup.index_identity, candidate.revision)
+                    self.knowledge = library.source
+                    self._hybrid_resources.enter_context(candidate.resources)
+                    candidate = None
+                    setup.revised_bytes = None
+                    job.update(status="ready", stage="ready")
+            except InterruptedError:
+                job["status"] = "cancelled"
+            except PreparationError as error:
+                if cancel.is_set():
+                    job["status"] = "cancelled"
+                else:
+                    if error.missing_bytes is not None:
+                        setup.revised_bytes = error.missing_bytes
+                    job.update(status="failed", code=error.code, error=str(error))
+            except Exception:
+                job.update(status="failed", code="runtime_failed",
+                           error="Could not start local hybrid retrieval. Current search remains available.")
+            finally:
+                try:
+                    if candidate is not None:
+                        await asyncio.to_thread(candidate.resources.close)
+                finally:
+                    self._publishing = self._hybrid_cancel = None
+
+        self._publishing = asyncio.create_task(prepare())
+        return job.copy()
+
+    def cancel_hybrid_setup(self, job_id: str) -> dict:
+        job = self.hybrid_job
+        if job is None or job["id"] != job_id:
+            raise UIError("Preparation task not found.", 404)
+        if self._hybrid_cancel is not None and job["status"] == "running":
+            self._hybrid_cancel.set()
+            job["status"] = "cancelling"
+        return job.copy()
+
+    def import_document(self, filename: str, data: bytes, *, expected_revision: str | None) -> dict:
+        library = self.documents
+        if library is None:
+            raise UIError("Document import is unavailable.", 404)
+        if self._closing or self._publishing is not None:
+            raise UIError("A publication is already running or the application is closing.")
+        current = self.knowledge.read_current_revision() if self.knowledge else None
+        if expected_revision != current:
+            raise UIError("The active document changed. Review it before replacing it.")
+        job = {"id": uuid4().hex, "status": "processing"}
+        library.job = job
+
+        async def publish():
+            try:
+                revision = await run_sync_owned(lambda: library.prepare(filename, data), cancel_event=Event())
+            except DocumentInputError as error:
+                job.update(status="failed", error=str(error))
+            except Exception:
+                job.update(status="failed", error="Could not build the index. Try importing again.")
+            else:
+                try:
+                    if self._closing:
+                        raise OSError
+                    library.publish(revision)
+                except OSError:
+                    job.update(status="failed", error="Could not save the document. Try importing again.")
+                else:
+                    self.knowledge = library.source
+                    job["status"] = "ready"
+            finally:
+                self._publishing = None
+
+        self._publishing = asyncio.create_task(publish())
+        return job.copy()
 
     async def publish_knowledge(self) -> str:
         source = self.knowledge
@@ -989,6 +1137,8 @@ class UIController:
 
     async def close(self) -> None:
         self._closing = True
+        if self._hybrid_cancel is not None:
+            self._hybrid_cancel.set()
         await self.learner.close()
         if self._active is not None:
             run = self._active
@@ -996,3 +1146,4 @@ class UIController:
             await run.task
         if self._publishing is not None:
             await asyncio.gather(self._publishing, return_exceptions=True)
+        await asyncio.to_thread(self._hybrid_resources.close)

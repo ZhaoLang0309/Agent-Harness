@@ -1,15 +1,18 @@
 """Launch a single-process, authenticated loopback UI."""
 
 import argparse
+from dataclasses import replace
 from hashlib import sha256
 import json
 import os
 import platform
 import secrets
 import signal
+import socket
 import sqlite3
 from shutil import which
-from contextlib import asynccontextmanager, ExitStack
+from importlib.util import find_spec
+from contextlib import asynccontextmanager, contextmanager, ExitStack
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -34,8 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bge-model", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--llama-server", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    if not 1 <= args.port <= 65535:
-        parser.error("Port must be between 1 and 65535.")
+    if not 0 <= args.port <= 65535:
+        parser.error("Port must be between 0 and 65535.")
     if args.service_catalog is not None and args.knowledge is None:
         parser.error("--service-catalog requires --knowledge.")
     if args.demo_hosting_records is not None and (not args.demo or args.service_catalog is None):
@@ -83,36 +86,104 @@ def main(argv: list[str] | None = None) -> int:
     if not workspace.is_dir():
         parser.error("Workspace must be an existing directory.")
     load_dotenv(workspace / ".env", override=False)
-    if not args.demo and not os.getenv("DEEPSEEK_API_KEY", "").strip():
-        parser.error("Set DEEPSEEK_API_KEY in the backend environment or workspace .env; use --demo for offline UI testing.")
 
-    from agent_harness.providers.async_deepseek import AsyncDeepSeekModel
+    from agent_harness.providers.async_deepseek import AsyncDeepSeekModel, DEFAULT_DEEPSEEK_MODEL
     from agent_harness.tool_registry import discover_tools, registry
     from agent_harness.web.demo import DemoModel
+    from agent_harness.web.model_setup import ModelSetup
+
+    model_setup = None if args.demo else ModelSetup(
+        args.data_dir, external_key=os.getenv("DEEPSEEK_API_KEY", "").strip(),
+        model=os.getenv("DEEPSEEK_MODEL") or DEFAULT_DEEPSEEK_MODEL,
+    )
 
     @asynccontextmanager
-    async def models():
+    async def models(*, json_output=args.knowledge is not None):
         if args.demo:
             yield DemoModel()
         else:
-            async with AsyncDeepSeekModel(json_output=args.knowledge is not None) as model:
+            async with AsyncDeepSeekModel(api_key=model_setup.api_key, model=model_setup.model,
+                                         json_output=json_output) as model:
                 yield model
 
     discover_tools()
     with ExitStack() as resources:
-        if args.reranker == "bge":
+        if args.reranker == "bge" or args.knowledge is None:
             # Uvicorn re-raises SIGTERM after its graceful shutdown. Unwind
             # the composition stack before exiting so it can reap the child.
             previous = signal.signal(signal.SIGTERM, _exit_on_termination)
             resources.callback(signal.signal, signal.SIGTERM, previous)
-        return serve(args, workspace, models, registry, create_app, UIController, uvicorn, resources)
+        return serve(args, workspace, models, registry, create_app, UIController, uvicorn, resources, model_setup)
 
 
 def _exit_on_termination(signum, _frame):
     raise SystemExit(128 + signum)
 
+def _document_library(workspace, data_dir, resources, *, demo):
+    from agent_harness.rag.model_download import model_artifacts, size_matches
+    from agent_harness.web.document_library import DocumentLibrary
+    from agent_harness.web.hybrid_setup import HybridSetup
 
-def serve(args, workspace, models, registry, create_app, UIController, uvicorn, resources):
+    scope = sha256(str(workspace).encode()).hexdigest()[:24]
+    path = data_dir / scope / "document.json"
+    library = DocumentLibrary(path, scope)
+    if demo:
+        return library, None
+
+    root = data_dir / "models" / "mlx"
+    artifacts = model_artifacts(root)
+    index_identity = "mlx-upload-v1:" + sha256("".join(item.digest for item in artifacts).encode()).hexdigest()
+    blockers = []
+    executable = which("llama-server")
+    if platform.system() != "Darwin" or platform.machine() != "arm64":
+        blockers.append("Hybrid retrieval requires Apple Silicon macOS.")
+    else:
+        homebrew_llama = Path("/opt/homebrew/bin/llama-server")
+        if executable is None and os.access(homebrew_llama, os.X_OK) and homebrew_llama.is_file():
+            executable = str(homebrew_llama)
+        if executable is None:
+            blockers.append("Install llama.cpp, then restart Agent Harness.")
+        if any(find_spec(name) is None for name in ("mlx", "mlx_embeddings", "chromadb")):
+            blockers.append("Install the rag and rag-mlx extras, then restart Agent Harness.")
+
+    def make_runtime(model_root, reranker_path):
+        @contextmanager
+        def runtime():
+            from agent_harness.rag.llama_reranker import local_bge_reranker
+            from agent_harness.rag.local import local_pipeline_builder
+
+            with ExitStack() as startup:
+                reranker = startup.enter_context(local_bge_reranker(Path(executable), reranker_path))
+                yield startup.enter_context(local_pipeline_builder(
+                    model_root, data_dir / "indexes", reranker=reranker))
+
+        return runtime
+
+    setup = HybridSetup(root, blockers=blockers, artifacts=artifacts, index_identity=index_identity,
+                        runtime=None if blockers else make_runtime(root, artifacts[-1].path))
+    if not blockers:
+        prior = workspace / ".local-knowledge"
+        for model_root in (root, prior / "models" / "mlx"):
+            installed = model_artifacts(model_root)
+            if model_root != root and not size_matches(installed[-1]):
+                installed[-1] = replace(installed[-1], path=prior / "llama-rerank" / installed[-1].path.name.lower())
+            if all(size_matches(item) for item in installed):
+                runtime = make_runtime(model_root, installed[-1].path)
+                build = None
+
+                def lazy_build(corpus):
+                    nonlocal build
+                    if build is None:
+                        build = resources.enter_context(runtime())
+                    return build(corpus)
+
+                library = DocumentLibrary(path, scope, build=lazy_build, backend="hybrid",
+                                          index_identity=index_identity)
+                break
+    return library, setup
+
+
+def serve(args, workspace, models, registry, create_app, UIController, uvicorn, resources, model_setup):
     knowledge = catalog = None
     if args.knowledge is not None:
         try:
@@ -205,23 +276,34 @@ def serve(args, workspace, models, registry, create_app, UIController, uvicorn, 
         except (OSError, ValueError):
             raise SystemExit("Cannot load simulated VPN incidents.") from None
         service_readers["vpn"] = ServiceReader(vpn.lookup)
+    documents, hybrid = (_document_library(workspace, args.data_dir, resources, demo=args.demo)
+                         if args.knowledge is None else (None, None))
     try:
         controller = UIController(workspace=workspace, data_dir=args.data_dir, model_factory=models,
                                   registry=registry, stream=not args.demo, knowledge=knowledge, service_catalog=catalog,
                                   hosting_lookup=hosting_lookup,
                                   hosting_submission=hosting_submission,
                                   hosting_handoffs=hosting_handoffs,
-                                  service_readers=service_readers,
+                                  service_readers=service_readers, documents=documents, hybrid=hybrid,
+                                  knowledge_model_factory=lambda: models(json_output=True),
                                   principal=args.demo_employee or (
                                       "demo-teaching-clerk" if hosting_lookup or service_readers else "local-user"))
     except (OSError, sqlite3.Error):
         raise SystemExit("Cannot open the UI state directory. Choose a writable --data-dir.") from None
     token = secrets.token_urlsafe(32)
-    print(f"Agent Harness — {'OFFLINE DEMO' if args.demo else 'live provider configured'}", flush=True)
+    print(f"Agent Harness — {'OFFLINE DEMO' if args.demo else 'local Web UI'}", flush=True)
     print(f"Workspace: {workspace}", flush=True)
-    print(f"Open http://127.0.0.1:{args.port}/#token={token}", flush=True)
-    uvicorn.run(create_app(controller, token=token, mode="demo" if args.demo else "live"),
-                host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
+    app = create_app(controller, token=token, mode="demo" if args.demo else "live", model_setup=model_setup)
+    options = dict(host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
+    if args.port == 0:
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            print(f"Open http://127.0.0.1:{listener.getsockname()[1]}/#token={token}", flush=True)
+            uvicorn.Server(uvicorn.Config(app, **options)).run(sockets=[listener])
+    else:
+        print(f"Open http://127.0.0.1:{args.port}/#token={token}", flush=True)
+        uvicorn.run(app, **options)
     return 0
 
 

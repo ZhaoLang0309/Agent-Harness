@@ -1,0 +1,164 @@
+html[data-surface=desktop] {
+  color-scheme: light dark;
+  --bg: #fbfaf7;
+  --sidebar: #eeece7;
+  --desktop-ink: #252727;
+  --ink: var(--desktop-ink);
+  --muted: #605e58;
+  --line: #dad5cb;
+  --accent: #5e3f35;
+  --soft: #ece3dc;
+  --desktop-panel: #fffdf9;
+  --desktop-hover: #e4ded3;
+  --desktop-focus: #95664e;
+  --desktop-notice: #fff1e0;
+  --desktop-notice-border: #dabb95;
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+}
+[data-surface=desktop] body {
+  grid-template-columns: clamp(212px, 22vw, 272px) minmax(0, 1fr);
+}
+[data-surface=desktop] aside {
+  gap: 18px;
+  padding: 24px 16px 18px;
+}
+[data-surface=desktop] aside header { padding: 0 7px 4px; }
+[data-surface=desktop] .brand {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border-radius: 8px;
+  padding: 0;
+  font-size: 11px;
+  letter-spacing: .01em;
+}
+[data-surface=desktop] aside header strong { font-weight: 680; }
+[data-surface=desktop] #new-session {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--desktop-panel);
+  padding: 7px 10px;
+  font-weight: 600;
+}
+[data-surface=desktop] #new-session span { font-size: 17px; line-height: 1; }
+[data-surface=desktop] button, [data-surface=desktop] input {
+  background: var(--desktop-panel);
+}
+[data-surface=desktop] button:hover, [data-surface=desktop] #new-session:hover {
+  background: var(--desktop-hover);
+  border-color: var(--line);
+}
+[data-surface=desktop] .primary, [data-surface=desktop] .primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--desktop-panel);
+}
+[data-surface=desktop] .primary:hover { filter: brightness(1.12); }
+[data-surface=desktop] nav button { min-height: 34px; background: transparent; }
+[data-surface=desktop] nav button[aria-current=true] {
+  background: var(--desktop-hover);
+  border-color: transparent;
+  font-weight: 650;
+}
+[data-surface=desktop] aside footer { border-top: 1px solid var(--line); padding: 11px 7px 0; }
+[data-surface=desktop] #workspace { overflow-wrap: anywhere; }
+[data-surface=desktop] .toolbar {
+  min-height: 58px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--line);
+}
+[data-surface=desktop] .toolbar-actions { gap: 6px; }
+[data-surface=desktop] #assistant-subtitle { display: none; }
+[data-surface=desktop] .toolbar-actions summary,
+[data-surface=desktop] #model-settings {
+  padding: 5px 8px;
+  font-size: 12px;
+  background: var(--desktop-panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+[data-surface=desktop] #thread-scroll { padding: 30px 30px 22px; }
+[data-surface=desktop] #conversation, [data-surface=desktop] #execution { max-width: 750px; }
+[data-surface=desktop] .empty {
+  padding-top: clamp(32px, 13vh, 118px);
+  max-width: 540px;
+}
+[data-surface=desktop] .empty h1 {
+  font: 500 clamp(28px, 4.25vw, 48px)/1.12 "New York", "Iowan Old Style", Georgia, serif;
+  letter-spacing: -.035em;
+  margin: 0 0 13px;
+}
+[data-surface=desktop] .empty p { font-size: 15px; margin: 0; }
+[data-surface=desktop] .assistant > .message-header::before { border-radius: 50%; }
+[data-surface=desktop] .message.user { border-radius: 13px 13px 4px 13px; }
+[data-surface=desktop] .composer-area { background: var(--bg); padding: 12px 29px 15px; }
+[data-surface=desktop] #composer {
+  max-width: 750px;
+  background: var(--desktop-panel);
+  border-color: var(--line);
+  border-radius: 15px;
+  box-shadow: 0 7px 24px rgb(49 35 20 / 5%);
+}
+[data-surface=desktop] #composer textarea { color: var(--ink); }
+[data-surface=desktop] #composer:focus-within { border-color: var(--desktop-focus); }
+[data-surface=desktop] :is(#knowledge-mode, #model-setup-form) {
+  background: var(--desktop-panel);
+  border-color: var(--line);
+}
+[data-surface=desktop] #model-setup {
+  margin: clamp(20px, 7vh, 72px) auto 12px;
+  padding: 25px;
+  background: var(--desktop-panel);
+  border-radius: 15px;
+}
+[data-surface=desktop] #model-setup h2 { font: 500 29px/1.2 "New York", Georgia, serif; }
+[data-surface=desktop] #error, [data-surface=desktop] #approval {
+  background: var(--desktop-notice);
+  border-color: var(--desktop-notice-border);
+}
+[data-surface=desktop] :is(button, input, textarea, summary, a):focus-visible {
+  outline-color: var(--desktop-focus);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-surface=desktop] {
+    --bg: #211f1c;
+    --sidebar: #282521;
+    --desktop-ink: #f1ede5;
+    --muted: #c2b8ac;
+    --line: #4a443e;
+    --accent: #e5ba9e;
+    --soft: #3b2e27;
+    --desktop-panel: #2b2723;
+    --desktop-hover: #38312b;
+    --desktop-focus: #efb98e;
+    --desktop-notice: #422f22;
+    --desktop-notice-border: #745238;
+  }
+  [data-surface=desktop] .brand, [data-surface=desktop] .assistant > .message-header::before { color: var(--desktop-panel); }
+  [data-surface=desktop] :is(.knowledge-library-panel, .experience-panel, .preferences-panel,
+    .tool-card, .code-block, .inline-code, .prose th, .source-card, #approval pre,
+    #preference-proposal) {
+    background: var(--desktop-panel);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  [data-surface=desktop] :is(.turn-notice, #outcome) {
+    background: var(--desktop-notice);
+    color: var(--ink);
+  }
+  [data-surface=desktop] :is(.plan-blocked, .provisional-badge,
+    .tool-card[data-status=denied] .tool-state, .tool-card[data-status=cancelled] .tool-state) {
+    color: var(--accent);
+  }
+  [data-surface=desktop] :is(#experience-error, .tool-card[data-status=failed] .tool-state) {
+    color: #ffb0a1;
+  }
+}
+@media (max-width: 740px) {
+  [data-surface=desktop] body { grid-template-columns: 173px minmax(0, 1fr); }
+  [data-surface=desktop] aside { padding: 17px 11px; }
+  [data-surface=desktop] .toolbar { padding-inline: 13px; }
+  [data-surface=desktop] #thread-scroll, [data-surface=desktop] .composer-area { padding-inline: 15px; }
+}

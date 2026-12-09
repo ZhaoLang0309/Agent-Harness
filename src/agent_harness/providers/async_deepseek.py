@@ -18,6 +18,9 @@ from agent_harness.validation import require_nonblank_string
 from agent_harness.async_support import await_cleanup
 
 
+DEFAULT_DEEPSEEK_MODEL = "deepseek-flash"
+
+
 class AsyncDeepSeekModel:
     def __init__(
         self,
@@ -36,7 +39,7 @@ class AsyncDeepSeekModel:
         self.model = (
             model
             or os.getenv("DEEPSEEK_MODEL")
-            or "deepseek-flash"
+            or DEFAULT_DEEPSEEK_MODEL
         )
         if type(json_output) is not bool:
             raise TypeError("json_output must be a bool.")

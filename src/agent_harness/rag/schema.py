@@ -35,7 +35,7 @@ class Evidence(FrozenModel):
     id: str = Field(pattern=r"^E[0-9a-f]{16}$")
     source_id: NonblankString
     title: NonblankString
-    url: NonblankString
+    url: NonblankString | None
     version: str
     location: NonblankString
     text: NonblankString

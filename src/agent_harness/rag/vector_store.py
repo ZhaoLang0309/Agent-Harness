@@ -36,7 +36,8 @@ class ChromaKnowledge:
             if saved["ids"]:
                 self.collection.delete(ids=saved["ids"])
             self.collection.upsert(ids=ids, documents=texts, embeddings=vectors.tolist(), metadatas=[
-                {"source_id": u.source_id, "location": u.location, "url": u.url, "version": u.version}
+                {"source_id": u.source_id, "location": u.location, "version": u.version,
+                 **({"url": u.url} if u.url is not None else {})}
                 for u in corpus.evidence])
             verified = self.collection.get(include=["documents"])
             if dict(zip(verified["ids"], verified["documents"], strict=True)) != dict(zip(ids, texts, strict=True)):

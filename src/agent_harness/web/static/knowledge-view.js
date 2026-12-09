@@ -20,7 +20,7 @@ window.HarnessKnowledge = (() => {
     card.dataset.disclosure = key;
     const summary = element("summary", "", `${unit.title} · ${unit.location}${cited ? " · Cited" : ""}`);
     card.append(summary, element("small", "", "Local evidence excerpt"), element("pre", "", unit.text), element("small", "", `Snapshot SHA-256: ${unit.version}`));
-    card.append(element("small", "source-origin", `Source address: ${unit.url}`));
+    if (unit.url) card.append(element("small", "source-origin", `Source address: ${unit.url}`));
     return card;
   }
 
