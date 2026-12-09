@@ -15,6 +15,7 @@ wheels/
 !.env.example
 
 # Local tooling and caches
+.codex/config.toml
 .code-review-graph/
 .pytest_cache/
 .mypy_cache/

@@ -22,6 +22,9 @@ context, memory and workflows remain deferred.
 
 For the full Chinese planning outline, start with [全局规划大纲](docs/roadmap.zh-CN.md).
 For current foundation changes and their limits, see [Foundation Consolidation](docs/foundation-refactor.md).
+For supported deployments, data boundaries and pilot acceptance, see
+[Production readiness](docs/production-readiness.md). For development and review,
+see the [contribution guide](CONTRIBUTING.md).
 
 Applications can import run_agent, run_agent_async, RunLimits, AgentRun,
 ToolArguments, ToolContext, ToolRegistry, and ToolRecoveryPolicy from

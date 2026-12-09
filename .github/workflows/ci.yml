@@ -70,3 +70,16 @@ jobs:
           "$RUNNER_TEMP/wheel-env/bin/python" -m agent_harness --help
           "$RUNNER_TEMP/wheel-env/bin/agent-harness-ui" --help
           "$RUNNER_TEMP/wheel-env/bin/python" -m agent_harness.web --help
+
+  desktop-build:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: macos-26
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Compile the macOS launcher
+        run: |
+          swiftc -target arm64-apple-macosx26.0 -O desktop/macos/AgentHarness.swift -o "$RUNNER_TEMP/AgentHarness"
+          swiftc -target arm64-apple-macosx26.0 -D DEBUG -typecheck desktop/macos/AgentHarness.swift
