@@ -2,6 +2,8 @@
 
 A reusable Python agent runtime with a macOS desktop app, a local browser UI, and a CLI.
 
+Agent Harness is licensed under the [MIT License](LICENSE).
+
 The target is an [enterprise general-purpose Harness](docs/enterprise-harness.md):
 Layer 1 integrates runtime, RAG, context, cross-session memory and workflow
 capabilities with defaults; Layer 2 adds optional functional/business plugins;
